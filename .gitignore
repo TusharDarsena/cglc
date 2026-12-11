@@ -1,0 +1,32 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# pytest
+.pytest_cache/
+
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+/inspect dataset/env.env
+/papers
+/inspect dataset
+
+
+# Machine-local Claude settings
+/.claude/settings.local.json
+
+# Generated pilot cache and sample data
+/pilot/cache/
+/pilot/data/musique_dev_100.jsonl
+/pilot/data/musique_dev_100.meta.json
+
+# Disposable smoke-test traces; keep baseline experiment traces
+/pilot/runs/smoke_*.jsonl
