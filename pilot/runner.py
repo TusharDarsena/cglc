@@ -1,26 +1,6 @@
-"""Run the baseline worker over many questions using several NVIDIA API keys at once.
+"""Run one function over many questions using several NVIDIA API keys at once.
 
-Why it is built this way:
-
-* One WORK QUEUE per model, shared by all keys of that model. Each key's threads take the
-  next question when they are free, so a slow or throttled key simply takes fewer questions
-  instead of holding the whole run back. (A fixed split decided in advance would wait for the
-  slowest key.) All questions of a model land in ONE trace file, which is what 04_analyze.py
-  expects: one trace = one model = the whole sample.
-* A question runs entirely on one thread and one key. The worker's model calls inside a
-  question stay strictly sequential: each reply depends on the previous tool result, so
-  parallelising inside a question would change the experiment. Only DIFFERENT questions
-  overlap.
-* Questions are queued interleaved by hop count (2,3,4,2,3,4,...), not in file order. The
-  sample file lists all 2-hop first; in file order an interrupted run would leave only 2-hop
-  done, and 4-hop questions (the slow ones) would all bunch at the end.
-* A failed question is re-queued once, so another key can take it. If a key is rejected
-  (401/403) or fails three questions in a row, THAT key is retired and the others carry on.
-  If every key of a model is retired, the rest of that model's questions are marked skipped
-  instead of hanging.
-* Whether your keys share one quota is unknown. Each key gets its own rpm cap; an optional
-  shared cap covers the case where they do. Counting 429 responses per key lets the run
-  report which situation it was in.
+Shared by every script that calls the model: key setup, preflight, retries, Ctrl-C.
 """
 from __future__ import annotations
 
@@ -35,13 +15,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from llm import DEFAULT_BASE_URL, ChatClient, LLMError, MultiLimiter, RateLimiter
+from llm import DEFAULT_BASE_URL, DEFAULT_MAX_TOKENS, ChatClient, LLMError, MultiLimiter, RateLimiter
 from musique import Gold, Task
-from tracelog import Trace
-from worker import MAX_STEPS, TOOLS, RunResult, run_worker
+from worker import TOOLS
 
 MAX_ATTEMPTS = 2        # a question gets one retry, possibly on another key
 KEY_BREAKER = 3         # consecutive failed questions after which a key is retired
+DEFAULT_ENV_FILE = Path(__file__).resolve().parent.parent / "inspect dataset" / "env.env"
 
 
 # ------------------------------------------------------------------ configuration
@@ -128,9 +108,11 @@ def group_by_model(profiles: list[Profile]) -> dict[str, list[Profile]]:
     return dict(groups)
 
 
-def make_client(p: Profile, cache_dir: str | Path, shared_limiter: RateLimiter | None = None) -> ChatClient:
+def make_client(p: Profile, cache_dir: str | Path, shared_limiter: RateLimiter | None = None,
+                max_tokens: int = DEFAULT_MAX_TOKENS) -> ChatClient:
     own = RateLimiter(p.rpm)
     return ChatClient(p.model, p.api_key, base_url=p.base_url, cache_dir=cache_dir, name=p.name,
+                      max_tokens=max_tokens,
                       limiter=MultiLimiter(own, shared_limiter) if shared_limiter else own)
 
 
@@ -160,7 +142,7 @@ class Job:
 @dataclass
 class Outcome:
     job: Job
-    run: RunResult | None       # None if the question errored or was skipped
+    result: object | None       # whatever `run` returned; None if the question errored or was skipped
     error: str | None
     profile: str                # "-" for skipped questions
 
@@ -186,12 +168,11 @@ class Pool:
     """All keys of ONE model working through one shared queue of questions."""
 
     def __init__(self, model: str, clients: dict[str, ChatClient], concurrency: dict[str, int],
-                 pairs: list[tuple[Task, Gold]], trace: Trace, *, salt: str = "0",
-                 max_steps: int = MAX_STEPS,
+                 pairs: list[tuple[Task, Gold]], run: Callable[[Task, ChatClient], object], *,
                  on_outcome: Callable[[Outcome], None] | None = None,
                  log: Callable[[str], None] = print):
-        self.model, self.clients, self.concurrency, self.trace = model, clients, concurrency, trace
-        self._salt, self._max_steps, self._on_outcome, self._log = salt, max_steps, on_outcome, log
+        self.model, self.clients, self.concurrency = model, clients, concurrency
+        self._run, self._on_outcome, self._log = run, on_outcome, log
         self._q: queue.Queue[Job] = queue.Queue()
         for i, (task, gold) in enumerate(pairs):
             self._q.put(Job(task, gold, i))
@@ -249,7 +230,7 @@ class Pool:
 
     def _process(self, job: Job, name: str, client: ChatClient, st: _KeyState) -> None:
         try:
-            run = run_worker(job.task, client, self.trace, max_steps=self._max_steps, salt=self._salt)
+            result = self._run(job.task, client)
         except LLMError as e:
             self._failed(job, name, st, str(e), getattr(e, "status", None))
         except Exception as e:  # a bug must not leave a question unaccounted for and hang the run
@@ -257,7 +238,7 @@ class Pool:
         else:
             with st.lock:
                 st.streak, st.done = 0, st.done + 1
-            self._finish(Outcome(job, run, None, name))
+            self._finish(Outcome(job, result, None, name))
 
     def _failed(self, job: Job, name: str, st: _KeyState, message: str, status: int | None) -> None:
         reason = None
@@ -310,3 +291,77 @@ class Pool:
             fn(*args)
         except Exception:
             pass
+
+
+# ------------------------------------------------------------------ for scripts
+def add_client_args(ap) -> None:
+    ap.add_argument("--rpm", type=int, default=30, help="requests/minute cap PER KEY")
+    ap.add_argument("--concurrency", type=int, default=3, help="questions in flight PER KEY")
+    ap.add_argument("--global-rpm", type=int, default=None, help="extra cap shared by ALL keys")
+    ap.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS, help="output limit per model call")
+    ap.add_argument("--salt", default="0", help="change for an independent replicate instead of cached replies")
+    ap.add_argument("--cache-dir", default="cache")
+    ap.add_argument("--env-file", default=None, help=f"KEY=VALUE file (default: {DEFAULT_ENV_FILE} if present)")
+
+
+@dataclass(frozen=True)
+class ModelKeys:
+    model: str
+    clients: dict[str, ChatClient]
+    concurrency: dict[str, int]
+
+
+def connect_models(args, log: Callable[[str], None] = print) -> list[ModelKeys]:
+    """Load the env file, build one client per key and drop keys that fail preflight."""
+    env_file = args.env_file or (DEFAULT_ENV_FILE if DEFAULT_ENV_FILE.exists() else None)
+    if env_file:
+        log(f"loaded {load_env_file(env_file)} variables from {env_file}")
+    try:
+        profiles = load_profiles(os.environ, default_rpm=args.rpm, default_concurrency=args.concurrency)
+    except ValueError as e:
+        raise SystemExit(f"configuration error: {e}")
+
+    shared = RateLimiter(args.global_rpm) if args.global_rpm else None
+    ready = []
+    for model, group in group_by_model(profiles).items():
+        log(f"\nmodel {model}: checking {len(group)} key(s) ...")
+        clients, concurrency = {}, {}
+        for p in group:
+            client = make_client(p, args.cache_dir, shared, args.max_tokens)
+            problem = preflight(client)
+            log(f"  {p.name}: {'ok' if problem is None else 'REJECTED - ' + problem}")
+            if problem is None:
+                clients[p.name], concurrency[p.name] = client, p.concurrency
+        if clients:
+            ready.append(ModelKeys(model, clients, concurrency))
+        else:
+            log(f"  no usable key for {model}; skipping this model")
+    if not ready:
+        raise SystemExit("nothing to run: no model has a usable key")
+    return ready
+
+
+def run_pools(pools: list[Pool], log: Callable[[str], None] = print) -> None:
+    """Run all pools to completion. Ctrl-C finishes what is in flight and stops."""
+    def wait():
+        while not all(p.finished() for p in pools):
+            time.sleep(0.5)  # short sleeps keep Ctrl-C responsive on Windows
+
+    try:
+        for p in pools:
+            p.start()
+        wait()
+    except KeyboardInterrupt:
+        log("\ninterrupted: finishing questions already in flight. Rerun the same command to resume; "
+            "everything already answered comes from the cache for free.")
+        for p in pools:
+            p.stop()
+        wait()
+    finally:
+        for p in pools:
+            p.join(timeout=5)
+
+
+def trace_path(out_dir: str | Path, prefix: str, model: str, stamp: str) -> Path:
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", model)
+    return Path(out_dir) / f"{prefix}_{slug}_{stamp}.jsonl"

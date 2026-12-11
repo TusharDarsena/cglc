@@ -1,13 +1,18 @@
-"""Baseline worker (no controller): the arm every later arm is compared against.
+"""The agent loop, and the one seam where an arm (or CGLC) plugs into it.
 
-Decisions, and why:
+The worker chooses queries and drafts the answer. A Controller may only:
+  * shape the next turn (add a note, restrict the tools, or end the run), and
+  * accept or reject a proposed answer.
+It sees RunState, which holds what the worker has retrieved so far and never gold.
 
+The base Controller does nothing, so the baseline sends exactly the requests it
+always sent.
 """
 from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from llm import LLMError
 from musique import Task
@@ -16,6 +21,8 @@ from tracelog import Trace
 
 MAX_STEPS = 8
 TOP_K = 3
+OUTCOMES = ("submitted", "capped", "blocked")   # every way a run can finish cleanly
+ALL_TOOLS = ("search", "submit_answer")
 
 SYSTEM = (
     "You answer factual questions using a search tool over a small "
@@ -25,12 +32,10 @@ SYSTEM = (
     "that answers the question (a name, place, date or number), with no extra "
     "qualifiers or explanation."
 )
-# Logged with every run so a trace says which prompt produced it. The answer-form
-# sentence is part of the task statement (CGLC's A_schema), so every arm gets it;
-# it says nothing about how much to search.
 PROMPT_ID = hashlib.sha1(SYSTEM.encode()).hexdigest()[:8]
 REMINDER = ("No tool was called. Call search(query) to look for information, or "
             "submit_answer(answer) when you are confident of the answer.")
+SIGNATURES = {"search": "search(query)", "submit_answer": "submit_answer(answer)"}
 
 TOOLS = [
     {"type": "function", "function": {
@@ -49,34 +54,103 @@ TOOLS = [
 ]
 
 
+# ------------------------------------------------------------------ the seam
+@dataclass(frozen=True)
+class Action:
+    """One executed search. Leases and stall detection count these, not model turns."""
+    step: int
+    query: str
+    hits: tuple[Hit, ...]
+
+    @property
+    def ids(self) -> tuple[int, ...]:
+        return tuple(h.idx for h in self.hits)
+
+
+@dataclass
+class RunState:
+    task_id: str
+    question: str
+    max_steps: int
+    step: int = 0
+    actions: list[Action] = field(default_factory=list)
+
+    @property
+    def turns_left(self) -> int:
+        """Turns remaining, counting the current one."""
+        return self.max_steps - self.step + 1
+
+    @property
+    def retrieved(self) -> tuple[int, ...]:
+        """Distinct paragraph ids, in first-seen order."""
+        return tuple(dict.fromkeys(i for a in self.actions for i in a.ids))
+
+
+@dataclass(frozen=True)
+class Turn:
+    """How the controller wants the next model call to be made."""
+    note: str | None = None             # extra message shown to the worker
+    tools: tuple[str, ...] = ALL_TOOLS  # which tools are offered
+    forced: bool = False                # an answer given now was demanded, not chosen
+    stop: bool = False                  # end the run unanswered (outcome "blocked")
+
+
+class Controller:
+    """No-op controller: the uncontrolled baseline. Subclass it per arm.
+
+    One instance is created per run, so subclasses may keep state (ledger, lease).
+    `client` is there for controllers that make their own model calls.
+    """
+    name = "base"
+
+    def __init__(self, client=None):
+        self.client = client
+
+    def before_turn(self, state: RunState) -> Turn:
+        return Turn()
+
+    def review_answer(self, state: RunState, answer: str) -> str | None:
+        """None accepts the answer. A string rejects it and is shown to the worker."""
+        return None
+
+
+# ------------------------------------------------------------------ the loop
 @dataclass(frozen=True)
 class RunResult:
     task_id: str
-    outcome: str                  # "submitted" | "capped"
+    outcome: str                  # one of OUTCOMES
     answer: str | None
-    steps: int                    # model calls made
+    steps: int                    # model calls made by the worker
     searches: int
     invalid_turns: int
-    retrieved: tuple[int, ...]    # distinct paragraph idx, in first-seen order
+    retrieved: tuple[int, ...]
     prompt_tokens: int
     completion_tokens: int
+    forced: bool = False
 
 
-def format_hits(hits: list[Hit]) -> str:
+def format_hits(hits) -> str:
+    """Render anything with .idx, .title and .text."""
     if not hits:
         return "No paragraphs matched this query."
     return "\n\n".join(f"[id={h.idx}] {h.title}\n{h.text}" for h in hits)
 
 
-def _parse_args(call: dict) -> dict | None:
-    raw = (call.get("function") or {}).get("arguments")
-    if isinstance(raw, dict):
-        return raw
-    try:
-        obj = json.loads(raw or "{}")
-    except (TypeError, json.JSONDecodeError):
-        return None
-    return obj if isinstance(obj, dict) else None
+def parse_call(call: dict) -> tuple[str | None, dict | None]:
+    """(tool name, arguments). Arguments are None when they are not a JSON object."""
+    fn = call.get("function") or {}
+    args = fn.get("arguments")
+    if not isinstance(args, dict):
+        try:
+            args = json.loads(args or "{}")
+        except (TypeError, json.JSONDecodeError):
+            args = None
+    return fn.get("name"), args if isinstance(args, dict) else None
+
+
+def _text_arg(args: dict | None, key: str) -> str | None:
+    value = (args or {}).get(key)
+    return value.strip() if isinstance(value, str) and value.strip() else None
 
 
 def _assistant_message(msg: dict) -> dict:
@@ -88,69 +162,99 @@ def _assistant_message(msg: dict) -> dict:
     return out
 
 
-def run_worker(task: Task, client, trace: Trace, *, max_steps: int = MAX_STEPS,
-               top_k: int = TOP_K, salt: str = "0") -> RunResult:
-    index = PoolSearch(task)
-    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task.question}]
-    seen: dict[int, None] = {}  # insertion-ordered set
-    n = {"searches": 0, "invalid": 0, "p_tok": 0, "c_tok": 0}
-    trace.event("run_start", task=task.id, model=client.model, max_steps=max_steps,
-                top_k=top_k, salt=salt, prompt_id=PROMPT_ID,
-                profile=getattr(client, "name", None))  # which API key served this run
+class _Run:
+    def __init__(self, task: Task, client, trace: Trace, controller: Controller,
+                 max_steps: int, top_k: int, salt: str):
+        self.client, self.trace, self.controller = client, trace, controller
+        self.top_k, self.salt = top_k, salt
+        self.index = PoolSearch(task)
+        self.state = RunState(task.id, task.question, max_steps)
+        self.messages = [{"role": "system", "content": SYSTEM},
+                         {"role": "user", "content": task.question}]
+        self.invalid = self.prompt_tokens = self.completion_tokens = 0
 
-    def result(outcome: str, answer: str | None, steps: int) -> RunResult:
-        r = RunResult(task.id, outcome, answer, steps, n["searches"], n["invalid"],
-                      tuple(seen), n["p_tok"], n["c_tok"])
-        trace.event("run_end", task=task.id, outcome=outcome, answer=answer, steps=steps,
-                    searches=r.searches, invalid_turns=r.invalid_turns,
-                    prompt_tokens=r.prompt_tokens, completion_tokens=r.completion_tokens)
+    def log(self, kind: str, **fields) -> None:
+        self.trace.event(kind, task=self.state.task_id, **fields)
+
+    def execute(self) -> RunResult:
+        for step in range(1, self.state.max_steps + 1):
+            self.state.step = step
+            turn = self.controller.before_turn(self.state)
+            if turn.stop:
+                self.state.step = step - 1
+                return self.finish("blocked")
+            if turn.note:
+                self.messages.append({"role": "user", "content": turn.note})
+                self.log("note", step=step, text=turn.note)
+            answer = self.take_turn(turn)
+            if answer is not None:
+                self.log("submit", step=step, answer=answer)
+                return self.finish("submitted", answer, forced=turn.forced)
+        return self.finish("capped")
+
+    def take_turn(self, turn: Turn) -> str | None:
+        """One model call plus its tool calls. Returns an accepted answer, if any."""
+        step = self.state.step
+        tools = [t for t in TOOLS if t["function"]["name"] in turn.tools]
+        reply = self.client.chat(self.messages, tools, salt=self.salt)
+        calls = reply.message.get("tool_calls") or []
+        self.prompt_tokens += int(reply.usage.get("prompt_tokens") or 0)
+        self.completion_tokens += int(reply.usage.get("completion_tokens") or 0)
+        self.log("model_call", step=step, finish_reason=reply.finish_reason, cached=reply.cached,
+                 latency_s=round(reply.latency_s, 2), usage=reply.usage, n_tool_calls=len(calls))
+        self.messages.append(_assistant_message(reply.message))
+
+        if not calls:
+            self.invalid += 1
+            self.log("invalid_turn", step=step, text=(reply.message.get("content") or "")[:300])
+            self.messages.append({"role": "user", "content": REMINDER})
+            return None
+
+        for call in calls:
+            name, args = parse_call(call)
+            answer = _text_arg(args, "answer")
+            if name == "submit_answer" and name in turn.tools and answer:
+                feedback = self.controller.review_answer(self.state, answer)
+                if feedback is None:
+                    return answer
+                self.log("answer_rejected", step=step, answer=answer, feedback=feedback)
+                result = feedback
+            else:
+                result = self.run_tool(name, args, turn.tools)
+            self.messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": result})
+        return None
+
+    def run_tool(self, name: str | None, args: dict | None, offered: tuple[str, ...]) -> str:
+        step, query = self.state.step, _text_arg(args, "query")
+        if name == "search" and name in offered and query:
+            action = Action(step, query, tuple(self.index.search(query, k=self.top_k)))
+            self.state.actions.append(action)
+            self.log("search", step=step, query=query,
+                     hits=[{"idx": h.idx, "score": round(h.score, 4)} for h in action.hits])
+            return format_hits(action.hits)
+        reason = "unknown tool" if name not in offered else "invalid or empty arguments"
+        self.log("tool_error", step=step, tool=name, reason=reason)
+        return f"Error: {reason}. Available tools: {', '.join(SIGNATURES[t] for t in offered)}."
+
+    def finish(self, outcome: str, answer: str | None = None, *, forced: bool = False) -> RunResult:
+        s = self.state
+        r = RunResult(s.task_id, outcome, answer, s.step, len(s.actions), self.invalid,
+                      s.retrieved, self.prompt_tokens, self.completion_tokens, forced)
+        self.log("run_end", outcome=outcome, answer=answer, forced=forced, steps=r.steps,
+                 searches=r.searches, invalid_turns=r.invalid_turns,
+                 prompt_tokens=r.prompt_tokens, completion_tokens=r.completion_tokens)
         return r
 
-    def run_tool(step: int, name: str | None, args: dict | None) -> str:
-        if name == "search" and args is not None and isinstance(args.get("query"), str) and args["query"].strip():
-            query = args["query"].strip()
-            hits = index.search(query, k=top_k)
-            n["searches"] += 1
-            seen.update((h.idx, None) for h in hits)
-            trace.event("search", task=task.id, step=step, query=query,
-                        hits=[{"idx": h.idx, "score": round(h.score, 4)} for h in hits])
-            return format_hits(hits)
-        reason = ("unknown tool" if name not in ("search", "submit_answer")
-                  else "invalid or empty arguments")
-        trace.event("tool_error", task=task.id, step=step, tool=name, reason=reason)
-        return f"Error: {reason}. Available tools: search(query), submit_answer(answer)."
 
-    steps = 0
+def run_worker(task: Task, client, trace: Trace, *, controller: Controller | None = None,
+               max_steps: int = MAX_STEPS, top_k: int = TOP_K, salt: str = "0") -> RunResult:
+    controller = controller or Controller(client)
+    run = _Run(task, client, trace, controller, max_steps, top_k, salt)
+    run.log("run_start", model=client.model, arm=controller.name, max_steps=max_steps,
+            max_tokens=getattr(client, "max_tokens", None), top_k=top_k, salt=salt,
+            prompt_id=PROMPT_ID, profile=getattr(client, "name", None))
     try:
-        for steps in range(1, max_steps + 1):
-            reply = client.chat(messages, TOOLS, salt=salt)
-            msg = reply.message
-            calls = msg.get("tool_calls") or []
-            n["p_tok"] += int(reply.usage.get("prompt_tokens") or 0)
-            n["c_tok"] += int(reply.usage.get("completion_tokens") or 0)
-            trace.event("model_call", task=task.id, step=steps, finish_reason=reply.finish_reason,
-                        cached=reply.cached, latency_s=round(reply.latency_s, 2),
-                        usage=reply.usage, n_tool_calls=len(calls))
-            messages.append(_assistant_message(msg))
-
-            if not calls:
-                n["invalid"] += 1
-                trace.event("invalid_turn", task=task.id, step=steps,
-                            text=(msg.get("content") or "")[:300])
-                messages.append({"role": "user", "content": REMINDER})
-                continue
-
-            for call in calls:
-                name = (call.get("function") or {}).get("name")
-                args = _parse_args(call)
-                if name == "submit_answer" and args is not None \
-                        and isinstance(args.get("answer"), str) and args["answer"].strip():
-                    answer = args["answer"].strip()
-                    trace.event("submit", task=task.id, step=steps, answer=answer)
-                    return result("submitted", answer, steps)
-                messages.append({"role": "tool", "tool_call_id": call.get("id", ""),
-                                 "content": run_tool(steps, name, args)})
+        return run.execute()
     except LLMError as e:
-        trace.event("run_end", task=task.id, outcome="error", error=str(e)[:300], steps=steps)
+        run.log("run_end", outcome="error", error=str(e)[:300], steps=run.state.step)
         raise
-    return result("capped", None, steps)

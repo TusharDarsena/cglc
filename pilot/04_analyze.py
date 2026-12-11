@@ -1,120 +1,136 @@
-"""Step 4: does the no-controller baseline leave anything for a controller to fix?
+"""Step 4: report on one or more traces, and compare arms question by question.
 
-
+  py 04_analyze.py --trace runs/base.jsonl runs/forced.jsonl     # first = reference
+  py 04_analyze.py --trace runs/base.jsonl --diagnose --failures 10
 """
 import argparse
-import statistics
 import sys
 from pathlib import Path
+from statistics import fmean, median
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import musique as mq  # noqa: E402
-from metrics import load_runs, run_metrics, wilson  # noqa: E402
+from diagnose import diagnose  # noqa: E402
+from metrics import load_runs, run_metrics, sign_test, wilson  # noqa: E402
 
 PREMATURE_MIN, OVER_MIN = 0.15, 0.10
 F1_BAND = (0.20, 0.80)
 INVALID_NOISE_MAX = 0.05
 
+RATES = (
+    ("capped (never submitted)", lambda m: m.outcome == "capped"),
+    ("forced answers", lambda m: m.forced),
+    ("premature (chose to submit, gold missing)", lambda m: m.premature),
+    ("over-executed (gold found, >=2 steps wasted)", lambda m: m.over_executed),
+    ("gold never all retrieved", lambda m: m.gold_step is None),
+    ("runs with a cut-off model call", lambda m: m.truncated > 0),
+    ("exact match", lambda m: m.em),
+    ("contains gold answer (lenient)", lambda m: m.contains),
+    ("exact match WITHOUT all gold (memorised)", lambda m: m.memorized),
+)
 
-def pct(k, n):
-    return f"{k:>3}/{n:<3} {100 * k / n:5.1f}%" if n else "  -"
 
-
-def rate_line(label, ms, pred):
-    cells = []
-    for h in (None, 2, 3, 4):
-        g = [m for m in ms if h is None or m.hops == h]
-        cells.append(pct(sum(pred(m) for m in g), len(g)))
-    print(f"  {label:<44}" + " | ".join(cells))
-
-
-def report(path, ms, errors, incomplete, model):
-    print("=" * 100)
-    print(f"{model}   trace: {path}")
-    print(f"runs analysed: {len(ms)}   errors: {errors}   incomplete: {incomplete}")
-    print("=" * 100)
-    print(f"  {'':<44}{'overall':<14} | {'2-hop':<14} | {'3-hop':<14} | {'4-hop':<14}")
-    rate_line("capped (never submitted)", ms, lambda m: m.outcome == "capped")
-    rate_line("premature (submitted, gold never all found)", ms, lambda m: m.premature)
-    rate_line("over-executed (gold found, >=2 steps wasted)", ms, lambda m: m.over_executed)
-    rate_line("gold never all retrieved (any outcome)", ms, lambda m: m.gold_step is None)
-    rate_line("exact match", ms, lambda m: m.em)
-    rate_line("exact match WITHOUT all gold (memorised)", ms, lambda m: m.memorized)
-    f1 = [statistics.fmean(m.f1 for m in ms if h is None or m.hops == h) if any(h is None or m.hops == h for m in ms) else float("nan")
-          for h in (None, 2, 3, 4)]
-    print(f"  {'mean F1':<44}" + " | ".join(f"{x:<14.2f}" for x in f1))
-    steps = [m.steps for m in ms]
-    calls = sum(steps)
-    print(f"\n  median steps {statistics.median(steps):.0f}   mean steps {statistics.fmean(steps):.1f}   "
-          f"mean wasted steps {statistics.fmean(m.waste for m in ms):.2f}")
-    print(f"  tokens per question: in {statistics.fmean(m.prompt_tokens for m in ms):.0f}  "
-          f"out {statistics.fmean(m.completion_tokens for m in ms):.0f}   model calls: {calls}")
-    print("  note: this sample is stratified 34/33/33 by hops, not the dataset's 52/31/17 mix;")
-    print("        the overall column is a sample average, not a dataset estimate.")
+def report(ms):
+    by_hops = [ms] + [[m for m in ms if m.hops == h] for h in (2, 3, 4)]
+    cell = lambda k, n: f"{k:>3}/{n:<3} {100 * k / n:5.1f}%" if n else f"{'-':<14}"  # noqa: E731
+    print(f"  {'':<46}{'overall':<14} | {'2-hop':<14} | {'3-hop':<14} | 4-hop")
+    for label, pred in RATES:
+        print(f"  {label:<46}" + " | ".join(cell(sum(map(pred, g)), len(g)) for g in by_hops))
+    print(f"  {'mean F1':<46}" + " | ".join(
+        f"{fmean(m.f1 for m in g):<14.2f}" if g else f"{'-':<14}" for g in by_hops))
+    print(f"\n  model calls {sum(m.steps for m in ms)}   median steps {median(m.steps for m in ms):.0f}   "
+          f"tokens per question: in {fmean(m.prompt_tokens for m in ms):.0f}, "
+          f"out {fmean(m.completion_tokens for m in ms):.0f}")
+    print("  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.")
 
 
 def gate(ms):
+    """The pre-registered go/no-go check. Meaningful for the baseline only."""
     n = len(ms)
     kp, ko = sum(m.premature for m in ms), sum(m.over_executed for m in ms)
-    f1 = statistics.fmean(m.f1 for m in ms)
+    f1 = fmean(m.f1 for m in ms)
     invalid = sum(m.invalid_turns for m in ms) / max(1, sum(m.steps for m in ms))
-    lo_p, hi_p = wilson(kp, n)
-    lo_o, hi_o = wilson(ko, n)
     head = kp / n >= PREMATURE_MIN or ko / n >= OVER_MIN
     band = F1_BAND[0] <= f1 <= F1_BAND[1]
     yn = lambda ok: "PASS" if ok else "fail"  # noqa: E731
     print("\n  GATE (pre-registered)")
-    print(f"    premature     {100*kp/n:5.1f}%  95% CI [{100*lo_p:.0f}, {100*hi_p:.0f}]   need >= {100*PREMATURE_MIN:.0f}%")
-    print(f"    over-executed {100*ko/n:5.1f}%  95% CI [{100*lo_o:.0f}, {100*hi_o:.0f}]   need >= {100*OVER_MIN:.0f}%")
+    for label, k, need in (("premature", kp, PREMATURE_MIN), ("over-executed", ko, OVER_MIN)):
+        lo, hi = wilson(k, n)
+        print(f"    {label:<14}{100 * k / n:5.1f}%  95% CI [{100 * lo:.0f}, {100 * hi:.0f}]   need >= {100 * need:.0f}%")
     print(f"    headroom (either)  {yn(head)}")
     print(f"    mean F1 {f1:.2f} in [{F1_BAND[0]}, {F1_BAND[1]}]   {yn(band)}")
-    print(f"    invalid turns {100*invalid:.1f}% of model calls   (tie-break among eligible models; > {100*INVALID_NOISE_MAX:.0f}% must be reported)")
+    print(f"    invalid turns {100 * invalid:.1f}% of model calls   (> {100 * INVALID_NOISE_MAX:.0f}% must be reported)")
     print(f"    ELIGIBLE: {'YES' if head and band else 'NO'}")
 
 
-def show_failures(ms, tasks, runs, n):
-    bad = [m for m in ms if m.outcome == "capped" or m.premature or m.over_executed or m.f1 < 0.5][:n]
-    print(f"\n  FAILURES TO READ BY HAND ({len(bad)} shown). Ask of each: could more searching have fixed it,")
-    print("  or was the evidence unreachable for BM25 top-3 (then a controller cannot help)?")
-    print("  In each search line: * = gold paragraph returned, . = other paragraph returned.")
+def compare(results):
+    """Each arm against the first, on the questions both finished."""
+    ref_label, ref = results[0]
+    print(f"\nPAIRED COMPARISON against {ref_label}")
+    print(f"  {'arm':<28}{'n':>5}{'exact':>14}{'F1':>13}{'calls/q':>14}{'won':>5}{'lost':>6}{'p':>7}")
+    for label, other in results[1:]:
+        ids = sorted(ref.keys() & other.keys())
+        if not ids:
+            print(f"  {label:<28} no questions in common")
+            continue
+        a, b = [ref[i] for i in ids], [other[i] for i in ids]
+        won = sum(y.em and not x.em for x, y in zip(a, b))
+        lost = sum(x.em and not y.em for x, y in zip(a, b))
+        pair = lambda f, spec: f"{format(fmean(map(f, a)), spec)} -> {format(fmean(map(f, b)), spec)}"  # noqa: E731
+        print(f"  {label:<28}{len(ids):>5}{pair(lambda m: m.em, '.2f'):>14}{pair(lambda m: m.f1, '.2f'):>13}"
+              f"{pair(lambda m: m.steps, '.1f'):>14}{won:>5}{lost:>6}{sign_test(won, lost):>7.3f}")
+
+
+def show_failures(ms, tasks, runs, limit):
+    bad = [m for m in ms if m.outcome != "submitted" or m.premature or m.over_executed or m.f1 < 0.5][:limit]
+    print(f"\n  FAILURES TO READ BY HAND ({len(bad)}).  * = gold paragraph, . = other")
     for m in bad:
         task, gold = tasks[m.task_id]
-        tags = [t for t, on in (("CAPPED", m.outcome == "capped"), ("PREMATURE", m.premature),
-                                ("OVER-EXECUTED", m.over_executed), ("LOW-F1", m.f1 < 0.5)) if on]
-        end = runs[m.task_id]["end"]
-        print(f"\n  [{m.hops}-hop] {m.task_id}   {' '.join(tags)}")
+        print(f"\n  [{m.hops}-hop] {m.task_id}   {m.outcome}{' (forced)' if m.forced else ''}")
         print(f"    Q: {task.question}")
-        print(f"    gold: {gold.answer!r}   answer: {end.get('answer')!r}   all-gold-found at step: {m.gold_step}   steps: {m.steps}")
-        for step, query, idxs in runs[m.task_id]["searches"]:
-            hit = "".join("*" if i in gold.supporting_idx else "." for i in idxs)
-            print(f"      step {step}: {query!r} -> {hit or '(nothing)'}")
+        print(f"    gold: {gold.answer!r}   answer: {m.answer!r}   all gold at step: {m.gold_step}   "
+              f"stall at step: {m.stall_step}")
+        for s in runs[m.task_id].searches:
+            marks = "".join("*" if i in gold.supporting_idx else "." for i in s.ids)
+            print(f"      step {s.step}: {s.query!r} -> {marks or '(nothing)'}")
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--trace", nargs="+", required=True)
     ap.add_argument("--data", default="data/musique_dev_100.jsonl")
-    ap.add_argument("--failures", type=int, default=0, help="print this many failed runs for manual reading")
+    ap.add_argument("--diagnose", action="store_true", help="break down where runs fail")
+    ap.add_argument("--failures", type=int, default=0, help="print this many failed runs")
     a = ap.parse_args()
+    sys.stdout.reconfigure(errors="replace")
     tasks = {t.id: (t, g) for t, g in mq.load_jsonl(Path(a.data))}
 
+    results = []
     for path in a.trace:
         runs = load_runs(path)
-        unknown = set(runs) - set(tasks)
-        if unknown:
-            sys.exit(f"{path}: {len(unknown)} task ids are not in {a.data}, e.g. {sorted(unknown)[0]}")
-        ms = [m for t, r in runs.items() if (m := run_metrics(t, r, tasks[t][1]))]
-        model = next(iter(runs.values()))["model"] if runs else "?"
-        errors = sum(1 for r in runs.values() if r["end"] and r["end"]["outcome"] == "error")
-        incomplete = sum(1 for r in runs.values() if r["end"] is None)
+        if unknown := set(runs) - set(tasks):
+            sys.exit(f"{path}: {len(unknown)} task ids are not in {a.data}, e.g. {min(unknown)}")
+        ms = [m for t, r in runs.items() if (m := run_metrics(r, tasks[t][1]))]
         if not ms:
             print(f"{path}: no finished runs")
             continue
-        report(path, ms, errors, incomplete, model)
-        gate(ms)
+        first = next(iter(runs.values()))
+        label = f"{first.arm} cap {first.max_steps}"
+        print("=" * 100)
+        print(f"{label}   {first.model}   max_tokens {first.max_tokens or 'not recorded'}\n{path}")
+        print(f"runs analysed: {len(ms)}   errored or incomplete: {len(runs) - len(ms)}")
+        print("=" * 100)
+        report(ms)
+        if first.arm == "base":
+            gate(ms)
+        if a.diagnose:
+            diagnose(ms, runs, tasks)
         if a.failures:
             show_failures(ms, tasks, runs, a.failures)
-        print()
+        results.append((label, {m.task_id: m for m in ms}))
+
+    if len(results) > 1:
+        compare(results)
 
 
 if __name__ == "__main__":

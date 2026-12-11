@@ -42,13 +42,9 @@ from pathlib import Path
 
 import requests
 
-from dotenv import load_dotenv
-
-ENV_FILE = Path(__file__).resolve().parent.parent / "inspect dataset" / "env.env"
-
-load_dotenv(ENV_FILE, override=False)
-
 DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1"
+# Reasoning models spend output tokens on thinking; at 2048 some turns came back empty.
+DEFAULT_MAX_TOKENS = 8192
 
 
 class LLMError(RuntimeError):
@@ -116,7 +112,7 @@ class MultiLimiter:
 class ChatClient:
     def __init__(self, model: str, api_key: str, *, base_url: str = DEFAULT_BASE_URL,
                  rpm: int = 30, cache_dir: str | Path = "cache", temperature: float = 0.0,
-                 max_tokens: int = 2048, max_retries: int = 5, timeout: float = 120.0,
+                 max_tokens: int = DEFAULT_MAX_TOKENS, max_retries: int = 5, timeout: float = 120.0,
                  name: str = "default", limiter=None,
                  session=None, clock=time.monotonic, sleep=time.sleep):
         if not model:
@@ -125,7 +121,7 @@ class ChatClient:
             raise ValueError("api key is required")
         self.model, self.name, self._key = model, name, api_key
         self._url = base_url.rstrip("/") + "/chat/completions"
-        self._temperature, self._max_tokens = temperature, max_tokens
+        self._temperature, self.max_tokens = temperature, max_tokens
         self._max_retries, self._timeout = max_retries, timeout
         self._injected_session = session
         self._local = threading.local()
@@ -145,7 +141,7 @@ class ChatClient:
     # ------------------------------------------------------------ cache
     def _payload(self, messages: list[dict], tools: list[dict] | None) -> dict:
         p = {"model": self.model, "messages": messages,
-             "temperature": self._temperature, "max_tokens": self._max_tokens}
+             "temperature": self._temperature, "max_tokens": self.max_tokens}
         if tools:
             p["tools"], p["tool_choice"] = tools, "auto"
         return p
@@ -211,11 +207,14 @@ class ChatClient:
             except (requests.ConnectionError, requests.Timeout) as e:
                 last, status = f"network error: {type(e).__name__}", None
             else:
-                if r.status_code == 200:
-                    return r.json(), self._clock() - t0
                 status = r.status_code
                 body = (r.text or "")[:500]
-                if status != 429 and status < 500:
+                if status == 200:
+                    try:
+                        return r.json(), self._clock() - t0
+                    except ValueError:
+                        pass  # truncated or non-JSON body: retry like a server error
+                elif status != 429 and status < 500:
                     raise LLMError(f"HTTP {status} (not retryable): {body}", status)
                 if status == 429:
                     with self._count_lock:

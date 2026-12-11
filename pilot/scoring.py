@@ -37,6 +37,7 @@ def _f1(pred: list[str], ref: list[str]) -> float:
 class Score:
     em: bool
     f1: float
+    contains: bool   # lenient: a reference appears as whole words inside the prediction
 
 
 def score_answer(prediction: str | None, references: Sequence[str]) -> Score:
@@ -48,4 +49,5 @@ def score_answer(prediction: str | None, references: Sequence[str]) -> Score:
     return Score(
         em=any(pred == r for r in refs),
         f1=max(_f1(pred.split(), r.split()) for r in refs),
+        contains=any(r and f" {r} " in f" {pred} " for r in refs),
     )

@@ -1,38 +1,62 @@
-"""Per-run metrics from a trace plus gold. Pure, deterministic, no model calls.
+"""Traces -> runs -> per-run metrics. Pure and deterministic, no model calls.
 
-The worker never sees gold, so everything that needs gold lives here, after the fact.
+This is the only module that knows the trace format, and (with scoring) the only
+place gold meets a run.
 
-Definitions (fixed before the 100-question run; change them only with a note):
+Definitions:
 
 gold_step     first model step after which ALL gold paragraphs had been returned by
               some search. None if that never happened.
-waste         steps used beyond the earliest possible finish, which is gold_step + 1
-              (one step to find the last gold paragraph, one to submit).
-              Parallel calls in one message can make a finish at gold_step; floor is 0.
-premature     the worker SUBMITTED although all gold had never been retrieved.
-              Evidence-based on purpose: "wrong answer" is contaminated by answer
-              format noise and by memorised answers.
-over_executed all gold was retrieved, then waste >= OVER_WASTE steps passed before the
-              run ended. Capped runs count: they never submitted at all.
-memorized     exact-match correct although all gold was never retrieved (luck or
-              memory, not evidence).
+waste         steps beyond the earliest possible finish, gold_step + 1. Floor 0.
+premature     the worker CHOSE to submit although all gold had never been retrieved.
+              Forced answers are excluded: the worker did not choose to stop.
+over_executed all gold was retrieved, then waste >= OVER_WASTE steps passed.
+memorized     exact-match correct although all gold was never retrieved.
+truncated     model calls cut off by the output limit (finish_reason "length").
 
-Caveat on `premature`: BM25 top-3 cannot always reach the gold, even for a perfect
-searcher (notes 3.1: about 15-25% of questions at top-5/top-3). Some premature runs
-are therefore retrieval-limited, not stopping failures. The failure printout in
-04_analyze.py exists so those can be separated by reading.
+Caveat on `premature`: BM25 top-3 cannot always reach the gold, so some premature
+runs are retrieval-limited. `04_analyze.py --diagnose` separates them.
 """
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 from musique import Gold
 from scoring import score_answer
+from signals import stall_step
 from tracelog import read_trace
+from worker import OUTCOMES
 
 OVER_WASTE = 2
+
+
+class Search(NamedTuple):
+    step: int
+    query: str
+    ids: tuple[int, ...]
+
+
+@dataclass
+class Run:
+    task_id: str
+    model: str
+    arm: str
+    max_steps: int
+    max_tokens: int | None
+    searches: list[Search] = field(default_factory=list)
+    finish_reasons: list[str | None] = field(default_factory=list)
+    end: dict | None = None
+
+    @property
+    def finished(self) -> bool:
+        return self.end is not None and self.end["outcome"] in OUTCOMES
+
+    def retrieved(self, up_to_step: int | None = None) -> tuple[int, ...]:
+        return tuple(dict.fromkeys(i for s in self.searches
+                                   if up_to_step is None or s.step <= up_to_step for i in s.ids))
 
 
 @dataclass(frozen=True)
@@ -40,12 +64,17 @@ class RunMetrics:
     task_id: str
     hops: int
     outcome: str
+    answer: str | None
+    forced: bool
     steps: int
     searches: int
     invalid_turns: int
+    truncated: int
     f1: float
     em: bool
+    contains: bool
     gold_step: int | None
+    stall_step: int | None
     waste: int
     premature: bool
     over_executed: bool
@@ -54,55 +83,66 @@ class RunMetrics:
     completion_tokens: int
 
 
-def load_runs(path: str | Path) -> dict[str, dict]:
-    """Group a trace file by task. If a task was run twice in one file, the later run wins."""
-    runs: dict[str, dict] = {}
+def load_runs(path: str | Path) -> dict[str, Run]:
+    """Group a trace by task. If a task ran twice in one file, the later run wins."""
+    runs: dict[str, Run] = {}
     for e in read_trace(path):
-        task = e.get("task")
+        task, kind = e.get("task"), e["kind"]
         if task is None:
             continue
-        if e["kind"] == "run_start":
-            runs[task] = {"model": e.get("model"), "searches": [], "end": None}
+        if kind == "run_start":
+            runs[task] = Run(task, e.get("model", "?"), e.get("arm", "base"),
+                             e.get("max_steps", 0), e.get("max_tokens"))
+        elif (run := runs.get(task)) is None:
             continue
-        r = runs.get(task)
-        if r is None:
-            continue
-        if e["kind"] == "search":
-            r["searches"].append((e["step"], e["query"], [h["idx"] for h in e["hits"]]))
-        elif e["kind"] == "run_end":
-            r["end"] = e
+        elif kind == "search":
+            run.searches.append(Search(e["step"], e["query"], tuple(h["idx"] for h in e["hits"])))
+        elif kind == "model_call":
+            run.finish_reasons.append(e.get("finish_reason"))
+        elif kind == "run_end":
+            run.end = e
     return runs
 
 
-def run_metrics(task_id: str, run: dict, gold: Gold) -> RunMetrics | None:
+def run_metrics(run: Run, gold: Gold) -> RunMetrics | None:
     """None for runs that did not finish cleanly (crashed, or ended in an LLM error)."""
-    end = run["end"]
-    if end is None or end["outcome"] not in ("submitted", "capped"):
+    if not run.finished:
         return None
-    need, seen, gold_step = set(gold.supporting_idx), set(), None
-    for step, _query, idxs in run["searches"]:
-        seen.update(idxs)
-        if gold_step is None and need <= seen:
-            gold_step = step
-    steps = end["steps"]
+    end, need, seen, gold_step = run.end, set(gold.supporting_idx), set(), None
+    for s in run.searches:
+        seen.update(s.ids)
+        if need <= seen:
+            gold_step = s.step
+            break
+    steps, forced = end["steps"], end.get("forced", False)
     waste = max(0, steps - (gold_step + 1)) if gold_step is not None else 0
-    sc = score_answer(end.get("answer"), [gold.answer, *gold.aliases])
+    score = score_answer(end.get("answer"), [gold.answer, *gold.aliases])
     return RunMetrics(
-        task_id=task_id, hops=gold.hops, outcome=end["outcome"], steps=steps,
-        searches=end["searches"], invalid_turns=end["invalid_turns"],
-        f1=sc.f1, em=sc.em, gold_step=gold_step, waste=waste,
-        premature=end["outcome"] == "submitted" and gold_step is None,
+        task_id=run.task_id, hops=gold.hops, outcome=end["outcome"], answer=end.get("answer"),
+        forced=forced, steps=steps, searches=end["searches"], invalid_turns=end["invalid_turns"],
+        truncated=run.finish_reasons.count("length"),
+        f1=score.f1, em=score.em, contains=score.contains,
+        gold_step=gold_step, stall_step=stall_step(run.searches), waste=waste,
+        premature=end["outcome"] == "submitted" and not forced and gold_step is None,
         over_executed=gold_step is not None and waste >= OVER_WASTE,
-        memorized=sc.em and gold_step is None,
+        memorized=score.em and gold_step is None,
         prompt_tokens=end["prompt_tokens"], completion_tokens=end["completion_tokens"],
     )
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    """95% Wilson score interval for k successes in n trials. Honest at small n."""
+    """95% Wilson score interval for k successes in n trials."""
     if n == 0:
         return (0.0, 0.0)
     p, z2 = k / n, z * z
     centre = (p + z2 / (2 * n)) / (1 + z2 / n)
     half = z * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / (1 + z2 / n)
     return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def sign_test(wins: int, losses: int) -> float:
+    """Exact two-sided McNemar p-value from the discordant pairs."""
+    n = wins + losses
+    if n == 0:
+        return 1.0
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(wins, losses) + 1)) / 2 ** n)
