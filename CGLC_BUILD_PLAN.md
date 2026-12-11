@@ -1,12 +1,5 @@
 # CGLC build plan (written 2026-12-11)
 
-
-Labels used:
-- **VERIFIED**: computed or read from real files in this project, and the check is reproducible.
-- **DOC**: stated in the docx. The doc is AI-written, its numbers are author-reported, and it calls itself a hypothesis.
-- **PROPOSED**: a design choice with the reasoning given. It can be argued with.
-- **UNVERIFIED**: a belief not yet checked.
-
 ---
 
 ## 1. What the pilot told us (old baseline: Nemotron 3.5 Super 120B, cap 8 turns, max_tokens 2048)
@@ -87,19 +80,7 @@ Where the pilot touches the doc (not changing the doc, flagging the tension): th
 | D2 | MuSiQue | extracted from the question alone | The cost of not having a clean contract (doc: extraction "measured separately"). |
 | D3 | FRAMES | extracted | Held-out task family (doc falsification 5). Only honest test of a contract-less setting: FRAMES has no decomposition. |
 
-### 4.3 Arms (priority order)
 
-1. `base` (rerun at 8192 tokens) - the plain worker.
-2. `forced` - last turn only submit offered. Required by doc falsification 1 and 4. NOT a CGLC behavior (doc 7.3).
-3. checklist-in-prompt (D-3).
-4. fixed-interval checkpoints, no ledger or leases (doc's Architecture 3 style).
-5. CGLC full.
-6. CGLC without the stall trigger.
-7. CGLC rule-only (no value-per-cost scoring) - this is the doc's own ablation and the first full build.
-Cheap and mostly cached: `base --max-steps 16`, a "be thorough but concise" note, `budget`.
-Doc's optional 8th arm (always-on rich judge as overhead upper bound): later.
-
-Most arms reuse the cache: `forced` and cap-16 send identical requests to `base` until the point they differ; CGLC differs only after its first intervention.
 
 ### 4.4 Metrics (doc 11.2, adapted)
 
@@ -110,9 +91,6 @@ Most arms reuse the cache: `forced` and cap-16 send identical requests to `base`
 - Behavior: premature, over-executed, capped, repeated queries.
 - Paired analysis on the same questions (McNemar-style sign test, already in `04_analyze.py`); cluster by question where relevant.
 - Report across threshold variations (doc 14.7), not at one setting.
-
----
-
 
 ---
 
@@ -184,62 +162,6 @@ M6 finalization authorizer (gate), M7 effort policy and lease issuer, M8 offline
 
 ---
 
-## 7. Build order with go/no-go points (follows doc 10.1)
-
-| Step | Work | Go/no-go before the next step |
-|---|---|---|
-| 0 | Rerun `base` at 8192 tokens. Edit `CLAUDE.MD` (D-2). Optional cheap pre-check: run the existing contract-less `05_sufficiency.py --at end` on the new trace (about 100 judge calls, no new worker runs) to see whether a model can tell enough from not enough evidence at all. Do not run `--at stall` on the same 100 and treat it as clean (stall settings were tuned there). It uses the first configured model as judge. | Truncated turns should drop to about 0. If capped runs fall sharply, the old numbers were partly an artifact; re-read section 1. Old gate was passed on a 2048 run; if the new numbers differ, add a dated note, do not move thresholds. |
-| 1 | M1 contract with leak test. | Leak test passes. |
-| 2 | M4/M5 checkpoint with validation, offline replay (E1). | Pre-registered thresholds (section 6, M5). If not met, stop and redesign the checkpoint. Do not build on it. |
-| 3 | M3 scheduler, offline replay (E2). | Deterministic; counts match expectation. |
-| 4 | M6 gate, online, finalization events and stall (arm `cglc-gate`). | False-allow and false-block rates; compare to `forced` and checklist arms. |
-| 5 | M7 leases and CONTINUE / VERIFY / REDIRECT (rule-only). | Does REDIRECT beat extra turns in the same direction (cap-16 arm)? |
-| 6 | Value-per-cost scoring (doc 10.1 step 7). | Optional; mapping fixed before the test split. |
-| 7 | Evaluate on fresh questions (about 300), then frozen test. | Ablations; thresholds varied. |
-| Parallel | FRAMES corpus (20-article feasibility check, then full) and baseline probe. | Does the baseline have headroom, and what is the oracle ceiling? If not, drop or replace D3. |
-
-Files (PROPOSED, `CLAUDE.MD` style). **Superseded by section 13, which has the current sizes and file list** (`cglc.py` about 450 lines, `judge.py` about +120, `worker.py` about +20, `musique.py` not edited, plus `metrics.py`, `04_analyze.py`, `05_sufficiency.py`, `03_smoke_test.py`). Original estimate kept for the record: `cglc.py` about 350 lines; `judge.py` +80; `musique.py` +25; `worker.py` +5; `arms.py` +1; `metrics.py`. A new file is justified only because no existing file can hold CGLC. FRAMES loader and corpus builder would be a separate script, with the reason stated when proposed.
-
----
-
-## 8. Risks I have not resolved
-
-1. **Controller shares the worker's blind spots.** Same model. E1 subset analysis measures it. If it fails there, the controller adds nothing on the hard cases.
-2. **Contract information is a confound** unless the checklist arm is run. Real contracts will not be as clean as MuSiQue's (D2/D3 measure this).
-3. **Small effects, small n.** A few points over `forced` and the checklist arm is plausible and undetectable at n = 100.
-4. **MuSiQue's 20-paragraph pool saturates quickly,** which inflates stall signals. A larger pool changes novelty dynamics.
-5. **Dataset label noise and ambiguity** (several of the apparent worker errors are defensible answers). Caps what any controller can gain.
-6. **A same-data tuning trap.** Stall settings, and anything chosen while looking at the 100, will overstate results there.
-7. **FRAMES drift and contamination.** A frontier-scale model may answer some questions from memory, hiding premature stopping. Fetching revisions as of 2024-08-01 is unverified.
-8. **Unanswerable and ASK_USER cases** are not yet designed (MuSiQue-Full twins exist; pairing them with answerable rows was never resolved).
-9. **Controller cost may cancel savings** (doc falsification 2). Cannot know until measured.
-
----
-
-## 9. LEFT TO PLAN (to be reasoned through, same standard as section 6)
-
-1. **M6 Finalization gate.** Exact definitions of C_terminal, C_process (vacuous on MuSiQue), C_evidence (threshold on per-obligation status, handling of PARTIAL, handling of contradiction), C_answer (a deterministic format check that does not use gold format), C_blocker. How a reject becomes VERIFY vs CONTINUE vs REDIRECT. Maximum rejections per run, so a rejecting controller cannot loop. What the worker is told on rejection.
-2. **M7 Policy and leases.** Decision procedure for rule-only mode (doc 14.6 order and fallback). How a lease becomes a note: templates over structured fields, never a query. Lease unit (actions, not turns), sizes 1/3/5 and when each applies, lease-expiry semantics, the "expected progress test" for a lease on MuSiQue. How REDIRECT is expressed without the controller writing a plan. Interaction with the turn cap.
-3. **REPORT_BLOCKED and partial answers.** What counts as blocked on answerable questions, how a partial draft is scored, and how it is reported next to authorized answers, so CGLC cannot "win" by relabeling.
-4. **Value-per-cost scoring** (doc 14.4-14.5). Resource set (turns, tokens, tool calls), omega weights, lambda coefficients, the LOW/MEDIUM/HIGH mapping fixed before any test data, and how to report across variations.
-5. **Evaluation protocol.** Sample sizes and power (paired tests), which slice tunes what, the exact frozen test procedure, threshold-variation reporting, clustering, how each of the 6 falsification conditions is tested and what result would count as a failure, cost accounting.
-6. **FRAMES worker environment.** Step cap, tool set (search over paragraphs, maybe open-page), top-k, answer scoring, corpus validation, development/test split, oracle-ceiling measurement.
-7. **Unanswerable twins.** Pairing MuSiQue-Full twin rows, scoring (the `answer` field still holds a normal-looking answer; use the `answerable` flag), and what ASK_USER means in a benchmark with no user. `REPORT_BLOCKED` and `ASK_USER` can only be exercised here, because answerable questions have no blockers; until this is built they are untested decisions.
-8. **Extraction quality metric for D2** and the prompt for `from_question`.
-9. **Thresholds and registrations:** E1 go/no-go numbers, budget tiers, L_max, lease sizes, written down before the runs that depend on them.
-10. **Per-change plan in `CLAUDE.MD` format** (problem with file and function, smallest change, size) for every code change, before any code is written.
-11. **Decision audit record schema** (doc 7.5): contract and lease versions, trigger reason codes, receipt ids, each gate result, selected decision, rejected feasible alternatives, remaining budget, controller cost. The plan says every checkpoint writes one but does not define the fields. Also the doc's trace-event fields (event id, action fingerprint, cost, status): action fingerprints for repeat detection are not defined yet.
-12. **User time (T_usable)** is part of the doc's lexicographic objective and is not defined here. The notes allow proxies (steps, tokens, calls); the choice and its limits are open.
-13. **Calibration** (doc 11.2, 14.7): how sufficiency judgments and any scores are checked for reliability, and what "reliable" means with a few hundred questions.
-14. **Interceptor non-bypass test** (doc guarantee, 7.2): show that no submit path skips `review_answer`, including the forced arm, `stop` turns and parallel tool calls that put a submit after a search in the same message.
-15. **Contract fields not yet specified:** S_soft (empty on MuSiQue, say so) and the full budget policy.
-16. **Rough total cost** of the study (worker about 11.6k tokens per question per arm from the pilot, controller on top, FRAMES paragraphs are longer): not estimated yet.
-17. **Test coverage for the new code,** deferred by the user, but the contract leak test and the scheduler replay are needed as part of the work, not optional.
-
-> **Status update (Parts 2 and 3 added below):** items 1, 2, 3, 4 (spec only), 5, 8, 10, 11, 12, 13, 14, 15, 16 and 17 are now specified in sections 10-17. Still open: item 6 (FRAMES worker details are only sketched, section 13.9), item 7 (unanswerable twin pairing), item 9 (the actual numbers to register, listed in section 17 but not chosen by the user yet). Everything in sections 10-17 is PROPOSED unless it says DOC.
-
----
-
 # PART 2: DECISION MODULES, EVALUATION, CROSS-CUTTING
 
 ## 10. How one question runs, and the decision modules (M6, M7)
@@ -254,19 +176,6 @@ Files (PROPOSED, `CLAUDE.MD` style). **Superseded by section 13, which has the c
 3. **End.** Outcome is `submitted` (accepted), `capped` (cap reached; only possible in arms without CGLC's last-turn rule), or `blocked` (reported, not authorized; section 10.6).
 
 Invariant to test: a CGLC controller configured to never intervene must send the worker the same requests as `base`. (That is the same check I ran on the refactor, with scripted fake model replies.)
-
-### 10.2 Gaps and ambiguities in the doc that this plan has to resolve
-
-These are not mistakes in the doc; they are places the doc does not say. Each resolution is a design choice and is logged.
-
-| # | Gap | Resolution | Reason |
-|---|---|---|---|
-| G1 | Stalled worker, every obligation already SUPPORTED, no draft yet. ALLOW needs a candidate answer (C_terminal). Doc 8.2 says a stall never forces a final answer, and the doc 14.6 fallback chain would end in ASK_USER or REPORT_BLOCKED, which is wrong when the evidence is complete. | A `CONTINUE` lease whose intent is `PROPOSE_ANSWER`: the note says the evidence appears to cover every obligation and that the worker may submit if it agrees. The gate still runs at the submit. The note contains no answer. | The pilot has 15 of 31 stalled runs in exactly this state (all hops' gold paragraphs shown). Without this case, 13 capped runs with gold in hand have no path to an answer except the last-turn rule. |
-| G2 | Doc separates "authorize" from "worker writes the final answer in the required form". In the code the submit call IS the final answer. | The worker's `submit_answer` is treated as the proposal. `review_answer` is the authorizer. C_answer is checked on that draft. | Matches doc 5.1 "finalize request" as the trigger. |
-| G3 | REPORT_BLOCKED must return a "best available partial". Where does the partial come from, given the controller must not write answers (doc 3.3)? | The partial is the worker's own last draft: a rejected answer, or on the last turn an answer the worker submits and the gate does not authorize. The controller never writes it. | Ownership boundary. It also makes the partial scoreable. |
-| G4 | Doc 5.1 says a material blocker or contradiction is an "immediate" trigger. Detecting a contradiction is semantic work, so it cannot be immediate without a model call per action. | In v1 contradictions and blockers are detected only at checkpoints. Deterministic blockers (a tool error) have none on MuSiQue. | Consistent with "no semantics after every action". Limitation to report. |
-| G5 | Leases are counted in "substantive actions", but a worker turn can issue several searches in one message, and the controller only acts between turns. | A lease can overshoot its cap within one turn. Log `lease_overshoot`. Do not intervene mid-turn. | Intervening mid-message would need invasive changes to the loop. |
-| G6 | Doc 14.4 budget pressure is defined over "enforced" resources, and the only enforced resource in the pilot is the turn cap. | v1 enforced budget = turns. Tokens and searches are logged, not enforced. | Honest about what is enforced. |
 
 ### 10.3 M6: the finalization gate (doc 7.1, 5.5, 14.6)
 
@@ -318,87 +227,6 @@ The scoring formula is stage 6 and is not needed to run this. This is the doc's 
 
 VERIFY comes before REDIRECT because the doc's fallback chain says "choose VERIFY when a decisive claim is weak or contested; otherwise REDIRECT when the current direction is stagnant" (14.6). ASK_USER is skipped: MuSiQue answerable questions never need a user.
 
-**Lease sizes** (doc 5.6; all parameters logged):
-- SHORT = 1 search: VERIFY, REDIRECT, PROPOSE_ANSWER, near-final (exactly one obligation unresolved), or high budget pressure (turns used at least 75% of the cap).
-- STANDARD = up to 3 searches: the default for CONTINUE.
-- EXTENDED = up to 5: only when no checkpoint has happened yet, at least two unresolved obligations are independent of each other (empty `depends_on`), and turns used are under 50% of the cap. Chain questions rarely satisfy this, so EXTENDED will probably go unused on MuSiQue. Report that rather than hide it.
-- A lease is clipped to the searches the remaining turns can pay for.
-
-**Lease expiry and its progress test (doc 6.1 "expected progress test", 14.3).** A lease expires when the number of searches since it was issued reaches its cap, or at any earlier checkpoint. At expiry the controller computes, from the ledger before and after:
-- support progress = sum over obligations of `w_i * max(0, s_i_now - s_i_before)`, divided by the sum of weights;
-- contradiction progress = sum of `w_i * max(0, c_i_before - c_i_now)`, divided by the sum of weights.
-Both are logged separately (doc 14.3). If both are zero for the lease's target, the next decision prefers REDIRECT (step G). This is how "direction is unproductive" gets a measurable definition instead of resting only on the judge's label. Retrieval novelty alone is not progress (doc 14.3).
-
-**Notes to the worker (templates over structured fields; no free text from the model).** In every note `#k` in an obligation's text is shown as "(result of obligation k)".
-- VERIFY: "Checkpoint: obligation {i} ({text}) is not firmly established{; the evidence conflicts}. Check it against the sources before relying on it. You have {cap} search for this."
-- REDIRECT, by kind:
-  - RECHECK_EARLIER: "Checkpoint: recent searches for obligation {i} have not produced new evidence. The result you are using from obligation {j} may be wrong. Re-read what was found for it, then try again."
-  - NEW_ENTITY: "...The entity carried over from obligation {j} may not be the one the question means. Consider other candidates before searching again."
-  - REPHRASE_TARGET: "...Approach obligation {i} from a different aspect than your searches so far."
-- CONTINUE: "Checkpoint: still open: obligation {i} ({text}). You have {cap} searches for this."
-- PROPOSE_ANSWER: "Checkpoint: the evidence appears to cover every part of the question. If you agree, submit your answer."
-- Rejection: "Not accepted yet: obligation {i} ({text}) is {UNSEEN | PARTIAL | in conflict}. You may search again or reconsider your answer." For the draft case: "Your answer is not supported by the evidence found for obligation {i}."
-- Duty rejection: "Give only the shortest phrase that answers the question."
-- Last turn: "This is your last turn. Submit your best answer now. If the evidence is incomplete, it will be reported as not verified."
-
-**Why `redirect.kind` is a choice from a short list and not free text:** doc 3.3 and 10.3 say the controller must not write exact redirect plans (that expands the project into research orchestration). A fixed list of three kinds, plus an obligation id, makes "coarse direction" something the code enforces. The kinds also match what the pilot shows: stalled runs are mostly stuck on a bridge hop, where the likely fix is to doubt the entity carried from the previous hop (Portland PA vs OR, Cleveland, Atlanta).
-
-**Information the notes carry.** A VERIFY, REDIRECT or CONTINUE note shows the worker the text of one obligation, which is part of the benchmark decomposition. The checklist-in-prompt arm gives the worker all of them at the start, a superset. So: if CGLC beats the checklist arm, control mattered; if the checklist arm matches CGLC, the gain was information. This is the reasoning behind D-3.
-
-### 10.5 Scheduler parameters (all PROPOSED, fixed before any test-split run, logged)
-
-- Stall: tau_J 0.5, tau_U 0.0, patience p 2, window all (exploratory, picked on the 100 pilot questions; re-tune on separate development data before any reported result).
-- Budget tiers at 50% and 75% of the turn cap: with a cap of 8, before the 5th and 7th turns.
-- Initial lease: STANDARD, 3 searches (D-9). Its expiry is the first scheduled checkpoint. An `cglc-late` ablation drops it, so the first look is a stall, tier or L_max.
-- Maximum silence L_max: 5 searches without a checkpoint.
-- Last turn: always (section 10.3).
-- One checkpoint per turn at most; all reason codes that apply are recorded.
-- After any checkpoint the stall streak resets; the set of paragraphs already seen persists (D-7).
-
-### 10.6 REPORT_BLOCKED and how partial answers are scored
-
-- An outcome `blocked` is neither success nor an unscored failure. It carries the worker's last draft (or none).
-- **Reported separately, always:** (a) authorized answers (accepted by the gate) with their exact-match rate; (b) blocked-with-draft answers with their exact-match rate; (c) blocked with no draft.
-- **Primary comparison uses the final reported answer of every run, authorized or not,** so CGLC cannot look better by abstaining and cannot look better by relabeling. The authorization gives a second view (precision when CGLC says yes, coverage = share authorized).
-- This also means a CGLC run that ends blocked-with-draft has the same standing as a `forced` run for the final answer, which is the fair comparison (G3).
-
-### 10.7 Value-per-cost scoring (doc 14.4-14.5; stage 6, later)
-
-Specified now so nothing is chosen after seeing results:
-- Predicted progress `Delta_hat` per candidate action (CONTINUE, VERIFY, REDIRECT) comes from the checkpoint as LOW / MEDIUM / HIGH, mapped to 0 / 1/2 / 1. The mapping is fixed before any test run.
-- The four structural features are computed from the ledger and signals with no model call: V = 1 if some decisive claim is PARTIAL or contested; R = 1 if the stall trigger or a no-progress lease says the direction is unproductive; G = 1 if the action targets the first unresolved obligation in dependency order; L = 1 if the action would repeat the stalled direction (CONTINUE while stalled).
-- Cost `d(a)` = lease size divided by the turn cap. Pressure `rho` = turns used divided by the cap (single enforced resource, G6). Penalty `Pi = lambda_b * rho * d`.
-- Start with all lambdas = 1, report results over a small grid of variations (doc 14.7). The score only ranks among VERIFY / REDIRECT / CONTINUE; it never overrides steps C-E of the table.
-
----
-
-## 11. M8: evaluation (doc 11, 14.7)
-
-### 11.1 Arms as configurations
-
-One `CGLC` class with a config object, not a class per arm (fewer code paths, and the config is what gets logged). Baselines stay as they are.
-
-| Arm | What it is |
-|---|---|
-| `base`, `forced`, `budget`, `base --max-steps 16` | existing |
-| `checklist` | worker gets the contract's obligations in one note before its first turn. No controller. |
-| `thorough` | one note: "be thorough but concise" (doc 11.1 arm 3). |
-| `fixed-checkpoint` | doc's Architecture 3 style: a checkpoint every 3 turns and at every submit; no ledger carried over; no leases; the only outputs are allow / reject with a generic note. |
-| `cglc` | everything in section 10. |
-| `cglc-nostall` | `cglc` with the stall event off. |
-| `cglc-noredirect` | `cglc` with REDIRECT replaced by CONTINUE. This is the test for doc falsification 4. |
-| `cglc-gateonly` | only the finalize event and the last-turn rule. Tells how much of any gain is the gate alone. |
-
-### 11.2 Metrics, defined
-
-All from the trace plus gold, offline. New outcomes go into `metrics.py` (CLAUDE.MD rule).
-- **Final answer** of a run: the accepted answer if authorized; else the draft carried by `blocked`; else none.
-- **Primary endpoint (pre-registered):** exact match of the final answer, paired by question.
-- **Secondary:** F1, contains-gold, authorized-answer exact match (precision), coverage (share authorized), false allow (authorized and not exact-match correct, or authorized with gold paragraphs missing), false block (a rejected draft that was exact-match correct), unnecessary checkpoint (a checkpoint after which the next decision was the same as no checkpoint would have been: all obligations already SUPPORTED and the worker submitted next turn), wrong redirect (a REDIRECT after which the gold paragraphs for the target obligation were still never shown), missed stall (a capped run whose stall trigger never fired).
-- **Cost:** worker calls and tokens; controller calls and tokens, separately; calls and tokens per run and per correct answer; checkpoints per run; judge no-verdict rate; validation downgrades per checkpoint (how often the mechanical checks caught the judge).
-- **Behavior:** capped, premature, over-executed, repeated queries.
-- **Ledger quality:** false-support rate and per-obligation accuracy at the moment of each decision (needs gold, offline).
-
 ### 11.3 Sample sizes and statistics (VERIFIED arithmetic; the discordant rate is unknown)
 
 Paired exact-match test (McNemar), 80% power, two-sided alpha 0.05. "Discordant rate" is the share of questions where the two arms differ in correctness.
@@ -409,14 +237,6 @@ Paired exact-match test (McNemar), 80% power, two-sided alpha 0.05. "Discordant 
 | 5 points | 312 | 469 | 626 | 783 | 940 |
 | 8 points | 120 | 182 | 243 | 304 | 366 |
 | 10 points | 76 | 115 | 155 | 194 | 233 |
-
-- With four comparisons corrected at alpha 0.0125, a 5-point difference at d = 0.2 needs about 889 pairs and an 8-point difference about 346.
-- **Pre-register one primary comparison:** CGLC against the best simple baseline (best of `forced`, `checklist`, `thorough`, cap-16), the winner picked on the development questions. Everything else is secondary, Holm-corrected.
-- **Planned final sample:** 600 questions from the test split (200 per hop; the test split has 284 four-hop questions). That detects about 5 points only if the discordant rate is around 0.2. A 3-point effect is not detectable at any size this project can afford. State it.
-- **Noise floor (measured, section 1.4 item 2):** two runs of `base` with identical prompts on the same questions differ in exact-match correctness on about 9 of 89 questions (about 0.10) and in outcome on 6 of 89, even though only 14 of 89 follow the same search path. That is the discordant rate with no change at all, so the real rate between two different arms will be at least that, probably 0.15-0.25. Plan with d of 0.15-0.20: a 5-point difference needs about 470-630 pairs. The planned 600 test questions stand. A clean replicate at identical settings (`--salt 1`, 5.8 minutes) is optional now.
-- **Cache pairing matters for interpretation.** An arm that matches `base` until it first intervenes replays the cached `base` turns exactly, so its pairs share a prefix and are less noisy than two fresh draws; arms that differ from turn 1 (`checklist`, `thorough`, `budget`) are compared with a noisy draw. Do not compare effect sizes across those two kinds of arm without saying so.
-- **Non-inferiority claims ("same quality at lower cost") cannot be established at these sizes** (a 3-point margin needs 870 to 2600 pairs). Report them as estimates with confidence intervals, not as findings.
-- Report all results over the parameter variations (doc 14.7): stall settings, lease sizes, tier placement, a smaller grid of lambda values at stage 6.
 
 ### 11.4 What counts as failing each falsification condition (doc 11.3)
 
@@ -429,9 +249,6 @@ Paired exact-match test (McNemar), 80% power, two-sided alpha 0.05. "Discordant 
 | 5 | Benefits vanish on held-out families or depend on easy contract cues | Run D1, D2 and D3. Failure: gain on D1 and none on D2 or D3. |
 | 6 | The controller duplicates worker effort | Structural: notes contain only template text and contract text (tested). Quantitative: controller tokens as a share of worker tokens, and whether `checklist` matches `cglc` (then the controller added only information). |
 
-### 11.5 Data discipline (recap with this plan's numbers)
-
-Development questions: the 100 pilot questions plus up to 200 more from the dev split (121 four-hop dev questions in total, so about 21 unused remain after that). Tuned there: stall settings, E1 thresholds' pass/fail, prompts, which simple baseline is "best". Frozen: the test split, touched once with a recorded configuration, `--final` as the sampler already requires. Everything chosen after seeing development results is written into section 17 first with the date.
 
 ---
 

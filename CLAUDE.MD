@@ -53,8 +53,13 @@ needs the code, or it has become hard to read, and say which.
 - Do not change what the baseline sends to the model (SYSTEM, TOOLS,
   message order, max_tokens) without asking. Changes mean new model calls
   and results that no longer compare.
-- The agent and the controller must never see gold data, or anything
-  taken from it.
+- The agent and the controller must never see the gold answer or anything
+  that gives it away: answers, aliases, intermediate answers, `is_supporting`,
+  `paragraph_support_idx`, gold paragraph ids.
+- One exception: the contract. The controller may be given the sub-question
+  texts of the benchmark's decomposition (the "obligations") with every
+  answer removed. Check each time that no sub-question contains an answer
+  string (last check: 0 of 299). Gold is still used for scoring only.
 - metrics.py counts only outcomes it knows. If you add a new outcome,
   add it there, or those runs vanish from results.
 - Stuck settings were picked on the 100 pilot questions. Warn me if a
