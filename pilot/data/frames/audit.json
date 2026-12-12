@@ -1,0 +1,5770 @@
+{
+ "frames_0000": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0001": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0002": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0003": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0004": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0005": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0006": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0007": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0008": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0009": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0010": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0011": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0012": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0013": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0014": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0015": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0016": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0017": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0018": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0019": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0020": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0021": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0022": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0023": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0024": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0025": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0026": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0027": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0028": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0029": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0030": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0031": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0032": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0033": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0034": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0035": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0036": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0037": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0038": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0039": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0040": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0041": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0042": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0043": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0044": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0045": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0046": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0047": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0048": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0049": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0050": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0051": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0052": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0053": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0054": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0055": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0056": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0057": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0058": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0059": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0060": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0061": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0062": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0063": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0064": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0065": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0066": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0067": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0068": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0069": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0070": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0071": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0072": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0073": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0074": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0075": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0076": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0077": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0078": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0079": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0080": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0081": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0082": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0083": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0084": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0085": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0086": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0087": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0088": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0089": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0090": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "number"
+ },
+ "frames_0091": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0092": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0093": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0094": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0095": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "number"
+ },
+ "frames_0096": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0097": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0098": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0099": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "number"
+ },
+ "frames_0100": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0101": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0102": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0103": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0104": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0105": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0106": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0107": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0108": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0109": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0110": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0111": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0112": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0113": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0114": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0115": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0116": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0117": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0118": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0119": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0120": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0121": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0122": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0123": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0124": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0125": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0126": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0127": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0128": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0129": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0130": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0131": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0132": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0133": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0134": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0135": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0136": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0137": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "number"
+ },
+ "frames_0138": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0139": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0140": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0141": {
+  "missing_article": true,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0142": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0143": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0144": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0145": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0146": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0147": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0148": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0149": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0150": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0151": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0152": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0153": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0154": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0155": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0156": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0157": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0158": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0159": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0160": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0161": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0162": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0163": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0164": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0165": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0166": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0167": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0168": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0169": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0170": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0171": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0172": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0173": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0174": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0175": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0176": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0177": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0178": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0179": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0180": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0181": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0182": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0183": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0184": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0185": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0186": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0187": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0188": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0189": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0190": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0191": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0192": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0193": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0194": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0195": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0196": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0197": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0198": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0199": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0200": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0201": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0202": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0203": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0204": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0205": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0206": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0207": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0208": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0209": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0210": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0211": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0212": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0213": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0214": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0215": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0216": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0217": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0218": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0219": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0220": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0221": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0222": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0223": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0224": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0225": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0226": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0227": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0228": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0229": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0230": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0231": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0232": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0233": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0234": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0235": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0236": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0237": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0238": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0239": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0240": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0241": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0242": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0243": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0244": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0245": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0246": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0247": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0248": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0249": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0250": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0251": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0252": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0253": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0254": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0255": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0256": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0257": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0258": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0259": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0260": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0261": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0262": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0263": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0264": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0265": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0266": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0267": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0268": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0269": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0270": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0271": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0272": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0273": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0274": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0275": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0276": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0277": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0278": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0279": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0280": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0281": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0282": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0283": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0284": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0285": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0286": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0287": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0288": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0289": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0290": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0291": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0292": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0293": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0294": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0295": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0296": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0297": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0298": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0299": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0300": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0301": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0302": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0303": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0304": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0305": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0306": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0307": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0308": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0309": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0310": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0311": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0312": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0313": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0314": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0315": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0316": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0317": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0318": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0319": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0320": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0321": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0322": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0323": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0324": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0325": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0326": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0327": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0328": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0329": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0330": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0331": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0332": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0333": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0334": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0335": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0336": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0337": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0338": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0339": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0340": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0341": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0342": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0343": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0344": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0345": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0346": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0347": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0348": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0349": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0350": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0351": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0352": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0353": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0354": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "number"
+ },
+ "frames_0355": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0356": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0357": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0358": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0359": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0360": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0361": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0362": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0363": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0364": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0365": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0366": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0367": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0368": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0369": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0370": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0371": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0372": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0373": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0374": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0375": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0376": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0377": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0378": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0379": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0380": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0381": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0382": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0383": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0384": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0385": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0386": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0387": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0388": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0389": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0390": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0391": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0392": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0393": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0394": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0395": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0396": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0397": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0398": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0399": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0400": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0401": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0402": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0403": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0404": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0405": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0406": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0407": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0408": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0409": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0410": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0411": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0412": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0413": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0414": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0415": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0416": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0417": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0418": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0419": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0420": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0421": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0422": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0423": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0424": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0425": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0426": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0427": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0428": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0429": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0430": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0431": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0432": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0433": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0434": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0435": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0436": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0437": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0438": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0439": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0440": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0441": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0442": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "number"
+ },
+ "frames_0443": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0444": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0445": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0446": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0447": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0448": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0449": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0450": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0451": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0452": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0453": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0454": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0455": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0456": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0457": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0458": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0459": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0460": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0461": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0462": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0463": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0464": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0465": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0466": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0467": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0468": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0469": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0470": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0471": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0472": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0473": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0474": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0475": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0476": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0477": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0478": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0479": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0480": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0481": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0482": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0483": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0484": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0485": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0486": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0487": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0488": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0489": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0490": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0491": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0492": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0493": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0494": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0495": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0496": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0497": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0498": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0499": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0500": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0501": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0502": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0503": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0504": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0505": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0506": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0507": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0508": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0509": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0510": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0511": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0512": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0513": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0514": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0515": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0516": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0517": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0518": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0519": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0520": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0521": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0522": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0523": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0524": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0525": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0526": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0527": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0528": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0529": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0530": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0531": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0532": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0533": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0534": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0535": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0536": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0537": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0538": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0539": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0540": {
+  "missing_article": true,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0541": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0542": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0543": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0544": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0545": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0546": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0547": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0548": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0549": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0550": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0551": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0552": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0553": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0554": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0555": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0556": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0557": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0558": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0559": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0560": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0561": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0562": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "number"
+ },
+ "frames_0563": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0564": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0565": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0566": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0567": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0568": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0569": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0570": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0571": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0572": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0573": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0574": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0575": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0576": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0577": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0578": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0579": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0580": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0581": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0582": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0583": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0584": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0585": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0586": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0587": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0588": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0589": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0590": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0591": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0592": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0593": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0594": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0595": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0596": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0597": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0598": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0599": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0600": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0601": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0602": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0603": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0604": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0605": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0606": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0607": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0608": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0609": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0610": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0611": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0612": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0613": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0614": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0615": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0616": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0617": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0618": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0619": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0620": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0621": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0622": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0623": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0624": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0625": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0626": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0627": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0628": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0629": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0630": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0631": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0632": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0633": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0634": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0635": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0636": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0637": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0638": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0639": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0640": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0641": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0642": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0643": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0644": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0645": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0646": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0647": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0648": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0649": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0650": {
+  "missing_article": false,
+  "empty_article": true,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0651": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0652": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0653": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0654": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0655": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0656": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0657": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0658": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0659": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0660": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0661": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0662": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0663": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0664": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0665": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0666": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0667": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0668": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0669": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0670": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0671": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0672": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0673": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0674": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0675": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0676": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0677": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0678": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0679": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0680": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0681": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0682": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0683": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0684": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0685": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0686": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0687": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0688": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0689": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0690": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0691": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0692": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0693": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0694": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0695": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0696": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0697": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0698": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0699": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0700": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0701": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0702": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0703": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0704": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0705": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0706": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0707": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0708": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0709": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0710": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0711": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0712": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0713": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0714": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0715": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0716": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0717": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0718": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0719": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0720": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0721": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0722": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0723": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0724": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0725": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0726": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0727": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0728": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0729": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0730": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0731": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0732": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0733": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0734": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0735": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0736": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0737": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0738": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0739": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0740": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0741": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0742": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0743": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0744": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0745": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0746": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0747": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0748": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0749": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0750": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0751": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0752": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0753": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0754": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0755": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0756": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0757": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0758": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0759": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0760": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0761": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0762": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0763": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0764": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0765": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0766": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0767": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0768": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0769": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0770": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0771": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0772": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0773": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0774": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0775": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0776": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0777": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0778": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0779": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0780": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0781": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0782": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0783": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0784": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0785": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0786": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0787": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0788": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0789": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0790": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0791": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0792": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0793": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0794": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0795": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0796": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0797": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0798": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0799": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0800": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0801": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0802": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0803": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0804": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0805": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0806": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0807": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "number"
+ },
+ "frames_0808": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0809": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0810": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "number"
+ },
+ "frames_0811": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0812": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0813": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0814": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": true,
+  "answer_in_articles": "literal"
+ },
+ "frames_0815": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0816": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0817": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0818": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0819": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0820": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": true,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0821": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "computed-or-free"
+ },
+ "frames_0822": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ },
+ "frames_0823": {
+  "missing_article": false,
+  "empty_article": false,
+  "template_stub": false,
+  "years_from_templates": false,
+  "answer_in_articles": "literal"
+ }
+}

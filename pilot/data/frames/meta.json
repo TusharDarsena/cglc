@@ -1,0 +1,20 @@
+{
+ "seed": "cglc-frames-v1",
+ "dev_n": 100,
+ "corpus": "frames-bm25-v2-be5da3fb18",
+ "chunks": 85974,
+ "sources": {
+  "articles.jsonl": "c93063fcdc98c5acc755131df9a86ff8bb236982bd7812699a55100bdd89f1db",
+  "questions.jsonl": "1a1a6f1d831039ed993fc2f787f671b3e06fa6a20ee200f307a48221d0e10541",
+  "test.tsv": "4255093c93b595b5b04c7c8dde290b48ec87d72ca0fb0b760d9dd02740d669ff"
+ },
+ "test_written": false,
+ "dev_strata": {
+  "2": 12,
+  "2+calc": 26,
+  "3": 12,
+  "3+calc": 23,
+  "4+": 8,
+  "4++calc": 19
+ }
+}

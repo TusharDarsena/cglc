@@ -1,0 +1,49 @@
+RECORD OF ALL MODEL RUNS, up to 2026-12-13
+Model: nvidia/nemotron-3.5-super-vl-120b-a12b. Data: the 100 MuSiQue pilot questions (data/musique_dev_100.jsonl).
+Every run below used cap 8 (8 turns), 3 paragraphs per search, and the benchmark's own sub-questions as the contract.
+No run has been made yet with the current code defaults (cap 20, 5 paragraphs per search, the later fixes), and
+no model call has been made on FRAMES. Runs from now on are refused in a paired comparison with these (top_k and cap differ).
+The table is regenerated at any time with:
+  py 04_analyze.py --list --trace "runs/*.jsonl" --data data/musique_dev_100.jsonl
+
+WHAT EACH RUN WAS (oldest first)
+  smoke_20261210_161744      first test, 10 questions, base.
+  smoke_20261211_092005      started and stopped at once (nothing finished). Nothing to learn from it.
+  smoke_20261211_092742      same.
+  smoke_20261211_092912      second 10-question test, base (older trace format).
+  base_20261211_103250       first full 100-question base run: 46. Its token limit differed from the later base runs,
+                             so do not compare it with them.
+  base8_20261211_145959      base with the final settings: 45. The base reference.
+  judge-end_20261212_092600  NOT a run. Output of 05_sufficiency.py: 100 verdicts "was the evidence read enough?" on the
+                             final evidence of base8_20261211_145959.
+  base8_20261212_140543      base repeated with the same settings: 45 (same answers; a repeat, mostly from the cache).
+  cglc8_20261212_140553      first CGLC run, judge with thinking ON: 44, but inflated. 31% of judge calls ran out of
+                             tokens and silently let answers through.
+  forced8_20261212_144950    forced (answer demanded on the last turn): 55. The number CGLC has to beat.
+  cglc8_20261212_145059      judge thinking OFF, strict value check: 34. The ledger threw away good claims.
+  cglc8_20261212_150147      value check relaxed to half the words: 41. 53 answers released, 41 right (77%). The
+                             CGLC reference at cap 8.
+  cglc-gate8_20261212_150235 gate only (no notes, no leases): 42.
+
+READ THIS BEFORE USING THE NUMBERS
+  - "exact" is exact match with the gold answer. These old traces predate NOT VERIFIED answers: a refused draft was
+    dropped, so the cglc rows show 0 under unverif. and undercount what the worker said.
+  - The 100 questions were used to find and fix bugs and to pick the stall and tier settings, so they are not a clean test.
+  - calls are counted from the traces. A repeated identical request came from the cache (cache/ holds 2,628 saved
+    replies), so real HTTP calls were fewer. About 5,450 calls counted in the table, plus 100 in judge-end.
+
+started           file                                          arm           cap   k  asked   done   exact released unverif.   calls   contract
+exact = answers that match the gold answer exactly, released or passed on NOT VERIFIED; k = paragraphs per search; calls = model calls by the worker and the controller
+-                 judge-end_nvidia-nemotron-3.5-super-vl-120b-a12b_20261212_092600.jsonl   (not a readable trace: StopIteration)
+2026-12-10 16:17  smoke_20261210_161744.jsonl                   base            8   3     10     10       3        8        0      57   -
+2026-12-11 09:20  smoke_20261211_092005.jsonl                   base            8   3      1      0       -        -        -       0   -
+2026-12-11 09:27  smoke_20261211_092742.jsonl                   base            8   3      1      0       -        -        -       0   -
+2026-12-11 09:29  smoke_20261211_092912.jsonl                   base            8   3     10     10       5       10        0      39   -
+2026-12-11 10:32  base_20261211_103250.jsonl                    base            8   3    100    100      46       74        0     498   -
+2026-12-11 15:00  base8_20261211_145959.jsonl                   base            8   3    100    100      45       75        0     481   -
+2026-12-12 14:05  base8_20261212_140543.jsonl                   base            8   3    100    100      45       75        0     481   -
+2026-12-12 14:05  cglc8_20261212_140553.jsonl                   cglc            8   3    100    100      44       66        0     929   benchmark
+2026-12-12 14:49  forced8_20261212_144950.jsonl                 forced          8   3    100    100      55       94        0     481   -
+2026-12-12 14:51  cglc8_20261212_145059.jsonl                   cglc            8   3    100    100      34       42        0     936   benchmark
+2026-12-12 15:01  cglc8_20261212_150147.jsonl                   cglc            8   3    100    100      41       53        0     875   benchmark
+2026-12-12 15:02  cglc-gate8_20261212_150235.jsonl              cglc-gate       8   3    100    100      42       59        0     671   benchmark
