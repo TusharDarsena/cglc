@@ -139,11 +139,13 @@ class ChatClient:
                    base_url=os.environ.get("NVIDIA_BASE_URL", DEFAULT_BASE_URL), **kw)
 
     # ------------------------------------------------------------ cache
-    def _payload(self, messages: list[dict], tools: list[dict] | None) -> dict:
+    def _payload(self, messages: list[dict], tools: list[dict] | None, extra: dict | None = None) -> dict:
         p = {"model": self.model, "messages": messages,
              "temperature": self._temperature, "max_tokens": self.max_tokens}
         if tools:
             p["tools"], p["tool_choice"] = tools, "auto"
+        if extra:           # only the controller's own calls; the worker never passes this, so its requests stay as they were
+            p.update(extra)
         return p
 
     def _cache_path(self, payload: dict, salt: str) -> Path:
@@ -160,10 +162,11 @@ class ChatClient:
 
     # ------------------------------------------------------------- call
     def chat(self, messages: list[dict], tools: list[dict] | None = None, salt: str = "0",
-             use_cache: bool = True) -> Reply:
+             use_cache: bool = True, extra: dict | None = None) -> Reply:
         """use_cache=False skips both reading and writing; used by the preflight check, which
-        must really reach the server with THIS key and not be answered by another key's entry."""
-        payload = self._payload(messages, tools)
+        must really reach the server with THIS key and not be answered by another key's entry.
+        extra: more request fields (part of the cache key), e.g. {"chat_template_kwargs": {...}}."""
+        payload = self._payload(messages, tools, extra)
         path = self._cache_path(payload, salt)
         if use_cache and path.exists():
             d = json.loads(path.read_text(encoding="utf-8"))

@@ -125,7 +125,7 @@ def load_runs(path: str | Path) -> dict[str, Run]:
             if kind == "cglc_checkpoint":
                 run.checkpoints.append({"step": e.get("step"), "triggers": e.get("triggers") or [],
                                         "decision": e.get("decision"), "reasons": e.get("reasons") or [],
-                                        "draft": e.get("draft"), "reused": e.get("reused")})
+                                        "draft": e.get("draft"), "reused": e.get("reused") or e.get("reused_judgment")})
     return runs
 
 

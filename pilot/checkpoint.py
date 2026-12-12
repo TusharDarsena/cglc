@@ -187,20 +187,24 @@ def _check(args: dict | None, contract: Contract, has_draft: bool) -> tuple[str,
     return "", by_id
 
 
-def run_checkpoint(client, packet: str, contract: Contract, *, has_draft: bool, salt: str = "0") -> Judgment:
+def run_checkpoint(client, packet: str, contract: Contract, *, has_draft: bool, salt: str = "0",
+                   extra: dict | None = None) -> Judgment:
     """One call; a second only if the first report is unusable. Never guesses: if both fail
-    the Judgment has ok=False and the caller must treat the checkpoint as not done."""
+    the Judgment has ok=False and the caller must treat the checkpoint as not done.
+    extra: more request fields for the model call (see Config.judge_extra)."""
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": packet}]
     calls = prompt = completion = 0
     problem = "no reply"
     for _ in range(2):
-        reply = client.chat(messages, [TOOL], salt=salt)
+        reply = client.chat(messages, [TOOL], salt=salt, **({"extra": extra} if extra else {}))
         calls += 1
         prompt += int(reply.usage.get("prompt_tokens") or 0)
         completion += int(reply.usage.get("completion_tokens") or 0)
         args = _args(reply)
         try:        # the report is model output: a wrongly typed field is an unusable report, not a crash
             problem, items = _check(args, contract, has_draft)
+            if problem and reply.finish_reason == "length":
+                problem = "cut off at the token limit before the report"
             if not problem:
                 level = lambda k: str(args.get(k) or "").upper() if str(args.get(k) or "").upper() in LEVELS else "LOW"
                 return Judgment(

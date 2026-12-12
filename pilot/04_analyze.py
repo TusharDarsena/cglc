@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import musique as mq  # noqa: E402
 from diagnose import diagnose  # noqa: E402
 from metrics import load_runs, run_metrics, sign_test, wilson  # noqa: E402
+from scoring import score_answer  # noqa: E402
 
 PREMATURE_MIN, OVER_MIN = 0.15, 0.10
 F1_BAND = (0.20, 0.80)
@@ -44,8 +45,9 @@ def report(ms):
     print("  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.")
 
 
-def controller_report(ms, runs):
-    """CGLC arms: what the controller cost and did, kept apart from the worker's cost (doc 1.2)."""
+def controller_report(ms, runs, tasks):
+    """CGLC arms: what the controller cost and did, kept apart from the worker's cost (doc 1.2).
+    tasks: id -> (task, gold). Gold is used only to score the answers the controller allowed or refused."""
     rs = [runs[m.task_id] for m in ms if runs[m.task_id].controller_cost is not None]
     if not rs:
         return
@@ -67,6 +69,29 @@ def controller_report(ms, runs):
     unverified = sum(1 for r in rs for c in r.checkpoints if "JUDGE_UNUSABLE_ALLOWED_UNVERIFIED" in c["reasons"])
     if unverified:
         print(f"    answers allowed UNVERIFIED because the judge failed: {unverified}")
+
+    # Controller quality (doc 11.2): was each allow or refusal right? Exact match, scored on the draft the worker proposed.
+    right = lambda r, d: score_answer(d, [tasks[r.task_id][1].answer, *tasks[r.task_id][1].aliases]).em  # noqa: E731
+    drafts = [(r, c) for r in rs for c in r.checkpoints if c["draft"] is not None]
+    allowed = [(r, c) for r, c in drafts if c["decision"] == "ALLOW_FINALIZE"]
+    refused = [(r, c) for r, c in drafts if c["decision"] != "ALLOW_FINALIZE"]
+    ok = sum(right(r, c["draft"]) for r, c in allowed)
+    print(f"\n    answers allowed   {len(allowed):>3}   exact-right {ok} ({100 * ok / max(1, len(allowed)):.0f}%)   "
+          f"allowed but wrong (false allow) {len(allowed) - ok}")
+    why = lambda c: ("no turns left" if "NO_BUDGET_LEFT" in c["reasons"]            # noqa: E731
+                     else "judge failed" if "JUDGE_UNUSABLE" in c["reasons"] else "evidence gap, turns left")
+    for label in ("evidence gap, turns left", "no turns left", "judge failed"):
+        grp = [(r, c) for r, c in refused if why(c) == label]
+        if grp:
+            k = sum(right(r, c["draft"]) for r, c in grp)
+            print(f"    answers refused: {label:<26}{len(grp):>3}   were exact-right (false block) {k}")
+    partial = [(r, [c for c in r.checkpoints if c["draft"] is not None][-1]) for r in rs
+               if r.end["outcome"] != "submitted" and any(c["draft"] is not None for c in r.checkpoints)]
+    print(f"    runs that ended without an answer but had a refused draft: {len(partial)}; "
+          f"of those the last draft was exact-right in {sum(right(r, c['draft']) for r, c in partial)}")
+    own = sum(1 for m in ms if m.em)
+    print(f"    exact match as released {own}/{len(ms)};  if each such last draft were also counted as a "
+          f"partial answer: {own + sum(right(r, c['draft']) for r, c in partial)}/{len(ms)}  (partial answers are NOT released answers)")
 
 
 def gate(ms):
@@ -159,7 +184,7 @@ def main():
         print(f"runs analysed: {len(ms)}   errored or incomplete: {len(runs) - len(ms)}")
         print("=" * 100)
         report(ms)
-        controller_report(ms, runs)
+        controller_report(ms, runs, tasks)
         if first.arm == "base":
             gate(ms)
         if a.diagnose:

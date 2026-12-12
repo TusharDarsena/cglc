@@ -18,6 +18,7 @@ ENV/
 /inspect dataset/env.env
 /papers
 /inspect dataset
+/pilot/runs
 
 
 # Machine-local Claude settings

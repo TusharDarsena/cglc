@@ -97,13 +97,13 @@ class CGLC(Controller):
         cfg = self.cfg
         if self.contract is None:
             try:
-                self.contract, used = extract_contract(self.judge, state.question, cfg.salt)
+                self.contract, used = extract_contract(self.judge, state.question, cfg.salt, extra=cfg.judge_extra())
                 self._spend(*used)
             except ContractError as e:     # fall back to one item: the whole question
                 self._spend(*e.used)
                 self.contract = from_texts(state.question, [state.question], source="fallback")
                 self.log("cglc_contract_fallback", reason=str(e)[:200])
-        self.ledger = Ledger(self.contract, cfg.max_receipts, cfg.quote_min_overlap, cfg.sticky)
+        self.ledger = Ledger(self.contract, cfg.max_receipts, cfg.quote_min_overlap, cfg.sticky, cfg.value_min_share)
         self.snapshot = self.ledger.snapshot()
         self.lease = self._new_lease("RESOLVE", tuple(o.id for o in self.contract.obligations),
                                      initial_cap(len(self.contract.obligations), state.max_steps, cfg),
@@ -236,7 +236,7 @@ class CGLC(Controller):
 
         self.n_checkpoints += 1
         if not cfg.persistent_ledger:
-            self.ledger = Ledger(contract, cfg.max_receipts, cfg.quote_min_overlap, cfg.sticky)
+            self.ledger = Ledger(contract, cfg.max_receipts, cfg.quote_min_overlap, cfg.sticky, cfg.value_min_share)
         ledger = self.ledger
         reused = False
         if not ids:
@@ -249,7 +249,8 @@ class CGLC(Controller):
         else:
             packet = build_packet(contract, ledger, [(a.step, a.query, a.ids) for a in read],
                                   self._select(paras), draft, self._lease_text())
-            judgment = run_checkpoint(self.judge, packet, contract, has_draft=finalizing, salt=cfg.salt)
+            judgment = run_checkpoint(self.judge, packet, contract, has_draft=finalizing, salt=cfg.salt,
+                                       extra=cfg.judge_extra())
             if finalizing and judgment.ok:
                 self.last_judgment = (key, judgment)
         self._spend(judgment.calls, judgment.prompt_tokens, judgment.completion_tokens)
@@ -260,7 +261,7 @@ class CGLC(Controller):
         self.judged_ids = ids
 
         texts = {i: f"{h.title}. {h.text}" for i, h in paras.items()}
-        changes = ledger.update(judgment.items, texts, self.n_checkpoints)
+        changes = ledger.update(judgment.items, texts, self.n_checkpoints, {i: h.title for i, h in paras.items()})
         snap = ledger.snapshot()
         eff_support, eff_contra = effectiveness(contract, self.snapshot, snap)
         self.snapshot = snap

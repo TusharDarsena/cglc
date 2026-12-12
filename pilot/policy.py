@@ -45,6 +45,7 @@ class Config:
     persistent_ledger: bool = True     # False = start every checkpoint from nothing (fixed-checkpoint ablation)
     max_receipts: int = 3
     quote_min_overlap: float = 0.8
+    value_min_share: float = 0.5       # share of a value's words that must be in the quote or paragraph title (1.0 = all)
     # --- what the worker is told
     leases: bool = True                # False = no lease limits are announced and "answer now" never restricts tools
     notes: bool = True                 # False = checkpoints still run, but only rejections reach the worker
@@ -54,7 +55,16 @@ class Config:
     finalize_escalate_after: int = 1   # "answer now" notes ignored this many times -> offer only submit_answer
     ask_user: bool = False             # no user in a benchmark: a user-only blocker is reported as blocked
     max_packet_paragraphs: int = 40
+    # The controller's own calls (judge and contract extraction) with the model's thinking switched
+    # off. On the 100-question pilot the thinking judge ran past the 8,192-token limit on 31% of
+    # calls (no report at all) and used 14x the tokens; the two agreed on 88% of item statuses and
+    # were equally precise against the gold sub-answers (94% vs 92%). Nemotron's own request field;
+    # the worker's requests never carry it.
+    judge_thinking: bool = False
     salt: str = "0"
+
+    def judge_extra(self) -> dict | None:
+        return None if self.judge_thinking else {"chat_template_kwargs": {"enable_thinking": False}}
 
     @classmethod
     def make(cls, options: dict) -> "Config":

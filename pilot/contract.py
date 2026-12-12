@@ -188,14 +188,16 @@ def _parse_extraction(args: dict | None, question: str) -> Contract:
     return from_texts(question, texts, source="extracted", kinds=kinds, depends=depends, answer_schema=schema)
 
 
-def extract_contract(client, question: str, salt: str = "0") -> tuple[Contract, tuple[int, int, int]]:
+def extract_contract(client, question: str, salt: str = "0",
+                     extra: dict | None = None) -> tuple[Contract, tuple[int, int, int]]:
     """One model call (a second only if the first reply is unusable) on the question text alone.
-    Returns the contract and (calls, prompt_tokens, completion_tokens). Raises ContractError."""
+    Returns the contract and (calls, prompt_tokens, completion_tokens). Raises ContractError.
+    extra: more request fields for the model call (see policy.Config.judge_extra)."""
     messages = [{"role": "system", "content": EXTRACT_SYSTEM}, {"role": "user", "content": question}]
     calls = prompt = completion = 0
     problem = "no write_contract call"
     for _ in range(2):
-        reply = client.chat(messages, [EXTRACT_TOOL], salt=salt)
+        reply = client.chat(messages, [EXTRACT_TOOL], salt=salt, **({"extra": extra} if extra else {}))
         calls += 1
         prompt += int(reply.usage.get("prompt_tokens") or 0)
         completion += int(reply.usage.get("completion_tokens") or 0)

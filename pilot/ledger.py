@@ -4,7 +4,9 @@ One entry per contract item: status UNSEEN / PARTIAL / SUPPORTED, a contradictio
 receipts (paragraph id + quote). The semantic judge proposes statuses; this module is where code
 checks them. A status of SUPPORTED survives only if
   * the quote the judge gave really is in the paragraph it names (a near-verbatim match),
-  * the value it gives is made of words found in that quote (not for 'compute' items), and
+  * at least `value_min_share` of the value's words are found in that quote or in the title of the
+    paragraph it came from (not for 'compute' items; a name is often only in the title, or shortened
+    in the sentence: 'Martin Luther' -> 'Luther'), and
   * every item it depends on is SUPPORTED too.
 Anything else is lowered to PARTIAL and the reason is returned for the audit log.
 """
@@ -18,6 +20,14 @@ from contract import Contract, Obligation, contains_seq, toks
 
 VALUE = {"UNSEEN": 0.0, "PARTIAL": 0.5, "SUPPORTED": 1.0}     # s_i(t) in doc 14.3
 _REF = re.compile(r"#(\d+)")
+_FILLER = frozenset({"the", "a", "an", "of", "in", "and", "to", "for", "on"})
+
+
+def value_share(value: str, evidence: str) -> float:
+    """Share of the value's words (filler words ignored) that appear in the evidence text."""
+    words = [w for w in toks(value) if w not in _FILLER] or toks(value)
+    have = set(toks(evidence))
+    return sum(w in have for w in words) / len(words) if words else 0.0
 
 
 def quote_in(quote: str, text: str, min_overlap: float) -> bool:
@@ -60,9 +70,9 @@ def _as_int(x) -> int | None:
 
 class Ledger:
     def __init__(self, contract: Contract, max_receipts: int = 3, min_overlap: float = 0.8,
-                 sticky: bool = True):
+                 sticky: bool = True, value_min_share: float = 0.5):
         self.contract, self.max_receipts = contract, max_receipts
-        self.min_overlap, self.sticky = min_overlap, sticky
+        self.min_overlap, self.sticky, self.value_min_share = min_overlap, sticky, value_min_share
         self.entries = {o.id: Entry() for o in contract.obligations}
 
     # ------------------------------------------------------------ reading
@@ -95,9 +105,11 @@ class Ledger:
         return _REF.sub(sub, o.text)
 
     # ------------------------------------------------------------ updating
-    def update(self, items: dict[str, dict], paragraphs: dict[int, str], checkpoint: int) -> list[str]:
-        """Apply the judge's per-item report. `paragraphs` maps id -> text the worker has read.
-        Returns the changes code made to the judge's claims."""
+    def update(self, items: dict[str, dict], paragraphs: dict[int, str], checkpoint: int,
+               titles: dict[int, str] | None = None) -> list[str]:
+        """Apply the judge's per-item report. `paragraphs` maps id -> text the worker has read and
+        `titles` id -> its title. Returns the changes code made to the judge's claims."""
+        titles = titles or {}
         notes: list[str] = []
         for o in self.contract.obligations:
             e, item = self.entries[o.id], items.get(o.id)
@@ -131,7 +143,8 @@ class Ledger:
                     carried = e.status == "SUPPORTED" and toks(value) == toks(e.value)
                     if not (receipt or carried):
                         status = "PARTIAL"; notes.append(f"{o.id}: no verified quote")
-                    elif not toks(value) or not set(toks(value)) <= set(toks(" ".join(r.quote for r in kept))):
+                    elif value_share(value, " ".join(f"{r.quote} {titles.get(r.paragraph_id, '')}" for r in kept)) \
+                            < max(self.value_min_share, 1e-9):
                         status = "PARTIAL"; notes.append(f"{o.id}: value is not in the quoted text")
             if status == "SUPPORTED" and any(self.entries[d].status != "SUPPORTED" for d in o.depends):
                 status = "PARTIAL"; notes.append(f"{o.id}: depends on an item that is not supported")
