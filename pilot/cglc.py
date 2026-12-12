@@ -8,9 +8,20 @@ How it maps to the architecture document:
   policy plane       policy.py       gate, decision order, action score, lease size (pure functions)
   audit              here            one `cglc_checkpoint` event per checkpoint, all configuration logged
 
-Seams used (worker.py): before_turn(state) -> Turn(note, tools, forced, stop) and
-review_answer(state, answer). The worker still chooses every query and writes every answer.
+Seams used (worker.py): before_turn(state) -> Turn(note, tools, forced, stop), review_answer(state, answer)
+and unverified_reason(). The worker still chooses every query and writes every answer.
 This module never receives the gold object. The contract is the only task knowledge it has.
+
+What the controller says to the worker (see _notice and _refusal), and what it never says:
+  * while the worker is still working it says only what it can back up: a count it made itself
+    (searches that found nothing new, turns left) or that the check confirmed every required item.
+    It never says that something is missing: the judge is not reliable enough for that, and in the
+    cap-8 pilot such notes sent workers that already held everything back out to search;
+  * when the worker tries to finish and does not pass, it says which items the check found no
+    support for, as the check's finding, and how many turns are left;
+  * it never says what to search for, where, or from what angle, never repeats a value the judge
+    guessed, and never shows its internal item ids;
+  * an answer is never dropped: one that is not verified is passed on, marked NOT VERIFIED, with why.
 
 Model calls: the contract (once, only if none was given) and one judge call per checkpoint. A call is
 skipped when the judge's answer is already known: nothing has been read yet, or the same answer is
@@ -59,6 +70,7 @@ class CGLC(Controller):
         self.cost = {"calls": 0, "prompt": 0, "completion": 0}
         self._started = False
         self._stop_next = False
+        self._unverified = ""                 # why the latest answer could not be verified; "" = nothing wrong
 
     # ------------------------------------------------------------------ worker seams
     def before_turn(self, state: RunState) -> Turn:
@@ -82,12 +94,16 @@ class CGLC(Controller):
 
     def review_answer(self, state: RunState, answer: str) -> str | None:
         self._start(state)
+        self._unverified = ""                  # set again below if this answer is refused or cannot be checked
         decision, message = self._checkpoint(state, ["finalize"], draft=answer)
         if decision.type == "ALLOW_FINALIZE":
             return None
         if decision.type in ("REPORT_BLOCKED", "ASK_USER") and state.turns_left > 1:
             self._stop_next = True
         return message
+
+    def unverified_reason(self) -> str:
+        return self._unverified
 
     # ------------------------------------------------------------------ setup
     def _start(self, state: RunState) -> None:
@@ -140,13 +156,17 @@ class CGLC(Controller):
             out.append("every_action")
         return out
 
-    def _stalled(self, actions) -> bool:
-        """CGDP-style structural stall (doc 14.2): repeated queries AND no new paragraphs, p searches in a
-        row. Only searches made since the previous checkpoint count, so one stall fires one checkpoint."""
+    def _stall_streak(self, actions) -> int:
+        """How many searches in a row, ending with the latest, repeated an earlier query AND found no new
+        paragraph (CGDP-style structural stall, doc 14.2). Only searches made since the previous checkpoint
+        count, so one stall fires one checkpoint."""
         cfg, streak = self.cfg, 0
         for _, jaccard, upr in list(search_signals(actions, cfg.window or None))[self.checkpoint_actions:]:
             streak = streak + 1 if jaccard >= cfg.tau_j and upr <= cfg.tau_u else 0
-        return streak >= cfg.patience
+        return streak
+
+    def _stalled(self, actions) -> bool:
+        return self._stall_streak(actions) >= self.cfg.patience
 
     def _process_ok(self, read: list) -> bool:
         for duty in self.contract.process_duties:
@@ -191,10 +211,12 @@ class CGLC(Controller):
         return [h for h in hits if h.idx in keep]
 
     def _clean_alternative(self, text: str, paras: dict) -> str:
-        """The judge's 'different angle' goes to the worker. Drop it if it names anything (a capitalised
-        word or a number) that is in neither the question, the contract nor a paragraph already read:
-        that would be the judge's own knowledge, not the task's."""
-        if not text:
+        """The judge's 'different angle'. It is never sent to the worker (that would be the controller writing
+        the worker's searches); it is kept in the audit log and decides only whether a REDIRECT is possible.
+        Drop it if it names an internal item id, or anything (a capitalised word or a number) that is in
+        neither the question, the contract nor a paragraph already read: that would be the judge's own
+        knowledge, not the task's."""
+        if not text or re.search(r"\bo\d+\b", text):
             return ""
         known = set(toks(self.contract.goal))
         for o in self.contract.obligations:
@@ -224,7 +246,8 @@ class CGLC(Controller):
             for h in a.hits:
                 paras.setdefault(h.idx, h)
         ids = frozenset(paras)
-        stalled = self._stalled(read)           # measured before the checkpoint resets the count
+        streak = self._stall_streak(read)       # measured before the checkpoint resets the count
+        stalled = streak >= cfg.patience
         expired = self.lease.id
 
         key = (tuple(toks(draft)), ids) if finalizing else None
@@ -257,7 +280,7 @@ class CGLC(Controller):
         self.checkpoint_actions = n_actions
         self.tiers_done |= {t for t in cfg.tiers if state.step / state.max_steps >= t}
         if not judgment.ok:
-            return self._judge_failed(state, triggers, draft, judgment, n_actions, expired)
+            return self._judge_failed(state, triggers, draft, judgment, n_actions, expired, streak)
         self.judged_ids = ids
 
         texts = {i: f"{h.title}. {h.text}" for i, h in paras.items()}
@@ -289,14 +312,24 @@ class CGLC(Controller):
                   stalled, judgment.productive, eff_support > 0 or eff_contra > 0,
                   judgment.progress, judgment.confidence, self.nudges, cfg)
         decision = decide(ctx)
+        if finalizing and reused and decision.type != "ALLOW_FINALIZE":
+            # This exact answer on this exact evidence was refused already, so the verdict cannot change and
+            # every turn spent on it is wasted. Stop refusing: pass it on, marked NOT VERIFIED.
+            decision = Decision("REPORT_BLOCKED", ["NO_NEW_EVIDENCE", *gate.reasons], scores=decision.scores)
 
         if decision.issues_lease:
             self.lease = self._new_lease(decision.intent, decision.targets, decision.cap, state.step,
                                          n_actions, decision.tools, decision.test)
             self.nudges += decision.intent == "FINALIZE"
-        message = "" if decision.type == "ALLOW_FINALIZE" else self._message(decision, ctx, finalizing)
+        if decision.type == "ALLOW_FINALIZE":
+            message, says = "", []
+        elif finalizing:
+            message, says = self._refusal(decision, ctx), ["refusal"]
+            self._unverified = self._why_unverified(ctx)
+        else:
+            message, says = self._notice(state, triggers, streak, enough=decision.intent == "FINALIZE")
         self.log("cglc_checkpoint", step=state.step, checkpoint=self.n_checkpoints, triggers=triggers,
-                 reused_judgment=reused,
+                 reused_judgment=reused, says=says,
                  contract_id=contract.contract_id, expired_lease=expired, draft=draft, gate=gate.to_json(),
                  decision=decision.type, reasons=decision.reasons, scores=decision.scores,
                  rejected=decision.rejected, lease=self.lease.to_json() if decision.issues_lease else None,
@@ -322,22 +355,27 @@ class CGLC(Controller):
                            for e in self.ledger.entries.values() for r in e.receipts], **extra)
 
     def _judge_failed(self, state: RunState, triggers: list[str], draft: str | None, judgment,
-                      n_actions: int, expired: str) -> tuple[Decision, str]:
+                      n_actions: int, expired: str, streak: int) -> tuple[Decision, str]:
         """The judge gave no usable report twice. Never allow on a guess: at a finalize request refuse once
         (if a turn is left to fix anything); a second failure, or none left, lets the answer through but
-        records it as unverified. Between finalize requests, keep the lease and try again after new searches."""
+        passes it on marked NOT VERIFIED. Between finalize requests, keep the lease and try again after new
+        searches; what the controller counted itself (stuck searches, turns left) is still worth saying."""
+        says: list[str] = []
         if draft is None:
             self.lease = replace(self.lease, start_actions=n_actions)      # a fresh window, not an expired one
-            decision, message = Decision("JUDGE_FAILED", ["JUDGE_UNUSABLE"]), ""
+            decision = Decision("JUDGE_FAILED", ["JUDGE_UNUSABLE"])
+            message, says = self._notice(state, triggers, streak, enough=False)
         else:
             self.judge_failures += 1
+            self._unverified = "NOT VERIFIED: the evidence check could not be completed"
             if state.turns_left <= 1 or self.judge_failures >= 2:
                 decision, message = Decision("ALLOW_FINALIZE", ["JUDGE_UNUSABLE_ALLOWED_UNVERIFIED"]), ""
             else:
-                decision = Decision("VERIFY", ["JUDGE_UNUSABLE"])
+                decision, says = Decision("VERIFY", ["JUDGE_UNUSABLE"]), ["refusal"]
                 message = ("Answer not accepted yet: the evidence check could not be completed. "
-                           "Re-read the paragraphs for each required item, then submit again.")
-        self._audit_short(state, triggers, draft, decision, message, expired, judge_problem=judgment.problem)
+                           "Submit your answer again to repeat it.")
+        self._audit_short(state, triggers, draft, decision, message, expired, says=says,
+                          judge_problem=judgment.problem)
         return decision, message
 
     # ------------------------------------------------------------------ what the worker is told
@@ -349,47 +387,82 @@ class CGLC(Controller):
         return "; ".join(f"({i[1:]}) {self.ledger.display(self.contract.get(i), self.cfg.resolve_placeholders)}"
                          for i in ids)
 
-    def _message(self, d: Decision, c: Ctx, finalizing: bool) -> str:
-        n = self.n_checkpoints
-        cap = f" You have up to {d.cap} searches before the next checkpoint." if self.cfg.leases and d.cap else ""
-        if not finalizing:
-            if d.intent == "FINALIZE":
-                return (f"Checkpoint {n}: the evidence you have gathered covers every required item. "
-                        "Submit your answer now with submit_answer.")
-            if d.type == "CONTINUE":
-                return f"Checkpoint {n}: still needed - {self._gaps(d.targets)}.{cap}"
-            if d.type == "VERIFY":
-                return (f"Checkpoint {n}: check before relying on it - {self._gaps(d.targets)}. "
-                        "Find a paragraph that confirms or corrects it.")
-            if d.type == "REDIRECT":
-                return (f"Checkpoint {n}: your recent searches are not closing the gap. "
-                        f"Still needed - {self._gaps(d.targets)}. Try a different angle: {c.alternative}")
-            return ""
-        why, reasons = [], c.gate.reasons
-        if "EVIDENCE_GAP" in reasons:
-            why.append(f"Not yet established: {self._gaps(c.unresolved)}.")
-        if "CONTRADICTION" in reasons:
-            why.append(f"The paragraphs conflict on: {self._gaps(self.ledger.contradictions())}.")
-        if "ANSWER_MISMATCH" in reasons:
-            why.append("Your answer does not match what the evidence shows for the final item: "
+    def _notice(self, state: RunState, triggers: list[str], streak: int, enough: bool) -> tuple[str, list[str]]:
+        """What the worker is told between answers, and the kinds of statement in it (for the audit log).
+        Only what the controller can back up, and nothing about what to do:
+          enough  the check confirmed every required item (each with an exact, code-verified quote)
+          stuck   the controller counted searches that repeated an earlier query and found nothing new
+          time    at a budget tier: how many turns are left
+        It never says that an item is missing: the judge is wrong too often to say that mid-run."""
+        parts, kinds = [], []
+        if enough:
+            parts.append("The paragraphs you have read cover every required item. "
+                         "Submit your answer when you are ready.")
+            kinds.append("enough")
+        elif streak >= self.cfg.patience:
+            parts.append(f"Your last {streak} search{'' if streak == 1 else 'es'} returned only "
+                         "paragraphs you had already read.")
+            kinds.append("stuck")
+        if "tier" in triggers:
+            parts.append(f"Turns left, including this one: {state.turns_left} of {state.max_steps}.")
+            kinds.append("time")
+        return " ".join(parts), kinds
+
+    def _refusal(self, d: Decision, c: Ctx) -> str:
+        """The reply to an answer that did not pass the gate: what the check found, said as the check's
+        finding (it can be wrong), and the turns left. No instruction, no search, no judged value."""
+        r, why = c.gate.reasons, []
+        if "EVIDENCE_GAP" in r:
+            why.append(f"The check found no support, in the paragraphs you have read, for: {self._gaps(c.unresolved)}.")
+        if "CONTRADICTION" in r:
+            why.append(f"The check found paragraphs that conflict on: {self._gaps(self.ledger.contradictions())}.")
+        if "ANSWER_MISMATCH" in r:
+            why.append("The check found that your answer does not match the paragraphs for the final item: "
                        f"{self._gaps([self.contract.final.id])}.")
-        if "ANSWER_UNGROUNDED" in reasons:
+        if "ANSWER_UNGROUNDED" in r:
             why.append("Your answer is not stated in the paragraphs you have read.")
-        if "PROCESS_DUTY" in reasons:
-            why.append("A required step has not been done yet.")
-        tail = {"CONTINUE": f"Search for the missing item(s).{cap}",
-                "VERIFY": "Re-check the evidence for these items, then answer again.",
-                "REDIRECT": f"Your searches have stopped finding new material; try a different angle: {c.alternative}",
-                }.get(d.type, "No turns remain to fix this." if "NO_BUDGET_LEFT" in d.reasons
-                      else "This cannot be completed.")
+        if "PROCESS_DUTY" in r:
+            why.append(self._duty_text())
+        if c.gate.blocker:
+            why.append("A condition that blocks this task applies.")
+        if "NO_NEW_EVIDENCE" in d.reasons:
+            tail = ("You submitted the same answer again without reading anything new, so it is passed on "
+                    "marked NOT VERIFIED.")
+        elif d.type in ("REPORT_BLOCKED", "ASK_USER") or c.turns_left <= 1:      # nothing can be repaired any more
+            tail = ("No search could still be read before the turns run out, so your answer is passed on "
+                    "marked NOT VERIFIED.")
+        else:
+            tail = f"Turns left after this one: {c.turns_left - 1}."
         return " ".join(["Answer not accepted yet.", *why, tail])
+
+    def _why_unverified(self, c: Ctx) -> str:
+        """The same findings as _refusal, for the person who reads the result (item numbers, no instructions)."""
+        r, parts = c.gate.reasons, []
+        items = lambda ids: ("items " if len(ids) > 1 else "item ") + ", ".join(i[1:] for i in ids)  # noqa: E731
+        if "EVIDENCE_GAP" in r:
+            parts.append(f"no support found for {items(c.unresolved)}")
+        if "CONTRADICTION" in r:
+            parts.append(f"paragraphs conflict on {items(self.ledger.contradictions())}")
+        if "ANSWER_MISMATCH" in r:
+            parts.append("the answer does not match the final item")
+        if "ANSWER_UNGROUNDED" in r:
+            parts.append("the answer is not stated in the paragraphs read")
+        if "PROCESS_DUTY" in r:
+            parts.append(self._duty_text().rstrip(".").lower())
+        if c.gate.blocker:
+            parts.append("a blocking condition applies")
+        return "NOT VERIFIED: " + "; ".join(parts) if parts else "NOT VERIFIED"
+
+    def _duty_text(self) -> str:
+        need = max((int(m.group(1)) for d in self.contract.process_duties if (m := DUTY.match(d))), default=0)
+        return f"A required step has not been done: at least {need} searches must be made."
 
 
 # ------------------------------------------------------------------ arms for the comparisons in doc 11.1
-FULL = frozenset({"finalize", "lease", "stall", "tier", "silence"})
+FULL = frozenset({"finalize", "lease", "stall", "tier", "silence"})      # every trigger except every_action
 PRESETS: dict[str, dict] = {
     "cglc": {},                                                         # the full controller
-    "cglc-nostall": {"triggers": FULL - {"stall"}},                     # without the structural stall trigger
+    "cglc-nostall": {"triggers": Config().triggers - {"stall"}},        # without the structural stall trigger
     "cglc-noscore": {"use_scoring": False},                             # rule-only policy
     "cglc-gate": {"triggers": frozenset({"finalize"}), "notes": False}, # finalization gate only
     "cglc-fixed": {"triggers": frozenset({"finalize", "silence"}), "max_silence": 2, "leases": False,

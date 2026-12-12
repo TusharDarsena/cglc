@@ -21,7 +21,11 @@ SUBMIT_ONLY = ("submit_answer",)
 @dataclass(frozen=True)
 class Config:
     # --- when the semantic controller runs (doc 5.1)
-    triggers: frozenset = frozenset({"finalize", "lease", "stall", "tier", "silence"})
+    # Default: when the worker tries to finish, when searches stall, and at the two budget tiers. The
+    # lease-expiry and max-silence checkpoints are off: in the cap-8 pilot they produced 90 of the 95
+    # "keep searching" notes sent to a worker that already held every needed paragraph. Turn them back
+    # on with --cglc-opt triggers=finalize,lease,stall,tier,silence
+    triggers: frozenset = frozenset({"finalize", "stall", "tier"})
     tiers: tuple = (0.5, 0.75)         # budget tiers: share of the turn budget already used
     max_silence: int = 5               # searches without a checkpoint before one is forced
     tau_j: float = 0.5                 # stall: query overlap at or above this ...
@@ -45,11 +49,13 @@ class Config:
     persistent_ledger: bool = True     # False = start every checkpoint from nothing (fixed-checkpoint ablation)
     max_receipts: int = 3
     quote_min_overlap: float = 0.8
-    value_min_share: float = 0.5       # share of a value's words that must be in the quote or paragraph title (1.0 = all)
-    # --- what the worker is told
-    leases: bool = True                # False = no lease limits are announced and "answer now" never restricts tools
+    value_min_share: float = 0.5       # share of a value's words that must be in the quote or paragraph title (1.0 = all);
+                                       # a value that appears whole in the cited paragraph passes regardless
+    # --- what the worker is told (cglc.py::_notice and _refusal: facts only, never a search to run)
+    leases: bool = True                # False = "answer now" never restricts tools
     notes: bool = True                 # False = checkpoints still run, but only rejections reach the worker
-    resolve_placeholders: bool = True  # show a supported earlier value inside a later item's text
+    resolve_placeholders: bool = False # True = show an earlier item's judged value inside a later item's text
+                                       # (off: the judge's value was wrong in 29 of 200 cases in the pilot)
     last_turn_submit_only: bool = True # last turn: only submit_answer is offered (same text as the `forced` arm)
     finalize_restricts_tools: bool = False
     finalize_escalate_after: int = 1   # "answer now" notes ignored this many times -> offer only submit_answer

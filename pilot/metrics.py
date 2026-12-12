@@ -14,8 +14,13 @@ premature     the worker CHOSE to submit although all gold had never been retrie
 over_executed all gold was retrieved, then waste >= OVER_WASTE steps passed.
 memorized     exact-match correct although all gold was never retrieved.
 truncated     model calls cut off by the output limit (finish_reason "length").
+released      the run's answer was accepted (outcome "submitted").
+unverified    the run delivered an answer that was NOT verified (outcome "blocked" with an answer): a
+              refused answer that was passed on, or one accepted without a working check.
+              `answer`, `em`, `f1` and `contains` describe whatever answer the run ended with, released or
+              not; reports that mean "released" must also test `released`.
 
-Caveat on `premature`: BM25 top-3 cannot always reach the gold, so some premature
+Caveat on `premature`: BM25 top-k cannot always reach the gold, so some premature
 runs are retrieval-limited. `04_analyze.py --diagnose` separates them.
 """
 from __future__ import annotations
@@ -83,6 +88,8 @@ class RunMetrics:
     hops: int
     outcome: str
     answer: str | None
+    released: bool
+    unverified: bool
     forced: bool
     steps: int
     searches: int
@@ -125,7 +132,8 @@ def load_runs(path: str | Path) -> dict[str, Run]:
             if kind == "cglc_checkpoint":
                 run.checkpoints.append({"step": e.get("step"), "triggers": e.get("triggers") or [],
                                         "decision": e.get("decision"), "reasons": e.get("reasons") or [],
-                                        "draft": e.get("draft"), "reused": e.get("reused") or e.get("reused_judgment")})
+                                        "draft": e.get("draft"), "reused": e.get("reused") or e.get("reused_judgment"),
+                                        "says": e.get("says") or []})
     return runs
 
 
@@ -144,6 +152,8 @@ def run_metrics(run: Run, gold: Gold) -> RunMetrics | None:
     score = score_answer(end.get("answer"), [gold.answer, *gold.aliases])
     return RunMetrics(
         task_id=run.task_id, hops=gold.hops, outcome=end["outcome"], answer=end.get("answer"),
+        released=end["outcome"] == "submitted",
+        unverified=end["outcome"] == "blocked" and end.get("answer") is not None,
         forced=forced, steps=steps, searches=end["searches"], invalid_turns=end["invalid_turns"],
         truncated=run.finish_reasons.count("length"),
         f1=score.f1, em=score.em, contains=score.contains,

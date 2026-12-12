@@ -20,10 +20,11 @@ def oracle_queries(gold: Gold):
         answers.append(sub["answer"])
 
 
-def reachable(task: Task, gold: Gold, retrieved) -> bool:
-    """Could ideal queries have returned every gold paragraph the worker missed?"""
+def reachable(task: Task, gold: Gold, retrieved, k: int = TOP_K) -> bool:
+    """Could ideal queries have returned every gold paragraph the worker missed? `k` is the number of
+    paragraphs per search the run used (a trace records it; the default is today's setting)."""
     index, seen = PoolSearch(task), set(retrieved)
-    return all(idx in {h.idx for h in index.search(query, k=TOP_K)}
+    return all(idx in {h.idx for h in index.search(query, k=k)}
                for query, idx in oracle_queries(gold) if idx not in seen)
 
 
@@ -40,7 +41,8 @@ def diagnose(metrics, runs, tasks) -> None:
               f"{sum(m.stall_step is not None for m in g):>9}")
 
     missed = [m for m in metrics if m.gold_step is None]
-    can = Counter((m.outcome, reachable(*tasks[m.task_id], runs[m.task_id].seen())) for m in missed)
+    can = Counter((m.outcome, reachable(*tasks[m.task_id], runs[m.task_id].seen(),
+                                        runs[m.task_id].top_k or TOP_K)) for m in missed)
     print("\n  MISSED GOLD: could ideal queries have reached it? (a controller cannot help if not)")
     for (outcome, ok), n in sorted(can.items()):
         print(f"    {outcome:<11}{'reachable' if ok else 'unreachable':<13}{n:>4}")

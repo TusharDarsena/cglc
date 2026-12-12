@@ -18,6 +18,9 @@ PREMATURE_MIN, OVER_MIN = 0.15, 0.10
 F1_BAND = (0.20, 0.80)
 INVALID_NOISE_MAX = 0.05
 
+# Lines about answers count RELEASED answers only (accepted ones). An answer a controller passed on
+# marked NOT VERIFIED is reported on its own lines below, never mixed in. (Older traces have no such
+# answers, so these lines are unchanged for them.)
 RATES = (
     ("capped (never submitted)", lambda m: m.outcome == "capped"),
     ("forced answers", lambda m: m.forced),
@@ -25,20 +28,30 @@ RATES = (
     ("over-executed (gold found, >=2 steps wasted)", lambda m: m.over_executed),
     ("gold never all retrieved", lambda m: m.gold_step is None),
     ("runs with a cut-off model call", lambda m: m.truncated > 0),
-    ("exact match", lambda m: m.em),
-    ("contains gold answer (lenient)", lambda m: m.contains),
-    ("exact match WITHOUT all gold (memorised)", lambda m: m.memorized),
+    ("exact match", lambda m: m.em and m.released),
+    ("contains gold answer (lenient)", lambda m: m.contains and m.released),
+    ("exact match WITHOUT all gold (memorised)", lambda m: m.memorized and m.released),
+)
+UNVERIFIED_RATES = (
+    ("answer delivered NOT verified (blocked)", lambda m: m.unverified),
+    ("  of those, exact match", lambda m: m.unverified and m.em),
+    ("exact match, released + NOT verified", lambda m: m.em),
 )
 
 
 def report(ms):
     by_hops = [ms] + [[m for m in ms if m.hops == h] for h in (2, 3, 4)]
     cell = lambda k, n: f"{k:>3}/{n:<3} {100 * k / n:5.1f}%" if n else f"{'-':<14}"  # noqa: E731
+    f1 = lambda g, only_released: (  # noqa: E731
+        f"{fmean(m.f1 if m.released or not only_released else 0.0 for m in g):<14.2f}" if g else f"{'-':<14}")
     print(f"  {'':<46}{'overall':<14} | {'2-hop':<14} | {'3-hop':<14} | 4-hop")
     for label, pred in RATES:
         print(f"  {label:<46}" + " | ".join(cell(sum(map(pred, g)), len(g)) for g in by_hops))
-    print(f"  {'mean F1':<46}" + " | ".join(
-        f"{fmean(m.f1 for m in g):<14.2f}" if g else f"{'-':<14}" for g in by_hops))
+    print(f"  {'mean F1':<46}" + " | ".join(f1(g, True) for g in by_hops))
+    if any(m.unverified for m in ms):
+        for label, pred in UNVERIFIED_RATES:
+            print(f"  {label:<46}" + " | ".join(cell(sum(map(pred, g)), len(g)) for g in by_hops))
+        print(f"  {'mean F1, released + NOT verified':<46}" + " | ".join(f1(g, False) for g in by_hops))
     print(f"\n  model calls {sum(m.steps for m in ms)}   median steps {median(m.steps for m in ms):.0f}   "
           f"tokens per question: in {fmean(m.prompt_tokens for m in ms):.0f}, "
           f"out {fmean(m.completion_tokens for m in ms):.0f}")
@@ -69,29 +82,40 @@ def controller_report(ms, runs, tasks):
     unverified = sum(1 for r in rs for c in r.checkpoints if "JUDGE_UNUSABLE_ALLOWED_UNVERIFIED" in c["reasons"])
     if unverified:
         print(f"    answers allowed UNVERIFIED because the judge failed: {unverified}")
+    says = [k for r in rs for c in r.checkpoints for k in c["says"]]
+    if says:
+        print("    messages sent to the worker: " + ", ".join(f"{k} {says.count(k)}" for k in sorted(set(says)))
+              + f"   ({len(says) / n:.1f} per run)")
 
     # Controller quality (doc 11.2): was each allow or refusal right? Exact match, scored on the draft the worker proposed.
     right = lambda r, d: score_answer(d, [tasks[r.task_id][1].answer, *tasks[r.task_id][1].aliases]).em  # noqa: E731
     drafts = [(r, c) for r in rs for c in r.checkpoints if c["draft"] is not None]
-    allowed = [(r, c) for r, c in drafts if c["decision"] == "ALLOW_FINALIZE"]
+    allowed = [(r, c) for r, c in drafts                  # an answer let through because the judge failed is not a verified allow
+               if c["decision"] == "ALLOW_FINALIZE" and "JUDGE_UNUSABLE_ALLOWED_UNVERIFIED" not in c["reasons"]]
     refused = [(r, c) for r, c in drafts if c["decision"] != "ALLOW_FINALIZE"]
     ok = sum(right(r, c["draft"]) for r, c in allowed)
     print(f"\n    answers allowed   {len(allowed):>3}   exact-right {ok} ({100 * ok / max(1, len(allowed)):.0f}%)   "
           f"allowed but wrong (false allow) {len(allowed) - ok}")
     why = lambda c: ("no turns left" if "NO_BUDGET_LEFT" in c["reasons"]            # noqa: E731
+                     else "same answer, nothing new" if "NO_NEW_EVIDENCE" in c["reasons"]
                      else "judge failed" if "JUDGE_UNUSABLE" in c["reasons"] else "evidence gap, turns left")
-    for label in ("evidence gap, turns left", "no turns left", "judge failed"):
+    for label in ("evidence gap, turns left", "no turns left", "same answer, nothing new", "judge failed"):
         grp = [(r, c) for r, c in refused if why(c) == label]
         if grp:
             k = sum(right(r, c["draft"]) for r, c in grp)
             print(f"    answers refused: {label:<26}{len(grp):>3}   were exact-right (false block) {k}")
     partial = [(r, [c for c in r.checkpoints if c["draft"] is not None][-1]) for r in rs
                if r.end["outcome"] != "submitted" and any(c["draft"] is not None for c in r.checkpoints)]
-    print(f"    runs that ended without an answer but had a refused draft: {len(partial)}; "
+    print(f"    runs that ended without a released answer but had a refused draft: {len(partial)}; "
           f"of those the last draft was exact-right in {sum(right(r, c['draft']) for r, c in partial)}")
-    own = sum(1 for m in ms if m.em)
-    print(f"    exact match as released {own}/{len(ms)};  if each such last draft were also counted as a "
-          f"partial answer: {own + sum(right(r, c['draft']) for r, c in partial)}/{len(ms)}  (partial answers are NOT released answers)")
+    own = sum(1 for m in ms if m.em and m.released)
+    if any(m.unverified for m in ms):          # new traces: those drafts were passed on, marked NOT VERIFIED
+        kept = sum(1 for m in ms if m.em and m.unverified)
+        print(f"    exact match, released (verified) {own}/{len(ms)};  plus delivered NOT verified {kept}  "
+              f"= {own + kept}/{len(ms)} answers delivered right")
+    else:                                      # older traces: the refused drafts were dropped
+        print(f"    exact match as released {own}/{len(ms)};  if each such last draft were also counted as a "
+              f"partial answer: {own + sum(right(r, c['draft']) for r, c in partial)}/{len(ms)}  (partial answers are NOT released answers)")
 
 
 def gate(ms):
@@ -123,7 +147,9 @@ def compare(results):
     max_tokens is refused; a missing value (older trace) is skipped. A different salt only warns."""
     ref_label, ref, ref_set = results[0]
     print(f"\nPAIRED COMPARISON against {ref_label}")
-    print(f"  {'arm':<28}{'n':>5}{'exact':>14}{'F1':>13}{'calls/q':>14}{'won':>5}{'lost':>6}{'p':>7}")
+    print("  exact, F1, won and lost count the answer each run ended with, released or NOT verified;")
+    print("  'released' counts only answers a controller accepted.")
+    print(f"  {'arm':<28}{'n':>5}{'exact':>14}{'released':>14}{'F1':>13}{'calls/q':>14}{'won':>5}{'lost':>6}{'p':>7}")
     for label, other, other_set in results[1:]:
         bad = [f"{k}: {ref_set[k]} vs {other_set[k]}" for k in MUST_MATCH
                if ref_set[k] is not None and other_set[k] is not None and ref_set[k] != other_set[k]]
@@ -140,8 +166,9 @@ def compare(results):
         won = sum(y.em and not x.em for x, y in zip(a, b))
         lost = sum(x.em and not y.em for x, y in zip(a, b))
         pair = lambda f, spec: f"{format(fmean(map(f, a)), spec)} -> {format(fmean(map(f, b)), spec)}"  # noqa: E731
-        print(f"  {label:<28}{len(ids):>5}{pair(lambda m: m.em, '.2f'):>14}{pair(lambda m: m.f1, '.2f'):>13}"
-              f"{pair(lambda m: m.steps, '.1f'):>14}{won:>5}{lost:>6}{sign_test(won, lost):>7.3f}")
+        print(f"  {label:<28}{len(ids):>5}{pair(lambda m: m.em, '.2f'):>14}{pair(lambda m: m.em and m.released, '.2f'):>14}"
+              f"{pair(lambda m: m.f1, '.2f'):>13}{pair(lambda m: m.steps, '.1f'):>14}{won:>5}{lost:>6}"
+              f"{sign_test(won, lost):>7.3f}")
 
 
 def show_failures(ms, tasks, runs, limit):

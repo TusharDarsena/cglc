@@ -7,6 +7,11 @@ It sees RunState, which holds what the worker has retrieved so far and never gol
 
 The base Controller does nothing, so the baseline sends exactly the requests it
 always sent.
+
+An answer is never thrown away. If a controller refuses the worker's answer and the run then
+ends without an accepted one (no turns left, or the controller stops the run), the worker's last
+refused answer is still returned, with outcome "blocked" and the controller's reason in
+`unverified`. The same holds for an answer the controller accepts but cannot verify.
 """
 from __future__ import annotations
 
@@ -19,9 +24,13 @@ from musique import Task
 from search import Hit, PoolSearch
 from tracelog import Trace
 
-MAX_STEPS = 8
-TOP_K = 3
-OUTCOMES = ("submitted", "capped", "blocked")   # every way a run can finish cleanly
+MAX_STEPS = 20
+TOP_K = 5
+# Every way a run can finish cleanly:
+#   submitted  an answer was accepted (and, if a controller checks, verified)
+#   blocked    ended without a verified answer; `answer` is the worker's best unverified answer, if it gave one
+#   capped     the turns ran out and the worker never proposed an answer
+OUTCOMES = ("submitted", "capped", "blocked")
 ALL_TOOLS = ("search", "submit_answer")
 
 SYSTEM = (
@@ -92,7 +101,7 @@ class Turn:
     note: str | None = None             # extra message shown to the worker
     tools: tuple[str, ...] = ALL_TOOLS  # which tools are offered
     forced: bool = False                # an answer given now was demanded, not chosen
-    stop: bool = False                  # end the run unanswered (outcome "blocked")
+    stop: bool = False                  # end the run now (outcome "blocked"; a refused answer is still returned)
 
 
 class Controller:
@@ -117,6 +126,12 @@ class Controller:
         """None accepts the answer. A string rejects it and is shown to the worker."""
         return None
 
+    def unverified_reason(self) -> str:
+        """Why the answer in hand could not be verified, or "" if nothing is wrong with it. Read when the run
+        ends: after an accepted answer (a controller may accept one it could not check) and after a refused
+        one. A non-empty reason makes the run's outcome "blocked", and the reason is recorded with it."""
+        return ""
+
 
 # ------------------------------------------------------------------ the loop
 @dataclass(frozen=True)
@@ -132,6 +147,7 @@ class RunResult:
     completion_tokens: int
     forced: bool = False
     read: tuple[int, ...] = ()    # `retrieved` minus searches from the final turn, which no model call read
+    unverified: str = ""          # outcome "blocked" with an answer: why it is not verified
 
 
 def format_hits(hits) -> str:
@@ -177,6 +193,7 @@ class _Run:
         self.messages = [{"role": "system", "content": SYSTEM},
                          {"role": "user", "content": task.question}]
         self.invalid = self.prompt_tokens = self.completion_tokens = 0
+        self.refused: str | None = None      # the worker's latest answer that the controller refused
 
     def log(self, kind: str, **fields) -> None:
         self.trace.event(kind, task=self.state.task_id, **fields)
@@ -187,15 +204,23 @@ class _Run:
             turn = self.controller.before_turn(self.state)
             if turn.stop:
                 self.state.step = step - 1
-                return self.finish("blocked")
+                return self.finish_refused("blocked") if self.refused else self.finish("blocked")
             if turn.note:
                 self.messages.append({"role": "user", "content": turn.note})
                 self.log("note", step=step, text=turn.note)
             answer = self.take_turn(turn)
             if answer is not None:
                 self.log("submit", step=step, answer=answer)
-                return self.finish("submitted", answer, forced=turn.forced)
-        return self.finish("capped")
+                reason = self.controller.unverified_reason()
+                return self.finish("blocked" if reason else "submitted", answer, forced=turn.forced,
+                                   unverified=reason)
+        return self.finish_refused("blocked") if self.refused else self.finish("capped")
+
+    def finish_refused(self, outcome: str) -> RunResult:
+        """The run ends with no accepted answer. The worker's last refused answer is not dropped: it is
+        returned, marked unverified, with the controller's reason."""
+        reason = self.controller.unverified_reason() or "the controller refused this answer"
+        return self.finish(outcome, self.refused, unverified=reason)
 
     def take_turn(self, turn: Turn) -> str | None:
         """One model call plus its tool calls. Returns an accepted answer, if any."""
@@ -222,6 +247,7 @@ class _Run:
                 feedback = self.controller.review_answer(self.state, answer)
                 if feedback is None:
                     return answer
+                self.refused = answer
                 self.log("answer_rejected", step=step, answer=answer, feedback=feedback)
                 result = feedback
             else:
@@ -241,14 +267,16 @@ class _Run:
         self.log("tool_error", step=step, tool=name, reason=reason)
         return f"Error: {reason}. Available tools: {', '.join(SIGNATURES[t] for t in offered)}."
 
-    def finish(self, outcome: str, answer: str | None = None, *, forced: bool = False) -> RunResult:
+    def finish(self, outcome: str, answer: str | None = None, *, forced: bool = False,
+               unverified: str = "") -> RunResult:
         s = self.state
         r = RunResult(s.task_id, outcome, answer, s.step, len(s.actions), self.invalid,
                       s.retrieved, self.prompt_tokens, self.completion_tokens, forced,
-                      tuple(dict.fromkeys(i for a in s.actions if a.step < s.step for i in a.ids)))
+                      tuple(dict.fromkeys(i for a in s.actions if a.step < s.step for i in a.ids)), unverified)
         self.log("run_end", outcome=outcome, answer=answer, forced=forced, steps=r.steps,
                  searches=r.searches, invalid_turns=r.invalid_turns,
-                 prompt_tokens=r.prompt_tokens, completion_tokens=r.completion_tokens)
+                 prompt_tokens=r.prompt_tokens, completion_tokens=r.completion_tokens,
+                 **({"unverified": unverified} if unverified else {}))
         return r
 
 
