@@ -27,9 +27,12 @@ def evidence(runs, tasks, at):
     for task_id, run in runs.items():
         if not run.finished:
             continue
-        cut = None
-        if at == "stall" and (cut := stall_step(run.searches)) is None:
-            continue
+        last_read = run.end["steps"] - 1   # a search in the final turn is never read by the worker
+        cut = last_read
+        if at == "stall":
+            if (cut := stall_step(run.searches)) is None:
+                continue
+            cut = min(cut, last_read)
         paragraphs = {p.idx: p for p in tasks[task_id][0].paragraphs}
         out[task_id] = ([paragraphs[i] for i in run.retrieved(cut)], run.end["outcome"])
     return out
@@ -72,7 +75,11 @@ def main():
     sys.stdout.reconfigure(errors="replace")
 
     tasks = {t.id: (t, g) for t, g in mq.load_jsonl(Path(a.data))}
-    items = evidence(load_runs(a.trace), tasks, a.at)
+    runs = load_runs(a.trace)
+    if unknown := set(runs) - set(tasks):
+        sys.exit(f"{a.trace}: {len(unknown)} task ids are not in {a.data}, e.g. {min(unknown)}. "
+                 "Pass the same --data used for the run.")
+    items = evidence(runs, tasks, a.at)
     if not items:
         sys.exit("nothing to judge in this trace")
     pairs = [tasks[t] for t in items]

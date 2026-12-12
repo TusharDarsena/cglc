@@ -39,7 +39,7 @@ def progress(total):
             say(head + f"ERROR  {o.error[:110]}")
             return
         r, gold = o.result, o.job.gold
-        found = set(gold.supporting_idx) <= set(r.retrieved)
+        found = set(gold.supporting_idx) <= set(r.read)
         f1 = score_answer(r.answer, [gold.answer, *gold.aliases]).f1
         say(head + f"{r.outcome:<10}steps {r.steps:>2} srch {r.searches:>2} bad {r.invalid_turns} "
                    f"gold {'yes' if found else 'no ':<3} F1 {f1:4.2f}  {r.answer!r} | {gold.answer!r}")
@@ -61,7 +61,7 @@ def summarize(pool, path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default="data/musique_dev_100.jsonl")
-    ap.add_argument("--n", type=int, default=10)
+    ap.add_argument("--n", type=int, default=10, help="questions to run; 0 = all in --data")
     ap.add_argument("--arm", choices=sorted(ARMS), default="base")
     ap.add_argument("--max-steps", type=int, default=MAX_STEPS)
     ap.add_argument("--out-dir", default="runs")
@@ -70,7 +70,9 @@ def main():
     sys.stdout.reconfigure(errors="replace")  # a stray unicode hyphen must not crash printing
 
     pairs = mq.load_jsonl(Path(a.data))
-    pairs = interleave_by_hops(pairs[:: max(1, len(pairs) // a.n)][: a.n])
+    if 0 < a.n < len(pairs):  # evenly spread over the whole file; --n 0 (or >= file size) means all
+        pairs = [pairs[i * len(pairs) // a.n] for i in range(a.n)]
+    pairs = interleave_by_hops(pairs)
     stamp = time.strftime("%Y%m%d_%H%M%S")
 
     jobs = []

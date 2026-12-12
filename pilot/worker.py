@@ -127,6 +127,7 @@ class RunResult:
     prompt_tokens: int
     completion_tokens: int
     forced: bool = False
+    read: tuple[int, ...] = ()    # `retrieved` minus searches from the final turn, which no model call read
 
 
 def format_hits(hits) -> str:
@@ -239,7 +240,8 @@ class _Run:
     def finish(self, outcome: str, answer: str | None = None, *, forced: bool = False) -> RunResult:
         s = self.state
         r = RunResult(s.task_id, outcome, answer, s.step, len(s.actions), self.invalid,
-                      s.retrieved, self.prompt_tokens, self.completion_tokens, forced)
+                      s.retrieved, self.prompt_tokens, self.completion_tokens, forced,
+                      tuple(dict.fromkeys(i for a in s.actions if a.step < s.step for i in a.ids)))
         self.log("run_end", outcome=outcome, answer=answer, forced=forced, steps=r.steps,
                  searches=r.searches, invalid_turns=r.invalid_turns,
                  prompt_tokens=r.prompt_tokens, completion_tokens=r.completion_tokens)

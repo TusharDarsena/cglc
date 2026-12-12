@@ -40,7 +40,7 @@ def diagnose(metrics, runs, tasks) -> None:
               f"{sum(m.stall_step is not None for m in g):>9}")
 
     missed = [m for m in metrics if m.gold_step is None]
-    can = Counter((m.outcome, reachable(*tasks[m.task_id], runs[m.task_id].retrieved())) for m in missed)
+    can = Counter((m.outcome, reachable(*tasks[m.task_id], runs[m.task_id].seen())) for m in missed)
     print("\n  MISSED GOLD: could ideal queries have reached it? (a controller cannot help if not)")
     for (outcome, ok), n in sorted(can.items()):
         print(f"    {outcome:<11}{'reachable' if ok else 'unreachable':<13}{n:>4}")

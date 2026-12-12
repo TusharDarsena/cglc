@@ -155,6 +155,12 @@ def interleave_by_hops(pairs: list[tuple[Task, Gold]]) -> list[tuple[Task, Gold]
     return [p for row in itertools.zip_longest(*lanes) for p in row if p is not None]
 
 
+def _is_key_problem(status: int | None) -> bool:
+    """Network errors (no status), bad key, rate limit and server errors point at the key or
+    the service. Any other 4xx (context too long, content filter) belongs to one question."""
+    return status is None or status in (401, 403, 429) or status >= 500
+
+
 class _KeyState:
     def __init__(self):
         self.lock = threading.Lock()
@@ -232,20 +238,25 @@ class Pool:
         try:
             result = self._run(job.task, client)
         except LLMError as e:
-            self._failed(job, name, st, str(e), getattr(e, "status", None))
+            status = getattr(e, "status", None)
+            self._failed(job, name, st, str(e), status, key_problem=_is_key_problem(status))
         except Exception as e:  # a bug must not leave a question unaccounted for and hang the run
-            self._failed(job, name, st, f"unexpected {type(e).__name__}: {e}", None)
+            self._failed(job, name, st, f"unexpected {type(e).__name__}: {e}", None, key_problem=False)
         else:
             with st.lock:
                 st.streak, st.done = 0, st.done + 1
             self._finish(Outcome(job, result, None, name))
 
-    def _failed(self, job: Job, name: str, st: _KeyState, message: str, status: int | None) -> None:
+    def _failed(self, job: Job, name: str, st: _KeyState, message: str, status: int | None, *,
+                key_problem: bool = True) -> None:
+        """key_problem=False: the question is to blame (e.g. HTTP 400 context too long, or a bug),
+        so it counts as an error but never moves the key toward retirement."""
         reason = None
         with st.lock:
             st.errors += 1
-            st.streak += 1
-            if st.retired is None:
+            if key_problem:
+                st.streak += 1
+            if st.retired is None and key_problem:
                 if status in (401, 403):
                     reason = f"HTTP {status}: this API key was rejected"
                 elif st.streak >= KEY_BREAKER:

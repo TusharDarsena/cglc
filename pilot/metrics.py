@@ -6,7 +6,8 @@ place gold meets a run.
 Definitions:
 
 gold_step     first model step after which ALL gold paragraphs had been returned by
-              some search. None if that never happened.
+              some search the worker could read (a search in the final turn is never
+              read, so it does not count). None if that never happened.
 waste         steps beyond the earliest possible finish, gold_step + 1. Floor 0.
 premature     the worker CHOSE to submit although all gold had never been retrieved.
               Forced answers are excluded: the worker did not choose to stop.
@@ -46,6 +47,9 @@ class Run:
     arm: str
     max_steps: int
     max_tokens: int | None
+    top_k: int | None = None
+    salt: str | None = None
+    prompt_id: str | None = None
     searches: list[Search] = field(default_factory=list)
     finish_reasons: list[str | None] = field(default_factory=list)
     end: dict | None = None
@@ -57,6 +61,18 @@ class Run:
     def retrieved(self, up_to_step: int | None = None) -> tuple[int, ...]:
         return tuple(dict.fromkeys(i for s in self.searches
                                    if up_to_step is None or s.step <= up_to_step for i in s.ids))
+
+    def read_searches(self) -> list[Search]:
+        """Searches whose results a later model call could read. A search made in the final
+        turn (cap reached, or in the same turn as submit_answer) is never read by the worker.
+        For blocked runs `steps` is already step - 1, so the same rule holds."""
+        if self.end is None:
+            return list(self.searches)
+        return [s for s in self.searches if s.step < self.end["steps"]]
+
+    def seen(self) -> tuple[int, ...]:
+        """Distinct paragraph ids the worker actually got to read."""
+        return tuple(dict.fromkeys(i for s in self.read_searches() for i in s.ids))
 
 
 @dataclass(frozen=True)
@@ -92,7 +108,8 @@ def load_runs(path: str | Path) -> dict[str, Run]:
             continue
         if kind == "run_start":
             runs[task] = Run(task, e.get("model", "?"), e.get("arm", "base"),
-                             e.get("max_steps", 0), e.get("max_tokens"))
+                             e.get("max_steps", 0), e.get("max_tokens"),
+                             e.get("top_k"), e.get("salt"), e.get("prompt_id"))
         elif (run := runs.get(task)) is None:
             continue
         elif kind == "search":
@@ -109,7 +126,7 @@ def run_metrics(run: Run, gold: Gold) -> RunMetrics | None:
     if not run.finished:
         return None
     end, need, seen, gold_step = run.end, set(gold.supporting_idx), set(), None
-    for s in run.searches:
+    for s in run.read_searches():
         seen.update(s.ids)
         if need <= seen:
             gold_step = s.step

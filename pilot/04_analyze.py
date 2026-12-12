@@ -54,6 +54,7 @@ def gate(ms):
     band = F1_BAND[0] <= f1 <= F1_BAND[1]
     yn = lambda ok: "PASS" if ok else "fail"  # noqa: E731
     print("\n  GATE (pre-registered)")
+    print("    note: thresholds were set on the 100-question cap-8 pilot; on any other run they are post-hoc")
     for label, k, need in (("premature", kp, PREMATURE_MIN), ("over-executed", ko, OVER_MIN)):
         lo, hi = wilson(k, n)
         print(f"    {label:<14}{100 * k / n:5.1f}%  95% CI [{100 * lo:.0f}, {100 * hi:.0f}]   need >= {100 * need:.0f}%")
@@ -63,12 +64,24 @@ def gate(ms):
     print(f"    ELIGIBLE: {'YES' if head and band else 'NO'}")
 
 
+MUST_MATCH = ("model", "prompt_id", "top_k", "max_tokens")   # a difference makes a comparison meaningless
+
+
 def compare(results):
-    """Each arm against the first, on the questions both finished."""
-    ref_label, ref = results[0]
+    """Each arm against the first, on the questions both finished.
+    results: (label, metrics by task, settings). A trace with a different model, prompt, top_k or
+    max_tokens is refused; a missing value (older trace) is skipped. A different salt only warns."""
+    ref_label, ref, ref_set = results[0]
     print(f"\nPAIRED COMPARISON against {ref_label}")
     print(f"  {'arm':<28}{'n':>5}{'exact':>14}{'F1':>13}{'calls/q':>14}{'won':>5}{'lost':>6}{'p':>7}")
-    for label, other in results[1:]:
+    for label, other, other_set in results[1:]:
+        bad = [f"{k}: {ref_set[k]} vs {other_set[k]}" for k in MUST_MATCH
+               if ref_set[k] is not None and other_set[k] is not None and ref_set[k] != other_set[k]]
+        if bad:
+            print(f"  {label:<28} REFUSED, not comparable ({'; '.join(bad)})")
+            continue
+        if ref_set["salt"] != other_set["salt"]:
+            print(f"  {label:<28} note: different salt ({ref_set['salt']} vs {other_set['salt']})")
         ids = sorted(ref.keys() & other.keys())
         if not ids:
             print(f"  {label:<28} no questions in common")
@@ -127,7 +140,9 @@ def main():
             diagnose(ms, runs, tasks)
         if a.failures:
             show_failures(ms, tasks, runs, a.failures)
-        results.append((label, {m.task_id: m for m in ms}))
+        settings = {"model": first.model, "prompt_id": first.prompt_id, "top_k": first.top_k,
+                    "max_tokens": first.max_tokens, "salt": first.salt}
+        results.append((label, {m.task_id: m for m in ms}, settings))
 
     if len(results) > 1:
         compare(results)
