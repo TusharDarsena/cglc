@@ -53,6 +53,8 @@ class Run:
     searches: list[Search] = field(default_factory=list)
     finish_reasons: list[str | None] = field(default_factory=list)
     end: dict | None = None
+    controller_cost: dict | None = None    # CGLC only: cumulative controller model calls and tokens
+    checkpoints: list[dict] = field(default_factory=list)    # CGLC only: step, triggers, decision per checkpoint
 
     @property
     def finished(self) -> bool:
@@ -118,6 +120,12 @@ def load_runs(path: str | Path) -> dict[str, Run]:
             run.finish_reasons.append(e.get("finish_reason"))
         elif kind == "run_end":
             run.end = e
+        elif kind in ("cglc_start", "cglc_checkpoint"):
+            run.controller_cost = e.get("cost") or run.controller_cost
+            if kind == "cglc_checkpoint":
+                run.checkpoints.append({"step": e.get("step"), "triggers": e.get("triggers") or [],
+                                        "decision": e.get("decision"), "reasons": e.get("reasons") or [],
+                                        "draft": e.get("draft"), "reused": e.get("reused")})
     return runs
 
 

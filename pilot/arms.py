@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+from cglc import make_arms
 from worker import Controller, RunState, Turn
 
 
@@ -31,3 +32,4 @@ class ForcedAnswer(Controller):
 
 
 ARMS: dict[str, type[Controller]] = {c.name: c for c in (Controller, BudgetAware, ForcedAnswer)}
+ARMS.update(make_arms())     # cglc and its comparison variants

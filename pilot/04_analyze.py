@@ -44,6 +44,31 @@ def report(ms):
     print("  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.")
 
 
+def controller_report(ms, runs):
+    """CGLC arms: what the controller cost and did, kept apart from the worker's cost (doc 1.2)."""
+    rs = [runs[m.task_id] for m in ms if runs[m.task_id].controller_cost is not None]
+    if not rs:
+        return
+    n = len(rs)
+    calls = sum(r.controller_cost["calls"] for r in rs)
+    pt, ct = (sum(r.controller_cost[k] for r in rs) for k in ("prompt", "completion"))
+    wt = sum(m.prompt_tokens + m.completion_tokens for m in ms)
+    print(f"\n  CONTROLLER (kept apart from worker cost)   runs with a controller log: {n}")
+    print(f"    model calls {calls} ({calls / n:.1f}/run; worker made {sum(m.steps for m in ms) / len(ms):.1f}/run)   "
+          f"tokens in {pt / n:.0f}, out {ct / n:.0f} per run   controller share of all tokens {100 * (pt + ct) / max(1, pt + ct + wt):.0f}%")
+    decisions = [c["decision"] for r in rs for c in r.checkpoints]
+    for kind in sorted(set(decisions)):
+        print(f"    {kind:<18}{decisions.count(kind):>5}")
+    rejected = sum(1 for r in rs for c in r.checkpoints if c["draft"] is not None and c["decision"] != "ALLOW_FINALIZE")
+    print(f"    answers rejected   {rejected:>5}   (judge-free repeats: "
+          f"{sum(1 for r in rs for c in r.checkpoints if c['reused'])})")
+    trig = [t for r in rs for c in r.checkpoints for t in c["triggers"]]
+    print("    checkpoint triggers: " + ", ".join(f"{t} {trig.count(t)}" for t in sorted(set(trig))))
+    unverified = sum(1 for r in rs for c in r.checkpoints if "JUDGE_UNUSABLE_ALLOWED_UNVERIFIED" in c["reasons"])
+    if unverified:
+        print(f"    answers allowed UNVERIFIED because the judge failed: {unverified}")
+
+
 def gate(ms):
     """The pre-registered go/no-go check. Meaningful for the baseline only."""
     n = len(ms)
@@ -134,6 +159,7 @@ def main():
         print(f"runs analysed: {len(ms)}   errored or incomplete: {len(runs) - len(ms)}")
         print("=" * 100)
         report(ms)
+        controller_report(ms, runs)
         if first.arm == "base":
             gate(ms)
         if a.diagnose:

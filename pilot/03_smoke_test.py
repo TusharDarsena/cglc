@@ -4,6 +4,11 @@
   py 03_smoke_test.py --n 100 --arm budget
   py 03_smoke_test.py --n 100 --arm forced
   py 03_smoke_test.py --n 100 --arm base --max-steps 16
+
+CGLC arms (cglc, cglc-nostall, cglc-noscore, cglc-gate, cglc-fixed, cglc-always):
+  py 03_smoke_test.py --n 100 --arm cglc                       contract = MuSiQue's own sub-questions
+  py 03_smoke_test.py --n 100 --arm cglc --contract extract    contract = one model call on the question
+  py 03_smoke_test.py --n 100 --arm cglc --cglc-opt notes=false --cglc-opt short=2
 """
 import argparse
 import sys
@@ -14,6 +19,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import musique as mq  # noqa: E402
 from arms import ARMS  # noqa: E402
+from contract import check_no_answers, contains_seq, from_texts, toks  # noqa: E402
+from policy import Config  # noqa: E402
 from runner import (Pool, add_client_args, connect_models, interleave_by_hops,  # noqa: E402
                     run_pools, trace_path)
 from scoring import score_answer  # noqa: E402
@@ -58,6 +65,27 @@ def summarize(pool, path):
     say(f'  analyse: py 04_analyze.py --trace "{path}" --diagnose')
 
 
+def benchmark_contracts(pairs):
+    """{task id: Contract} built from the sub-question TEXTS only; no answer is read from Gold.
+    Stops the run if any item text contains the final answer, an alias or an intermediate answer.
+    An answer string that is already part of the question (the worker sees the question anyway) cannot
+    be a leak through a sub-question, so it is not counted: without this, an alias such as 'in' or
+    'India' for a question that contains those words would stop every run."""
+    contracts, leaks = {}, []
+    for task, gold in pairs:
+        contract = from_texts(task.question, [d["question"] for d in gold.sub_questions], source="benchmark")
+        in_question = toks(task.question)
+        answers = [a for a in (gold.answer, *gold.aliases, *(d["answer"] for d in gold.sub_questions))
+                   if not contains_seq(toks(a), in_question)]
+        leaks += [f"{task.id}:{oid}" for oid in check_no_answers(contract, answers)]
+        contracts[task.id] = contract
+    n_items = sum(len(c.obligations) for c in contracts.values())
+    say(f"contract leak check: {len(leaks)} of {n_items} sub-questions contain an answer string")
+    if leaks:
+        raise SystemExit(f"stopping: a contract would hand the controller an answer: {leaks[:10]}")
+    return contracts
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default="data/musique_dev_100.jsonl")
@@ -65,14 +93,29 @@ def main():
     ap.add_argument("--arm", choices=sorted(ARMS), default="base")
     ap.add_argument("--max-steps", type=int, default=MAX_STEPS)
     ap.add_argument("--out-dir", default="runs")
+    ap.add_argument("--contract", choices=("benchmark", "extract"), default="benchmark",
+                    help="cglc arms only: benchmark = MuSiQue's sub-questions, extract = one model call per question")
+    ap.add_argument("--cglc-opt", action="append", default=[], metavar="KEY=VALUE",
+                    help="cglc arms only: override one setting from policy.Config (repeatable)")
     add_client_args(ap)
     a = ap.parse_args()
     sys.stdout.reconfigure(errors="replace")  # a stray unicode hyphen must not crash printing
+    is_cglc = a.arm.startswith("cglc")
+    if (a.cglc_opt or a.contract != "benchmark") and not is_cglc:
+        raise SystemExit("--contract and --cglc-opt only apply to the cglc arms")
+    options = dict(o.split("=", 1) for o in a.cglc_opt)
+    if is_cglc:
+        options.setdefault("salt", a.salt)   # the checkpoint calls follow the worker's replicate
+        try:                                  # a typo in --cglc-opt should stop the run now, not fail every question
+            Config.make({**ARMS[a.arm].defaults, **options})
+        except ValueError as e:
+            raise SystemExit(f"bad --cglc-opt: {e}")
 
     pairs = mq.load_jsonl(Path(a.data))
     if 0 < a.n < len(pairs):  # evenly spread over the whole file; --n 0 (or >= file size) means all
         pairs = [pairs[i * len(pairs) // a.n] for i in range(a.n)]
     pairs = interleave_by_hops(pairs)
+    contracts = benchmark_contracts(pairs) if is_cglc and a.contract == "benchmark" else {}
     stamp = time.strftime("%Y%m%d_%H%M%S")
 
     jobs = []
@@ -81,7 +124,9 @@ def main():
         trace = Trace(path)
 
         def run(task, client, trace=trace):
-            return run_worker(task, client, trace, controller=ARMS[a.arm](client),
+            controller = (ARMS[a.arm](client, contract=contracts.get(task.id), **options)
+                          if is_cglc else ARMS[a.arm](client))
+            return run_worker(task, client, trace, controller=controller,
                               max_steps=a.max_steps, salt=a.salt)
 
         pool = Pool(keys.model, keys.clients, keys.concurrency, pairs, run,

@@ -103,8 +103,12 @@ class Controller:
     """
     name = "base"
 
-    def __init__(self, client=None):
+    def __init__(self, client=None, contract=None):
         self.client = client
+        self.contract = contract    # the task contract (contract.py); arms that do not use one ignore it
+
+    def log(self, kind: str, **fields) -> None:
+        """Write a trace event. run_worker swaps in the run's own logger; until then it does nothing."""
 
     def before_turn(self, state: RunState) -> Turn:
         return Turn()
@@ -252,6 +256,7 @@ def run_worker(task: Task, client, trace: Trace, *, controller: Controller | Non
                max_steps: int = MAX_STEPS, top_k: int = TOP_K, salt: str = "0") -> RunResult:
     controller = controller or Controller(client)
     run = _Run(task, client, trace, controller, max_steps, top_k, salt)
+    controller.log = run.log
     run.log("run_start", model=client.model, arm=controller.name, max_steps=max_steps,
             max_tokens=getattr(client, "max_tokens", None), top_k=top_k, salt=salt,
             prompt_id=PROMPT_ID, profile=getattr(client, "name", None))
