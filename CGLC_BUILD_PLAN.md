@@ -20,44 +20,6 @@ Same 100 questions, same model, same prompt, cap 8, only `max_tokens` changed (2
 | Tokens per question (in / out) | 9,446 / 2,184 | 8,810 / 1,879 |
 | Gate | passed | passed (premature 19.0, CI 13-28; over-executed 22.0, CI 15-31; F1 0.53) |
 
----
-
-## 2. What the doc's philosophy is, and the rules I derive from it
-
-Read in full on 2026-12-11. Section references are to the docx.
-
-| Doc principle | Why it exists (my reading) | Rule for the build |
-|---|---|---|
-| Contract is stable and supplied by benchmark or user (4.1) | If the controller writes its own obligations it sets the exam and grades it. Completion would be relative to its own opinion. | Contract is fixed per run. Extraction is allowed only as a separately measured component. |
-| Finalization is always intercepted; the worker proposes, the controller authorizes (1, 5.1, 7) | Premature completion can be clean and confident, so it cannot be screened by cheap signals. | The interceptor exists in every CGLC arm even if overhead is reduced elsewhere (7.4). |
-| Semantics only at events (3, 5.1) | A semantic call after every action costs more than it saves. | No model call except at a scheduler event. |
-| Three functions never collapsed: hard obligations constrain, semantic sufficiency decides readiness, stagnation and value-per-cost decide what next (1, 5.4) | If one score does all three, a high value-per-cost can justify finalizing, or a low one can block a valid finish. | Code the gate, the stall trigger and the ranker as separate modules. The ranker can never allow finalization. |
-| Controller names a coarse gap, worker chooses queries (3.3) | If the controller writes plans and answers it becomes a second research agent (falsification 6). | Enforce in code: the controller's output schema has no free-text query or answer field. Notes to the worker come from templates over structured fields. |
-| Stagnation is local, not global exhaustion (2.1, 7.3) | Repeated queries and low novelty show a search hypothesis failed, not that nothing useful exists. | A stall ends the lease and starts a checkpoint. It never finalizes. |
-| Exhausted budget is not success (7.3) | Otherwise "finished" gets confused with "completed". | At budget exhaustion with a false gate: `REPORT_BLOCKED` with the best partial draft, labeled as not authorized. |
-| Fail-safe defaults (7.4) | Asymmetric costs: a false allow is worse than a false block under the lexicographic objective. | Unsure about a decisive unsupported claim: VERIFY, not finalize. Low-yield direction with an alternative: REDIRECT, not a bigger lease. |
-| Lexicographic objective: quality, then process, then user time, then cost (1.1) | A cheaper answer that violates evidence or process is not preferred. | Report cost savings only conditional on no quality loss. |
-| Everything logged: decision, gates, alternatives, controller cost (7.5) | So decisions can be audited, reproduced and challenged. | Every checkpoint writes a decision record to the trace. |
-| Falsification conditions (11.3) | The design is a hypothesis. | Build the arms that could kill it (section 4). |
-
-Where the pilot touches the doc (not changing the doc, flagging the tension): the doc's main claim is under-execution and keeps the finalization gate non-negotiable. The pilot says non-termination is larger for this worker and the gate has a small upside (≤11% fixable premature, 8 of 19 premature were right). Keep the gate (the doc requires it), but report honestly how much it moves.
-
----
-
-## 3. Decisions made
-
-| # | Decision | Reasoning | Status |
-|---|---|---|---|
-| D-1 | Contract source for MuSiQue v1 is benchmark-supplied: one obligation per hop, text = the sub-question with `#k` placeholders, answers and paragraph ids stripped. | Doc 4.1. Checked: 0 of 299 sub-questions in the 100 pilot questions contain an answer string not already in the question. | Decided by Claude on the user's delegation. **`CLAUDE.MD` still says "controller must never see anything taken from gold"; edit it as one visible change when coding starts.** |
-| D-2 | New gold rule wording: never shown to worker or controller: answers, aliases, intermediate answers, `is_supporting`, `paragraph_support_idx`, any gold paragraph/article ids. Allowed: obligation texts built from the decomposition with answers removed. | The rule's purpose is to stop leakage of the answer or of where evidence is. | Same as above. |
-| D-3 | Information-fair arm: give the worker the same obligation checklist in a note. | The contract carries information the baseline lacks. Without this arm a CGLC win could be only "had extra info". | Proposed, required. |
-| D-4 | Controller model = same Nemotron 3.5 Super 120B as the worker. | Limited access; the doc treats the model as configuration (10.4); the controller sees only evidence and contract, not worker reasoning; citations are checked mechanically. Risk: shared blind spots (section 1.2 item 9). | Decided. Mitigation: E1 reports results separately on runs where the worker misread an entity. A smaller controller model is a later sensitivity check. |
-| D-5 | FRAMES: start the corpus build and a baseline-worker probe now as a parallel track. Controller runs on FRAMES only after E1 and the gate work on MuSiQue. | The corpus build is independent of the controller and long-lead. The baseline probe can show there is no headroom before more work is spent. Interfaces must be dataset-agnostic from the start (source ids are strings like `doc#para`). | Decided. |
-| D-6 | Controller calls: temperature 0, `max_tokens` 8192, cached. | Low variance; avoids the truncation problem found in the pilot. | Proposed. |
-| D-7 | Stall streak resets after a checkpoint; the novelty history (set of seen paragraphs) persists. | Otherwise a stall fires again every step on the same repeated queries. The doc says stagnation "terminates the current lease", so a new lease starts fresh. | Proposed. |
-| D-8 | Budget tiers are fixed in advance (e.g. 50% and 75% of turns), not tuned on results. | Doc 14.7 requires configuration to be logged and tuned only on held-out development data. | Proposed. Values still to choose. |
-| D-9 | The run starts with an initial STANDARD lease of 3 searches, so the first checkpoint is a lease expiry, not a stall or a tier. | Doc 5.1 lists lease expiry as an always-on event and doc 3 says the controller grants leases; with no initial lease the doc's main scheduler does not govern the start. Rerun data (1.4 item 5): for the 15 capped runs with all gold in hand, an expiry after 3 searches comes before the stall trigger in 14 of 15 (mean 2.3 turns earlier) and already sees all gold in 9 of 15. Cost: 69 of 100 runs would reach an expiry checkpoint (44 of 75 submitted runs), roughly 70 extra checkpoints per 100 questions. | Proposed. Evaluate as an ablation against "first look at stall, tier or L_max". Measured on the same 100 questions, so it is not independent evidence. |
-
 
 ---
 
@@ -238,17 +200,6 @@ Paired exact-match test (McNemar), 80% power, two-sided alpha 0.05. "Discordant 
 | 8 points | 120 | 182 | 243 | 304 | 366 |
 | 10 points | 76 | 115 | 155 | 194 | 233 |
 
-### 11.4 What counts as failing each falsification condition (doc 11.3)
-
-| # | Condition | The test, and what a failure looks like |
-|---|---|---|
-| 1 | A simple prompt or fixed budget matches CGLC | Primary comparison against the best simple baseline. Failure: no gain on the primary endpoint, and no meaningful cost saving at the same exact-match level (descriptive, see non-inferiority above). |
-| 2 | Controller overhead cancels the savings | Total tokens (worker + controller) and calls per question, and per correct answer, against `base` and `forced`. Estimated overhead before measuring: with the initial lease (D-9) about 1.7-2.0 checkpoints per question (about 70 expiry checkpoints, 75 at submit, plus stalls and tiers, per 100 questions) at 3,000-4,000 input and 1,000-2,000 output tokens each, against 10,690 worker tokens per question in the rerun: roughly +60% to +100% tokens. This is the largest threat to falsification 2; measure it first. Failure: total cost above `forced` without a quality gain. |
-| 3 | Premature finalization or unsupported answers increase | Compare, for CGLC and `base`, the share of final answers made while gold paragraphs were missing. Failure: CGLC's share is higher. |
-| 4 | REDIRECT does not beat extra budget in the same direction | `cglc` against `cglc-noredirect` and against cap-16 `base`. Failure: no difference. |
-| 5 | Benefits vanish on held-out families or depend on easy contract cues | Run D1, D2 and D3. Failure: gain on D1 and none on D2 or D3. |
-| 6 | The controller duplicates worker effort | Structural: notes contain only template text and contract text (tested). Quantitative: controller tokens as a share of worker tokens, and whether `checklist` matches `cglc` (then the controller added only information). |
-
 
 ---
 
@@ -330,20 +281,7 @@ Names below are proposals. Sizes are estimates. Format follows `CLAUDE.MD` (prob
 
 **13.3.3 Output schema (the tool):** per obligation: `id`, `status` (UNSEEN / PARTIAL / SUPPORTED), `contradiction` (bool), `receipts` (list of `paragraph_id`, `quote`); `draft_follows`; `direction`; `redirect` (`kind`, `obligation_id`); `uncertain`; optionally `predicted_progress` per action (LOW/MEDIUM/HIGH) when value-per-cost is enabled; optional `rationale` (at most 30 words, logged only, never shown to the worker). No field for a query, an answer or a plan.
 
-**13.3.4 Mechanical validation (deterministic, after the call):**
-- V1 Every cited paragraph id must be one of the shown ids.
-- V2 Every quote must appear (case and whitespace normalized) inside that paragraph. This checks the model's citations without a second judge.
-- V3 A SUPPORTED status with no receipt passing V1 and V2 is downgraded to PARTIAL; a PARTIAL with none to UNSEEN.
-- V4 An obligation whose `depends_on` includes an obligation that is not SUPPORTED cannot be SUPPORTED (cap at PARTIAL).
-- V5 The output must list every contract obligation exactly once; otherwise "no usable verdict".
-- V6 If there is a draft and `draft_follows` is yes but some obligation is not SUPPORTED, set `draft_follows` to uncertain.
-- V7 `redirect.obligation_id` must be a real obligation, else NONE.
-- Every downgrade is logged; the downgrade rate is a reported metric ("how often the mechanical checks caught the judge").
-- **No usable verdict:** retry once with a different salt, then treat as uncertain (gate fails).
-
-**13.3.5 Extraction call for D2 and D3 (`from_question`):** one call, temperature 0, cached. Prompt: "List, in order, the separate facts that must be established to answer this question. Each should be answerable from one document. If a fact needs an earlier result, refer to it as #k. Do not give answers. Do not write search queries." Tool schema: a list of `{text, depends_on}`. Validated: dependencies point to earlier ids, count between 1 and 15. The extractor sees only the question (not the paragraphs).
-
-### 13.4 `cglc.py` (new file; about 450 lines): the controller
+### 13.4 `cglc.py` (new file): the controller
 
 - **Why a new file:** this is the whole CGLC controller (contract, ledger, scheduler state, gate, policy, leases). No existing file can hold it without mixing controller logic into the worker, metrics or judge. It is imported by `03_smoke_test.py` and `05_sufficiency.py`, so it already has two callers.
 - **Contents and the reason for each:**
@@ -366,9 +304,9 @@ Names below are proposals. Sizes are estimates. Format follows `CLAUDE.MD` (prob
 ### 13.6 `05_sufficiency.py` (edit, medium): the E1 replay
 
 - **Problem:** the replay judges "enough or not" for the whole question, without the contract, and compares to the set-level label "all gold shown".
-- **Change:** a second mode that builds the contract (D1 or D2), replays the saved trace to a chosen moment, runs the checkpoint, and reports per obligation: status vs the label "this hop's gold paragraph was shown"; the confusion table; false-support and false-unsupported rates; citation validity (share of receipts passing V1/V2); and results split by (a) outcome and (b) the "worker misread an entity" subset (runs where the worker's stalled queries repeated an entity from an obligation whose gold paragraph WAS shown but a later one was missing; define it in code and print the member ids so a human can read ten of them). Keep the existing generic mode unchanged.
+- **Change:** a second mode that builds the contract (D1 or D2), replays the saved trace to a chosen moment, runs the checkpoint, and reports per obligation: status vs the label "this hop's gold paragraph was shown"; the confusion table; false-support and false-unsupported rates; citation validity ; and results split by (a) outcome and (b) the "worker misread an entity" subset (runs where the worker's stalled queries repeated an entity from an obligation whose gold paragraph WAS shown but a later one was missing; define it in code and print the member ids so a human can read ten of them). Keep the existing generic mode unchanged.
 - **Size:** about +80 lines. No new file.
-- **Go/no-go thresholds:** written in the file header before the run (section 17).
+- **Go/no-go thresholds:** written in the file header before the run.
 
 ### 13.7 `03_smoke_test.py` and `arms.py` (edit, small)
 
@@ -381,7 +319,7 @@ Names below are proposals. Sizes are estimates. Format follows `CLAUDE.MD` (prob
 |---|---|
 | Contract | leak test; dependency parsing; build is repeatable |
 | Scheduler | deterministic replay; equals `stall_step` when there are no checkpoints; one checkpoint per turn; reset after a checkpoint; tier and last-turn events at the right steps |
-| Checkpoint | each validation rule (V1 to V7) with crafted bad outputs; no-verdict path; packet is byte-stable; the prompt and packet contain no gold fields |
+| Checkpoint | each validation rule with crafted bad outputs; no-verdict path; packet is byte-stable; the prompt and packet contain no gold fields |
 | Gate | truth table over the five conditions; deterministic failures spend no model call; judge failure rejects |
 | Policy | each row of the procedure table; lease sizes and clipping; progress calculation; insistence rule |
 | Notes | every note equals a template filled with contract text and statuses; no note contains the draft or a controller-written answer |
@@ -397,21 +335,6 @@ Names below are proposals. Sizes are estimates. Format follows `CLAUDE.MD` (prob
 - **Oracle ceiling:** with the gold articles' text in the prompt, on about 100 questions, to measure the reasoning limit for this model.
 - **Split:** about 200 development and the rest frozen, by hash of the question, before any tuning.
 
-## 14. Order of work, with a check after each step
-
-1. DONE: rerun of `base` at 8192 tokens, recorded in section 1.4. Optional: `forced` arm (about 25 new calls), a clean `--salt 1` replicate.
-2. Edit `CLAUDE.MD` for the gold rule (D-2).
-3. `worker.py` edits (13.1) plus the baseline-equivalence test.
-4. Contract builder and its tests (13.2).
-5. Checkpoint function and validation, with unit tests (13.3).
-6. E1 replay (13.6). **Stop here if the pre-registered thresholds are not met.**
-7. Scheduler and gate with tests (13.4, deterministic parts first).
-8. `cglc-gateonly` online on the 100 development questions. Compare with `base` and `forced`.
-9. Policy, leases and notes (full `cglc`), then `cglc-nostall`, `cglc-noredirect`.
-10. Metrics and report rows (13.5) can be done earlier; they are needed from step 8.
-11. FRAMES corpus and probe in parallel from step 3 on (section 5).
-12. Fresh development questions (up to 200 more) for the first honest comparison; then the frozen test run, once.
-
 ## 15. What a reviewer should challenge hardest in Parts 2 and 3
 
 - The gap resolutions in 10.2, especially G1 (the PROPOSE_ANSWER lease): is it a legitimate reading of the doc, or does it let the controller push the worker to finish?
@@ -421,29 +344,4 @@ Names below are proposals. Sizes are estimates. Format follows `CLAUDE.MD` (prob
 - Whether C_evidence requiring every obligation SUPPORTED will reject too many correct answers on questions with ambiguous or noisy labels.
 - Whether the contract builder for D1 hands the controller too much (the relation chain) even with the checklist arm as a control.
 
-## 16. Risks added by Parts 2 and 3
 
-1. **Rule-only decisions may be too crude.** Everything in M7 is a first-match rule table. If E4 shows no benefit, the cause may be the rules, not the idea. The doc's scoring stage is the next step; do not read a flat E4 as proof the design fails.
-2. **Controller cost may exceed savings** (estimated +60% to +100% tokens with the initial lease, before measuring; capped runs use 42% of worker calls in the first run, so savings are possible but not certain).
-3. **The gate may reject correct memorized answers** by design; the quality gain from rejecting unsupported answers has to outweigh the cost, and in a closed pool where answers are extractive it may be small.
-4. **Judge sensitivity:** one model, one prompt. Results depend on wording; test small prompt variations on the development set.
-5. **Contract style difference between D1 and D2:** benchmark sub-questions are terse (some are relation strings); extracted obligations will be natural-language sentences. Part of any D1-D2 gap may be style, not quality.
-6. **Lease overshoot** (G5) makes SHORT leases weaker than they sound when the worker issues two searches per turn.
-7. **FRAMES depends on an untested corpus build.**
-
-## 17. Numbers to fix before the runs that depend on them (the user's call; none chosen yet)
-
-Fill in and date these in this file before running the step they belong to.
-
-| Item | Proposed value | Needed before |
-|---|---|---|
-| E1 per-obligation accuracy | at least 0.80 and at least 10 points above the majority guess | step 6 |
-| E1 false-support rate | at most 10% | step 6 |
-| E1 citation validity (quotes found in paragraphs) | at least 95% after the first prompt version | step 6 |
-| E1 subset gap (worker-misread subset vs the rest) | not worse by more than 15 points | step 6 |
-| Stall settings for the reported experiments | re-tune on development questions beyond the first 100 | step 9 |
-| Tier fractions, L_max, initial lease, lease sizes, C_answer word limit | 50% / 75%, 5, 3 searches, 1 / 3 / 5, 20 | step 7 |
-| LOW / MEDIUM / HIGH mapping, lambdas | 0 / 0.5 / 1, all 1 | before any scoring run |
-| Primary endpoint and comparison | final-answer exact match, CGLC vs best simple baseline | before the frozen run |
-| Test sample | 600 (200 per hop) | before the frozen run |
-| Which simple baseline is "best" | decided on development questions | before the frozen run |
