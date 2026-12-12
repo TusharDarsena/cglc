@@ -1,13 +1,15 @@
-"""The semantic controller: one structured model call at a checkpoint (doc section 5.3).
+"""Semantic judge invoked at each checkpoint (section 5.3).
 
-It reads the contract, the ledger so far, EVERY paragraph the worker has read and the worker's
-searches, and reports per item: status, the value found, and an exact quote with its paragraph id.
-It never sees gold, and it never writes the worker's query or answer. The ledger (ledger.py)
-decides how much of this report to believe.
+Evaluates the contract, ledger, all read paragraphs, and search history.
+Returns per-item status, value, and an exact supporting quote with paragraph ID.
 
-Why all paragraphs and not just the new ones: a paragraph read early can only become useful
-once a later search resolves the item it depends on.
-"""
+Never sees gold or generates worker queries or answers. The ledger validates
+its findings.
+
+All paragraphs are re-evaluated because later searches can make earlier
+evidence relevant."""
+
+
 from __future__ import annotations
 
 import json

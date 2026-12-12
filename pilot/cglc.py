@@ -1,38 +1,20 @@
-"""CGLC: the Contract-Gated Lease Controller, as one Controller for the worker loop.
+"""Contract-gated controller for the worker loop.
 
-How it maps to the architecture document:
-  contract plane     contract.py     the contract K, from the benchmark or from one model call
-  guard plane        here            cheap triggers: finalize, lease expiry, stall, budget tier, silence
-  checkpoint plane   checkpoint.py   one structured judge call that reports status + exact quotes
-  ledger             ledger.py       code checks the judge's quotes before anything counts as SUPPORTED
-  policy plane       policy.py       gate, decision order, action score, lease size (pure functions)
-  audit              here            one `cglc_checkpoint` event per checkpoint, all configuration logged
+The worker controls all searches and answers; the controller handles
+checkpointing and verification. It never accesses the gold object.
 
-Seams used (worker.py): before_turn(state) -> Turn(note, tools, forced, stop), review_answer(state, answer)
-and unverified_reason(). The worker still chooses every query and writes every answer.
-This module never receives the gold object. The contract is the only task knowledge it has.
+Unverified answers are never discarded; they are passed on as NOT VERIFIED.
+Worker feedback never exposes judge guesses or internal item IDs.
 
-What the controller says to the worker (see _notice and _refusal), and what it never says:
-  * while the worker is still working it says only what it can back up: a count it made itself
-    (searches that found nothing new, turns left) or that the check confirmed every required item.
-    It never says that something is missing: the judge is not reliable enough for that, and in the
-    cap-8 pilot such notes sent workers that already held everything back out to search;
-  * when the worker tries to finish and does not pass, it says which items the check found no
-    support for, as the check's finding, and how many turns are left;
-  * it never says what to search for, where, or from what angle, never repeats a value the judge
-    guessed, and never shows its internal item ids;
-  * an answer is never dropped: one that is not verified is passed on, marked NOT VERIFIED, with why.
+Model calls: one contract-generation call if needed, and one judge call per
+checkpoint. Reuse the previous report when the answer and evidence are unchanged."""
 
-Model calls: the contract (once, only if none was given) and one judge call per checkpoint. A call is
-skipped when the judge's answer is already known: nothing has been read yet, or the same answer is
-proposed again on unchanged evidence (the report is reused, the decision is recomputed), or the evidence
-is unchanged and the answer equals the value the ledger already verified.
-"""
 from __future__ import annotations
 
 import re
 from dataclasses import replace
 
+import values
 from checkpoint import Judgment, build_packet, run_checkpoint
 from contract import DUTY, Contract, ContractError, contains_seq, extract_contract, from_texts, toks
 from ledger import Ledger, effectiveness
@@ -43,9 +25,12 @@ from worker import ALL_TOOLS, Controller, RunState, Turn
 LAST_TURN_NOTE = "No searches remain. Call submit_answer with your best answer now."   # same text as the `forced` arm
 
 
-def _consistent(draft_tokens: list[str], value_tokens: list[str]) -> bool:
-    """The draft says what the verified value says: one contains the other and they share at least half."""
-    d, v = set(draft_tokens), set(value_tokens)
+def _consistent(draft: str, value: str) -> bool:
+    """The draft says what the verified value says: the same number, date or numeral however written, or
+    one contains the other's words and they share at least half."""
+    if values.same(draft, value):
+        return True
+    d, v = set(toks(draft)), set(toks(value))
     return bool(d) and bool(v) and (d <= v or v <= d) and len(d & v) / max(len(d), len(v)) >= 0.5
 
 
@@ -183,10 +168,10 @@ class CGLC(Controller):
         d = toks(draft)
         if not d:
             return False
-        if any(contains_seq(d, toks(t)) for t in texts.values()):
+        if any(contains_seq(d, toks(t)) or values.in_text(draft, t) for t in texts.values()):
             return True
         e = self.ledger.entries[final.id]
-        return e.status == "SUPPORTED" and _consistent(d, toks(e.value))
+        return e.status == "SUPPORTED" and _consistent(draft, e.value)
 
     def _fast_allow(self, draft: str, ids: frozenset, read: list) -> bool:
         """Evidence unchanged since a judge call that already found every item supported, and the
@@ -196,7 +181,7 @@ class CGLC(Controller):
         led, final = self.ledger, self.contract.final
         if led.unresolved() or led.contradictions() or not self._process_ok(read) or final.kind == "compute":
             return False
-        return _consistent(toks(draft), toks(led.entries[final.id].value))
+        return _consistent(draft, led.entries[final.id].value)
 
     # ------------------------------------------------------------------ checkpoint plane
     def _select(self, paras: dict) -> list:

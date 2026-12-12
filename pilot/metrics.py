@@ -1,28 +1,20 @@
-"""Traces -> runs -> per-run metrics. Pure and deterministic, no model calls.
+"""Deterministic trace-to-run conversion and per-run scoring. No model calls.
 
-This is the only module that knows the trace format, and (with scoring) the only
-place gold meets a run.
+Defines gold_step, waste, premature, over_executed, memorized, truncated,
+released, unverified and correct.
 
-Definitions:
+`gold_step` requires all gold documents (paragraphs; for FRAMES, articles) to have been returned by a search
+the worker actually read. A final-turn search does not count.
+`premature` excludes forced submissions.
+`unverified` means an answer was delivered but not verified.
+`correct` is exact match, or the grader's verdict when a grades file (06_grade.py) is given.
 
-gold_step     first model step after which ALL gold paragraphs had been returned by
-              some search the worker could read (a search in the final turn is never
-              read, so it does not count). None if that never happened.
-waste         steps beyond the earliest possible finish, gold_step + 1. Floor 0.
-premature     the worker CHOSE to submit although all gold had never been retrieved.
-              Forced answers are excluded: the worker did not choose to stop.
-over_executed all gold was retrieved, then waste >= OVER_WASTE steps passed.
-memorized     exact-match correct although all gold was never retrieved.
-truncated     model calls cut off by the output limit (finish_reason "length").
-released      the run's answer was accepted (outcome "submitted").
-unverified    the run delivered an answer that was NOT verified (outcome "blocked" with an answer): a
-              refused answer that was passed on, or one accepted without a working check.
-              `answer`, `em`, `f1` and `contains` describe whatever answer the run ended with, released or
-              not; reports that mean "released" must also test `released`.
+Answer metrics apply to the final answer regardless of release status;
+released-only analysis must filter by `released`.
 
-Caveat on `premature`: BM25 top-k cannot always reach the gold, so some premature
-runs are retrieval-limited. `04_analyze.py --diagnose` separates them.
-"""
+Premature runs may be retrieval-limited by BM25 top-k; see
+`04_analyze.py --diagnose`."""
+
 from __future__ import annotations
 
 import math
@@ -30,9 +22,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
-from musique import Gold
 from scoring import score_answer
 from signals import stall_step
+from task import Gold
 from tracelog import read_trace
 from worker import OUTCOMES
 
@@ -42,7 +34,8 @@ OVER_WASTE = 2
 class Search(NamedTuple):
     step: int
     query: str
-    ids: tuple[int, ...]
+    ids: tuple[int, ...]            # what the worker was shown (paragraph or chunk numbers)
+    docs: tuple[int, ...] = ()      # the documents those belong to; empty in a trace that does not record them
 
 
 @dataclass
@@ -55,6 +48,7 @@ class Run:
     top_k: int | None = None
     salt: str | None = None
     prompt_id: str | None = None
+    search_version: str | None = None
     searches: list[Search] = field(default_factory=list)
     finish_reasons: list[str | None] = field(default_factory=list)
     end: dict | None = None
@@ -77,6 +71,10 @@ class Run:
             return list(self.searches)
         return [s for s in self.searches if s.step < self.end["steps"]]
 
+    def seen_docs(self) -> tuple[int, ...]:
+        """Distinct documents the worker actually got to read (a paragraph is its own document in MuSiQue)."""
+        return tuple(dict.fromkeys(i for s in self.read_searches() for i in (s.docs or s.ids)))
+
     def seen(self) -> tuple[int, ...]:
         """Distinct paragraph ids the worker actually got to read."""
         return tuple(dict.fromkeys(i for s in self.read_searches() for i in s.ids))
@@ -98,6 +96,7 @@ class RunMetrics:
     f1: float
     em: bool
     contains: bool
+    correct: bool
     gold_step: int | None
     stall_step: int | None
     waste: int
@@ -118,11 +117,12 @@ def load_runs(path: str | Path) -> dict[str, Run]:
         if kind == "run_start":
             runs[task] = Run(task, e.get("model", "?"), e.get("arm", "base"),
                              e.get("max_steps", 0), e.get("max_tokens"),
-                             e.get("top_k"), e.get("salt"), e.get("prompt_id"))
+                             e.get("top_k"), e.get("salt"), e.get("prompt_id"), e.get("search"))
         elif (run := runs.get(task)) is None:
             continue
         elif kind == "search":
-            run.searches.append(Search(e["step"], e["query"], tuple(h["idx"] for h in e["hits"])))
+            run.searches.append(Search(e["step"], e["query"], tuple(h["idx"] for h in e["hits"]),
+                                       tuple(h.get("doc", h["idx"]) for h in e["hits"])))
         elif kind == "model_call":
             run.finish_reasons.append(e.get("finish_reason"))
         elif kind == "run_end":
@@ -137,13 +137,13 @@ def load_runs(path: str | Path) -> dict[str, Run]:
     return runs
 
 
-def run_metrics(run: Run, gold: Gold) -> RunMetrics | None:
+def run_metrics(run: Run, gold: Gold, grades: dict | None = None) -> RunMetrics | None:
     """None for runs that did not finish cleanly (crashed, or ended in an LLM error)."""
     if not run.finished:
         return None
     end, need, seen, gold_step = run.end, set(gold.supporting_idx), set(), None
     for s in run.read_searches():
-        seen.update(s.ids)
+        seen.update(s.docs or s.ids)
         if need <= seen:
             gold_step = s.step
             break
@@ -157,12 +157,22 @@ def run_metrics(run: Run, gold: Gold) -> RunMetrics | None:
         forced=forced, steps=steps, searches=end["searches"], invalid_turns=end["invalid_turns"],
         truncated=run.finish_reasons.count("length"),
         f1=score.f1, em=score.em, contains=score.contains,
+        correct=is_right(grades, run.task_id, end.get("answer"), gold),
         gold_step=gold_step, stall_step=stall_step(run.searches), waste=waste,
         premature=end["outcome"] == "submitted" and not forced and gold_step is None,
         over_executed=gold_step is not None and waste >= OVER_WASTE,
         memorized=score.em and gold_step is None,
         prompt_tokens=end["prompt_tokens"], completion_tokens=end["completion_tokens"],
     )
+
+
+def is_right(grades: dict | None, task_id: str, answer: str | None, gold: Gold) -> bool:
+    """Is this answer right? The grader's verdict if the answer was graded, otherwise exact match.
+    grades: {task id: {answer text: {"correct": bool, ...}}} from 06_grade.py."""
+    verdict = ((grades or {}).get(task_id) or {}).get(answer or "")
+    if verdict is not None:
+        return bool(verdict["correct"])
+    return score_answer(answer, [gold.answer, *gold.aliases]).em
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:

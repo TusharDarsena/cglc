@@ -1,23 +1,21 @@
-"""The bounded evidence ledger (doc section 4.3 and 14.3).
+"""Bounded evidence ledger (sections 4.3, 14.3).
 
-One entry per contract item: status UNSEEN / PARTIAL / SUPPORTED, a contradiction flag, and
-receipts (paragraph id + quote). The semantic judge proposes statuses; this module is where code
-checks them. A status of SUPPORTED survives only if
-  * the quote the judge gave really is in a paragraph the worker read (a near-verbatim match). It is
-    looked for in the paragraph the judge names first; a judge that quotes the right sentence but
-    names the wrong paragraph id still gets its receipt, filed under the paragraph that holds it,
-  * the value is in the evidence: the whole value appears in the cited paragraph, or at least
-    `value_min_share` of its words are in the quote or the paragraph title (not for 'compute' items;
-    a name is often only in the title, or shortened in the sentence: 'Martin Luther' -> 'Luther'), and
-  * every item it depends on is SUPPORTED too.
-Anything else is lowered to PARTIAL and the reason is returned for the audit log.
-"""
+Maintains one entry per contract item with status, contradiction flag, and
+evidence receipts.
+
+A judge's SUPPORTED claim is accepted only if:
+- Its quote matches a paragraph the worker actually read.
+- Its value is present in the evidence (using `value_min_share` for non-compute items).
+- All dependencies are SUPPORTED.
+
+Otherwise, the item is downgraded to PARTIAL and the reason is logged."""
 from __future__ import annotations
 
 import difflib
 import re
 from dataclasses import dataclass, field
 
+import values
 from contract import Contract, Obligation, contains_seq, toks
 
 VALUE = {"UNSEEN": 0.0, "PARTIAL": 0.5, "SUPPORTED": 1.0}     # s_i(t) in doc 14.3
@@ -128,9 +126,11 @@ class Ledger:
 
     @staticmethod
     def _value_in(value: str, receipts: list[Receipt], paragraphs: dict[int, str]) -> bool:
-        """The whole value appears, as written, in a paragraph one of the receipts cites."""
+        """The whole value appears, as written, in a paragraph one of the receipts cites; or it is a number
+        and such a paragraph states that number in another form ("2 million", "2,000,000")."""
         v = toks(value)
-        return bool(v) and any(contains_seq(v, toks(paragraphs.get(r.paragraph_id))) for r in receipts)
+        return bool(v) and any(contains_seq(v, toks(paragraphs.get(r.paragraph_id)))
+                               or values.in_text(value, paragraphs.get(r.paragraph_id)) for r in receipts)
 
     @staticmethod
     def _merge(receipts: list[Receipt], new: Receipt | None, limit: int) -> list[Receipt]:

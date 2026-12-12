@@ -1,34 +1,17 @@
-"""Chat client for NVIDIA's hosted, OpenAI-compatible endpoint. Safe to share between threads.
+"""Thread-safe client for NVIDIA's OpenAI-compatible API.
 
-A free tier of about 40 requests/minute ("may vary") forces three things on us,
-and each one is here for a reason:
+Uses a shared rate limiter (30 RPM by default), disk caching, and retries
+for transient failures (429, 5xx, network errors). Retries share the limiter.
 
-* RateLimiter: a sliding 60 s window, default 30 rpm. The margin below 40 absorbs
-  clock drift and the fact that the real limit may be lower on a given day.
-  Retries pass through it too, so a retry storm cannot blow the limit.
-  It is also the one place that knows when a key is in trouble: after a 429 or 5xx
-  the delay is applied with `penalize`, so EVERY thread using that key backs off,
-  not only the thread that saw the error.
-* Disk cache keyed by the full request. A crashed run does not re-pay for calls
-  already made, and two arms that send an identical request share the answer.
-  The API key is not part of the cache key: several keys serving the same model
-  share one cache, so a rerun is free no matter which key answered first.
-  `salt` is part of it: change it to get an independent replicate instead of the
-  cached reply (otherwise every rerun is a replay and run-to-run variance is
-  invisible).
-* Retries only for failures that can heal (429, 5xx, network). Anything else
-  (bad key, wrong model id, a model that rejects `tools`) raises at once with the
-  server's own message and status code, because retrying a 400 five times just
-  hides it, and the caller needs the status to decide whether the whole key is bad.
+Cache keys include the full request and `salt`, but exclude the API key.
+Changing `salt` forces an independent replicate.
 
-Thread safety, in the places a shared client would otherwise break:
-  limiter state is lock-protected (sleeping happens outside the lock); each thread
-  gets its own requests.Session (a Session is not documented as thread-safe);
-  counters are lock-protected; cache entries are written to a per-thread temp file
-  and renamed, so two writers can never interleave bytes.
+Each thread gets its own session. Limiter state and counters are locked;
+cache writes use atomic renames.
 
-The client never logs or raises the API key.
-"""
+Non-retryable errors raise immediately with the server's status and message.
+API keys are never logged or included in exceptions."""
+
 from __future__ import annotations
 
 import hashlib
