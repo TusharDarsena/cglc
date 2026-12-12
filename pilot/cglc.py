@@ -16,7 +16,8 @@ from dataclasses import replace
 
 import values
 from checkpoint import Judgment, build_packet, run_checkpoint
-from contract import DUTY, Contract, ContractError, contains_seq, extract_contract, from_texts, toks
+from contract import (DUTY, Contract, ContractError, contains_seq, extract_contract, from_texts, outside_facts,
+                      toks)
 from ledger import Ledger, effectiveness
 from policy import Config, Ctx, Decision, Gate, Lease, decide, initial_cap
 from signals import search_signals
@@ -56,6 +57,8 @@ class CGLC(Controller):
         self._started = False
         self._stop_next = False
         self._unverified = ""                 # why the latest answer could not be verified; "" = nothing wrong
+        self.refusals = 0                     # answers refused so far (see Config.max_refusals)
+        self._contract_problems: list[str] = []   # why extraction replies were refused (audit log only)
 
     # ------------------------------------------------------------------ worker seams
     def before_turn(self, state: RunState) -> Turn:
@@ -98,19 +101,21 @@ class CGLC(Controller):
         cfg = self.cfg
         if self.contract is None:
             try:
-                self.contract, used = extract_contract(self.judge, state.question, cfg.salt, extra=cfg.judge_extra())
+                self.contract, used = extract_contract(self.judge, state.question, cfg.salt, extra=cfg.judge_extra(),
+                                                       guard=cfg.contract_guard, problems=self._contract_problems)
                 self._spend(*used)
             except ContractError as e:     # fall back to one item: the whole question
                 self._spend(*e.used)
                 self.contract = from_texts(state.question, [state.question], source="fallback")
-                self.log("cglc_contract_fallback", reason=str(e)[:200])
+                self.log("cglc_contract_fallback", reason=str(e)[:200], refused_replies=self._contract_problems)
         self.ledger = Ledger(self.contract, cfg.max_receipts, cfg.quote_min_overlap, cfg.sticky, cfg.value_min_share)
         self.snapshot = self.ledger.snapshot()
         self.lease = self._new_lease("RESOLVE", tuple(o.id for o in self.contract.obligations),
                                      initial_cap(len(self.contract.obligations), state.max_steps, cfg),
                                      state.step, 0, ALL_TOOLS, "at least one item rises in status")
         self.log("cglc_start", step=state.step, arm=self.name, config=cfg.to_json(),
-                 contract=self.contract.describe(), lease=self.lease.to_json(), cost=dict(self.cost))
+                 contract=self.contract.describe(), lease=self.lease.to_json(), cost=dict(self.cost),
+                 **({"contract_refused_replies": self._contract_problems} if self._contract_problems else {}))
 
     def _new_lease(self, intent, targets, cap, step, start_actions, tools, test) -> Lease:
         self.n_leases += 1
@@ -208,11 +213,7 @@ class CGLC(Controller):
             known |= set(toks(o.text))
         for h in paras.values():
             known |= set(toks(h.title)) | set(toks(h.text))
-        for i, w in enumerate(re.findall(r"\w+", text)):
-            if (i > 0 and w[0].isupper()) or w.isdigit():
-                if w.lower() not in known:
-                    return ""
-        return text
+        return "" if outside_facts(text, known) else text
 
     def _blank(self, has_draft: bool) -> Judgment:
         """The judge's verdict when nothing has been read yet: every item is UNSEEN. No model call."""
@@ -301,6 +302,10 @@ class CGLC(Controller):
             # This exact answer on this exact evidence was refused already, so the verdict cannot change and
             # every turn spent on it is wasted. Stop refusing: pass it on, marked NOT VERIFIED.
             decision = Decision("REPORT_BLOCKED", ["NO_NEW_EVIDENCE", *gate.reasons], scores=decision.scores)
+        elif finalizing and decision.type != "ALLOW_FINALIZE":
+            self.refusals += 1
+            if cfg.max_refusals and self.refusals >= cfg.max_refusals and decision.type not in ("REPORT_BLOCKED", "ASK_USER"):
+                decision = Decision("REPORT_BLOCKED", ["REFUSAL_LIMIT", *gate.reasons], scores=decision.scores)
 
         if decision.issues_lease:
             self.lease = self._new_lease(decision.intent, decision.targets, decision.cap, state.step,
@@ -410,7 +415,9 @@ class CGLC(Controller):
             why.append(self._duty_text())
         if c.gate.blocker:
             why.append("A condition that blocks this task applies.")
-        if "NO_NEW_EVIDENCE" in d.reasons:
+        if "REFUSAL_LIMIT" in d.reasons:
+            tail = f"{self.refusals} answers did not pass, so your answer is passed on marked NOT VERIFIED."
+        elif "NO_NEW_EVIDENCE" in d.reasons:
             tail = ("You submitted the same answer again without reading anything new, so it is passed on "
                     "marked NOT VERIFIED.")
         elif d.type in ("REPORT_BLOCKED", "ASK_USER") or c.turns_left <= 1:      # nothing can be repaired any more

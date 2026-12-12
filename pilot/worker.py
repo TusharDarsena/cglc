@@ -8,6 +8,10 @@ It sees RunState, which holds what the worker has retrieved so far and never gol
 The base Controller does nothing, so the baseline sends exactly the requests it
 always sent.
 
+The worker does not know which dataset it is on. It is given a Task (the question), a Searcher (the
+search tool; by default BM25 over the task's own paragraph pool) and a system prompt (by default SYSTEM
+below). A dataset with its own corpus or wording passes its own.
+
 An answer is never thrown away. If a controller refuses the worker's answer and the run then
 ends without an accepted one (no turns left, or the controller stops the run), the worker's last
 refused answer is still returned, with outcome "blocked" and the controller's reason in
@@ -20,8 +24,8 @@ import json
 from dataclasses import dataclass, field
 
 from llm import LLMError
-from musique import Task
-from search import Hit, PoolSearch
+from search import PoolSearch
+from task import Hit, Searcher, Task
 from tracelog import Trace
 
 MAX_STEPS = 20
@@ -41,7 +45,13 @@ SYSTEM = (
     "that answers the question (a name, place, date or number), with no extra "
     "qualifiers or explanation."
 )
-PROMPT_ID = hashlib.sha1(SYSTEM.encode()).hexdigest()[:8]
+
+
+def prompt_id_of(system: str) -> str:
+    return hashlib.sha1(system.encode()).hexdigest()[:8]
+
+
+PROMPT_ID = prompt_id_of(SYSTEM)
 REMINDER = ("No tool was called. Call search(query) to look for information, or "
             "submit_answer(answer) when you are confident of the answer.")
 SIGNATURES = {"search": "search(query)", "submit_answer": "submit_answer(answer)"}
@@ -74,6 +84,10 @@ class Action:
     @property
     def ids(self) -> tuple[int, ...]:
         return tuple(h.idx for h in self.hits)
+
+    @property
+    def docs(self) -> tuple[int, ...]:
+        return tuple(h.doc_id for h in self.hits)
 
 
 @dataclass
@@ -111,6 +125,7 @@ class Controller:
     `client` is there for controllers that make their own model calls.
     """
     name = "base"
+    system_suffix = ""          # text an arm adds to the system prompt; "" = the baseline's prompt, byte for byte
 
     def __init__(self, client=None, contract=None):
         self.client = client
@@ -147,6 +162,7 @@ class RunResult:
     completion_tokens: int
     forced: bool = False
     read: tuple[int, ...] = ()    # `retrieved` minus searches from the final turn, which no model call read
+    read_docs: tuple[int, ...] = ()   # the documents (Hit.doc_id) those results belong to; gold is stated in these
     unverified: str = ""          # outcome "blocked" with an answer: why it is not verified
 
 
@@ -185,12 +201,12 @@ def _assistant_message(msg: dict) -> dict:
 
 class _Run:
     def __init__(self, task: Task, client, trace: Trace, controller: Controller,
-                 max_steps: int, top_k: int, salt: str):
+                 max_steps: int, top_k: int, salt: str, searcher: Searcher | None, system: str):
         self.client, self.trace, self.controller = client, trace, controller
-        self.top_k, self.salt = top_k, salt
-        self.index = PoolSearch(task)
+        self.top_k, self.salt, self.system = top_k, salt, system
+        self.index = searcher or PoolSearch(task)
         self.state = RunState(task.id, task.question, max_steps)
-        self.messages = [{"role": "system", "content": SYSTEM},
+        self.messages = [{"role": "system", "content": system},
                          {"role": "user", "content": task.question}]
         self.invalid = self.prompt_tokens = self.completion_tokens = 0
         self.refused: str | None = None      # the worker's latest answer that the controller refused
@@ -261,7 +277,8 @@ class _Run:
             action = Action(step, query, tuple(self.index.search(query, k=self.top_k)))
             self.state.actions.append(action)
             self.log("search", step=step, query=query,
-                     hits=[{"idx": h.idx, "score": round(h.score, 4)} for h in action.hits])
+                     hits=[{"idx": h.idx, "score": round(h.score, 4), **({"doc": h.doc} if h.doc is not None else {})}
+                           for h in action.hits])
             return format_hits(action.hits)
         reason = "unknown tool" if name not in offered else "invalid or empty arguments"
         self.log("tool_error", step=step, tool=name, reason=reason)
@@ -272,7 +289,8 @@ class _Run:
         s = self.state
         r = RunResult(s.task_id, outcome, answer, s.step, len(s.actions), self.invalid,
                       s.retrieved, self.prompt_tokens, self.completion_tokens, forced,
-                      tuple(dict.fromkeys(i for a in s.actions if a.step < s.step for i in a.ids)), unverified)
+                      tuple(dict.fromkeys(i for a in s.actions if a.step < s.step for i in a.ids)),
+                      tuple(dict.fromkeys(i for a in s.actions if a.step < s.step for i in a.docs)), unverified)
         self.log("run_end", outcome=outcome, answer=answer, forced=forced, steps=r.steps,
                  searches=r.searches, invalid_turns=r.invalid_turns,
                  prompt_tokens=r.prompt_tokens, completion_tokens=r.completion_tokens,
@@ -281,13 +299,19 @@ class _Run:
 
 
 def run_worker(task: Task, client, trace: Trace, *, controller: Controller | None = None,
-               max_steps: int = MAX_STEPS, top_k: int = TOP_K, salt: str = "0") -> RunResult:
+               max_steps: int = MAX_STEPS, top_k: int = TOP_K, salt: str = "0",
+               searcher: Searcher | None = None, system: str | None = None) -> RunResult:
     controller = controller or Controller(client)
-    run = _Run(task, client, trace, controller, max_steps, top_k, salt)
+    base = system or SYSTEM
+    run = _Run(task, client, trace, controller, max_steps, top_k, salt, searcher, base + controller.system_suffix)
     controller.log = run.log
+    # prompt_id names the dataset's prompt, so an arm that only adds text (`prompted`) stays comparable with
+    # the others; the added text has its own id.
     run.log("run_start", model=client.model, arm=controller.name, max_steps=max_steps,
             max_tokens=getattr(client, "max_tokens", None), top_k=top_k, salt=salt,
-            prompt_id=PROMPT_ID, profile=getattr(client, "name", None))
+            prompt_id=PROMPT_ID if base == SYSTEM else prompt_id_of(base),
+            **({"prompt_suffix_id": prompt_id_of(controller.system_suffix)} if controller.system_suffix else {}),
+            search=run.index.version, profile=getattr(client, "name", None))
     try:
         return run.execute()
     except LLMError as e:

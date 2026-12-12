@@ -4,15 +4,20 @@
   py 04_analyze.py --trace runs/base.jsonl --diagnose --failures 10
 """
 import argparse
+import glob
+import json
+import re
 import sys
+import time
 from pathlib import Path
 from statistics import fmean, median
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import musique as mq  # noqa: E402
 from diagnose import diagnose  # noqa: E402
-from metrics import load_runs, run_metrics, sign_test, wilson  # noqa: E402
+from metrics import is_right, load_runs, run_metrics, sign_test, wilson  # noqa: E402
 from scoring import score_answer  # noqa: E402
+from tracelog import read_trace  # noqa: E402
 
 PREMATURE_MIN, OVER_MIN = 0.15, 0.10
 F1_BAND = (0.20, 0.80)
@@ -32,6 +37,11 @@ RATES = (
     ("contains gold answer (lenient)", lambda m: m.contains and m.released),
     ("exact match WITHOUT all gold (memorised)", lambda m: m.memorized and m.released),
 )
+GRADED_RATES = (       # only with --grades: the grader's verdict instead of exact match
+    ("correct (graded), released", lambda m: m.correct and m.released),
+    ("correct (graded), NOT verified", lambda m: m.correct and m.unverified),
+    ("correct (graded), delivered either way", lambda m: m.correct),
+)
 UNVERIFIED_RATES = (
     ("answer delivered NOT verified (blocked)", lambda m: m.unverified),
     ("  of those, exact match", lambda m: m.unverified and m.em),
@@ -39,8 +49,8 @@ UNVERIFIED_RATES = (
 )
 
 
-def report(ms):
-    by_hops = [ms] + [[m for m in ms if m.hops == h] for h in (2, 3, 4)]
+def report(ms, graded=False):
+    by_hops = [ms] + [[m for m in ms if m.hops == h] for h in (2, 3)] + [[m for m in ms if m.hops >= 4]]
     cell = lambda k, n: f"{k:>3}/{n:<3} {100 * k / n:5.1f}%" if n else f"{'-':<14}"  # noqa: E731
     f1 = lambda g, only_released: (  # noqa: E731
         f"{fmean(m.f1 if m.released or not only_released else 0.0 for m in g):<14.2f}" if g else f"{'-':<14}")
@@ -48,9 +58,19 @@ def report(ms):
     for label, pred in RATES:
         print(f"  {label:<46}" + " | ".join(cell(sum(map(pred, g)), len(g)) for g in by_hops))
     print(f"  {'mean F1':<46}" + " | ".join(f1(g, True) for g in by_hops))
+    if graded:
+        for label, pred in GRADED_RATES:
+            print(f"  {label:<46}" + " | ".join(cell(sum(map(pred, g)), len(g)) for g in by_hops))
+    word = "correct (graded)" if graded else "exact match"
+    released = lambda g: [m for m in g if m.released]  # noqa: E731
+    print(f"  {'released answers: ' + word:<46}" + " | ".join(cell(sum(m.correct for m in released(g)), len(released(g)))
+                                                              for g in by_hops))
     if any(m.unverified for m in ms):
         for label, pred in UNVERIFIED_RATES:
             print(f"  {label:<46}" + " | ".join(cell(sum(map(pred, g)), len(g)) for g in by_hops))
+        unver = lambda g: [m for m in g if m.unverified]  # noqa: E731
+        print(f"  {'NOT verified answers: ' + word:<46}" + " | ".join(cell(sum(m.correct for m in unver(g)), len(unver(g)))
+                                                                    for g in by_hops))
         print(f"  {'mean F1, released + NOT verified':<46}" + " | ".join(f1(g, False) for g in by_hops))
     print(f"\n  model calls {sum(m.steps for m in ms)}   median steps {median(m.steps for m in ms):.0f}   "
           f"tokens per question: in {fmean(m.prompt_tokens for m in ms):.0f}, "
@@ -58,7 +78,7 @@ def report(ms):
     print("  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.")
 
 
-def controller_report(ms, runs, tasks):
+def controller_report(ms, runs, tasks, grades=None):
     """CGLC arms: what the controller cost and did, kept apart from the worker's cost (doc 1.2).
     tasks: id -> (task, gold). Gold is used only to score the answers the controller allowed or refused."""
     rs = [runs[m.task_id] for m in ms if runs[m.task_id].controller_cost is not None]
@@ -88,7 +108,7 @@ def controller_report(ms, runs, tasks):
               + f"   ({len(says) / n:.1f} per run)")
 
     # Controller quality (doc 11.2): was each allow or refusal right? Exact match, scored on the draft the worker proposed.
-    right = lambda r, d: score_answer(d, [tasks[r.task_id][1].answer, *tasks[r.task_id][1].aliases]).em  # noqa: E731
+    right = lambda r, d: is_right(grades, r.task_id, d, tasks[r.task_id][1])  # noqa: E731
     drafts = [(r, c) for r in rs for c in r.checkpoints if c["draft"] is not None]
     allowed = [(r, c) for r, c in drafts                  # an answer let through because the judge failed is not a verified allow
                if c["decision"] == "ALLOW_FINALIZE" and "JUDGE_UNUSABLE_ALLOWED_UNVERIFIED" not in c["reasons"]]
@@ -97,9 +117,11 @@ def controller_report(ms, runs, tasks):
     print(f"\n    answers allowed   {len(allowed):>3}   exact-right {ok} ({100 * ok / max(1, len(allowed)):.0f}%)   "
           f"allowed but wrong (false allow) {len(allowed) - ok}")
     why = lambda c: ("no turns left" if "NO_BUDGET_LEFT" in c["reasons"]            # noqa: E731
+                     else "refusal limit reached" if "REFUSAL_LIMIT" in c["reasons"]
                      else "same answer, nothing new" if "NO_NEW_EVIDENCE" in c["reasons"]
                      else "judge failed" if "JUDGE_UNUSABLE" in c["reasons"] else "evidence gap, turns left")
-    for label in ("evidence gap, turns left", "no turns left", "same answer, nothing new", "judge failed"):
+    for label in ("evidence gap, turns left", "no turns left", "refusal limit reached", "same answer, nothing new",
+                  "judge failed"):
         grp = [(r, c) for r, c in refused if why(c) == label]
         if grp:
             k = sum(right(r, c["draft"]) for r, c in grp)
@@ -108,9 +130,9 @@ def controller_report(ms, runs, tasks):
                if r.end["outcome"] != "submitted" and any(c["draft"] is not None for c in r.checkpoints)]
     print(f"    runs that ended without a released answer but had a refused draft: {len(partial)}; "
           f"of those the last draft was exact-right in {sum(right(r, c['draft']) for r, c in partial)}")
-    own = sum(1 for m in ms if m.em and m.released)
+    own = sum(1 for m in ms if m.correct and m.released)
     if any(m.unverified for m in ms):          # new traces: those drafts were passed on, marked NOT VERIFIED
-        kept = sum(1 for m in ms if m.em and m.unverified)
+        kept = sum(1 for m in ms if m.correct and m.unverified)
         print(f"    exact match, released (verified) {own}/{len(ms)};  plus delivered NOT verified {kept}  "
               f"= {own + kept}/{len(ms)} answers delivered right")
     else:                                      # older traces: the refused drafts were dropped
@@ -138,10 +160,11 @@ def gate(ms):
     print(f"    ELIGIBLE: {'YES' if head and band else 'NO'}")
 
 
-MUST_MATCH = ("model", "prompt_id", "top_k", "max_tokens")   # a difference makes a comparison meaningless
+MUST_MATCH = ("model", "prompt_id", "top_k", "max_tokens", "search_version")   # a difference makes a comparison meaningless
+LEGACY_SEARCH = "pool-bm25-v1"       # every trace written before the search version was recorded used this
 
 
-def compare(results):
+def compare(results, graded=False):
     """Each arm against the first, on the questions both finished.
     results: (label, metrics by task, settings). A trace with a different model, prompt, top_k or
     max_tokens is refused; a missing value (older trace) is skipped. A different salt only warns."""
@@ -149,7 +172,7 @@ def compare(results):
     print(f"\nPAIRED COMPARISON against {ref_label}")
     print("  exact, F1, won and lost count the answer each run ended with, released or NOT verified;")
     print("  'released' counts only answers a controller accepted.")
-    print(f"  {'arm':<28}{'n':>5}{'exact':>14}{'released':>14}{'F1':>13}{'calls/q':>14}{'won':>5}{'lost':>6}{'p':>7}")
+    print(f"  {'arm':<28}{'n':>5}{('correct' if graded else 'exact'):>14}{'released':>14}{'F1':>13}{'calls/q':>14}{'won':>5}{'lost':>6}{'p':>7}")
     for label, other, other_set in results[1:]:
         bad = [f"{k}: {ref_set[k]} vs {other_set[k]}" for k in MUST_MATCH
                if ref_set[k] is not None and other_set[k] is not None and ref_set[k] != other_set[k]]
@@ -163,12 +186,43 @@ def compare(results):
             print(f"  {label:<28} no questions in common")
             continue
         a, b = [ref[i] for i in ids], [other[i] for i in ids]
-        won = sum(y.em and not x.em for x, y in zip(a, b))
-        lost = sum(x.em and not y.em for x, y in zip(a, b))
+        won = sum(y.correct and not x.correct for x, y in zip(a, b))
+        lost = sum(x.correct and not y.correct for x, y in zip(a, b))
         pair = lambda f, spec: f"{format(fmean(map(f, a)), spec)} -> {format(fmean(map(f, b)), spec)}"  # noqa: E731
-        print(f"  {label:<28}{len(ids):>5}{pair(lambda m: m.em, '.2f'):>14}{pair(lambda m: m.em and m.released, '.2f'):>14}"
+        print(f"  {label:<28}{len(ids):>5}{pair(lambda m: m.correct, '.2f'):>14}{pair(lambda m: m.correct and m.released, '.2f'):>14}"
               f"{pair(lambda m: m.f1, '.2f'):>13}{pair(lambda m: m.steps, '.1f'):>14}{won:>5}{lost:>6}"
               f"{sign_test(won, lost):>7.3f}")
+
+
+def list_runs(paths, tasks):
+    """The record of runs: one line per trace file, oldest first. Scores need --data to be the file the run used;
+    for a trace of other questions they are left blank."""
+    rows = []
+    for path in paths:
+        try:
+            events, runs = read_trace(path), load_runs(path)
+            first = next(iter(runs.values()))
+        except Exception as e:                       # an old test file, or something that is not a trace
+            rows.append((0.0, f"{'-':<16}  {Path(path).name}   (not a readable trace: {type(e).__name__})"))
+            continue
+        done = [r for r in runs.values() if r.finished]
+        ms = [m for r in done if set(runs) <= set(tasks) and (m := run_metrics(r, tasks[r.task_id][1]))]
+        score = (lambda v: f"{v:>6}") if ms else (lambda v: f"{'-':>6}")
+        calls = sum(r.end["steps"] + (r.controller_cost or {}).get("calls", 0) for r in done)
+        start = next((e for e in events if e["kind"] == "cglc_start"), None)
+        name = Path(path).name.replace("_" + re.sub(r"[^A-Za-z0-9._-]+", "-", first.model), "")
+        when = events[0].get("t", 0.0)
+        rows.append((when, f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(when)):<16}  {name:<46}{first.arm:<13}"
+                           f"{first.max_steps:>4}{first.top_k or '?':>4}{len(runs):>7}{len(done):>7}"
+                           f"{score(sum(m.em for m in ms)):>8}{score(sum(m.released for m in ms)):>9}"
+                           f"{score(sum(m.unverified for m in ms)):>9}{calls:>8}   "
+                           f"{start['contract']['source'] if start else '-'}"))
+    print(f"{'started':<16}  {'file':<46}{'arm':<13}{'cap':>4}{'k':>4}{'asked':>7}{'done':>7}{'exact':>8}{'released':>9}"
+          f"{'unverif.':>9}{'calls':>8}   contract")
+    print("exact = answers that match the gold answer exactly, released or passed on NOT VERIFIED; k = paragraphs per search; "
+          "calls = model calls by the worker and the controller")
+    for _, line in sorted(rows):
+        print(line)
 
 
 def show_failures(ms, tasks, runs, limit):
@@ -181,26 +235,33 @@ def show_failures(ms, tasks, runs, limit):
         print(f"    gold: {gold.answer!r}   answer: {m.answer!r}   all gold at step: {m.gold_step}   "
               f"stall at step: {m.stall_step}")
         for s in runs[m.task_id].searches:
-            marks = "".join("*" if i in gold.supporting_idx else "." for i in s.ids)
+            marks = "".join("*" if i in gold.supporting_idx else "." for i in (s.docs or s.ids))
             print(f"      step {s.step}: {s.query!r} -> {marks or '(nothing)'}")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--trace", nargs="+", required=True)
+    ap.add_argument("--trace", nargs="+", required=True, help="trace files; a * is expanded here (PowerShell does not)")
+    ap.add_argument("--list", action="store_true", help="print one line per trace (the record of runs) and stop")
     ap.add_argument("--data", default="data/musique_dev_100.jsonl")
     ap.add_argument("--diagnose", action="store_true", help="break down where runs fail")
     ap.add_argument("--failures", type=int, default=0, help="print this many failed runs")
+    ap.add_argument("--grades", default=None, help="grades file from 06_grade.py: count a right answer in other words "
+                                                  "as right (needed for FRAMES; exact match is shown too)")
     a = ap.parse_args()
     sys.stdout.reconfigure(errors="replace")
+    a.trace = [p for t in a.trace for p in (sorted(glob.glob(t)) or [t])]
     tasks = {t.id: (t, g) for t, g in mq.load_jsonl(Path(a.data))}
+    if a.list:
+        return list_runs(a.trace, tasks)
+    grades = json.loads(Path(a.grades).read_text(encoding="utf-8"))["grades"] if a.grades else None
 
     results = []
     for path in a.trace:
         runs = load_runs(path)
         if unknown := set(runs) - set(tasks):
             sys.exit(f"{path}: {len(unknown)} task ids are not in {a.data}, e.g. {min(unknown)}")
-        ms = [m for t, r in runs.items() if (m := run_metrics(r, tasks[t][1]))]
+        ms = [m for t, r in runs.items() if (m := run_metrics(r, tasks[t][1], grades))]
         if not ms:
             print(f"{path}: no finished runs")
             continue
@@ -209,9 +270,12 @@ def main():
         print("=" * 100)
         print(f"{label}   {first.model}   max_tokens {first.max_tokens or 'not recorded'}\n{path}")
         print(f"runs analysed: {len(ms)}   errored or incomplete: {len(runs) - len(ms)}")
+        if "+hide" in (first.search_version or ""):
+            print("NOTE: gold articles were hidden from the search in this run. An answer that is verified here "
+                  "came from the articles left, or from memory.")
         print("=" * 100)
-        report(ms)
-        controller_report(ms, runs, tasks)
+        report(ms, graded=grades is not None)
+        controller_report(ms, runs, tasks, grades)
         if first.arm == "base":
             gate(ms)
         if a.diagnose:
@@ -219,11 +283,12 @@ def main():
         if a.failures:
             show_failures(ms, tasks, runs, a.failures)
         settings = {"model": first.model, "prompt_id": first.prompt_id, "top_k": first.top_k,
-                    "max_tokens": first.max_tokens, "salt": first.salt}
+                    "max_tokens": first.max_tokens, "salt": first.salt,
+                    "search_version": first.search_version or LEGACY_SEARCH}
         results.append((label, {m.task_id: m for m in ms}, settings))
 
     if len(results) > 1:
-        compare(results)
+        compare(results, graded=grades is not None)
 
 
 if __name__ == "__main__":

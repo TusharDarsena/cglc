@@ -1,6 +1,11 @@
-"""The experiment arms. Each is a Controller; CGLC will be one more entry here.
+"""The experiment arms. Each is a Controller; CGLC is one more entry here.
 
 "Deep budget" is not an arm of its own: run `base` with --max-steps 16.
+
+Two arms are reference points, not competitors:
+  closed    no search at all: what the model answers from memory (the floor; on FRAMES also a memorisation check)
+  prompted  `forced` plus a generic instruction to check the facts before answering (doc 11.1: can a plain
+            prompt do what the controller does?). Same turns, same tools, no controller.
 """
 from __future__ import annotations
 
@@ -31,5 +36,28 @@ class ForcedAnswer(Controller):
                     tools=("submit_answer",), forced=True)
 
 
-ARMS: dict[str, type[Controller]] = {c.name: c for c in (Controller, BudgetAware, ForcedAnswer)}
+class ClosedBook(Controller):
+    """No search tool: the model gets the question and must answer. A reply with no tool call is reminded
+    once or twice, then the run ends without an answer."""
+    name = "closed"
+
+    def before_turn(self, state: RunState) -> Turn:
+        if state.step > 3:
+            return Turn(stop=True)
+        return Turn(note="No search is available for this question. Call submit_answer with your best answer.",
+                    tools=("submit_answer",))
+
+
+class Prompted(ForcedAnswer):
+    """`forced` with a generic reading of what CGLC does, written as an instruction to the worker. It says
+    nothing a careful user would not say: no tool, no checker, no mention of turns."""
+    name = "prompted"
+    system_suffix = (" Work carefully. Before you call submit_answer: (1) list to yourself every fact the "
+                     "question depends on; (2) check that each fact is stated in a paragraph you have "
+                     "actually read, and search again for any that is not; (3) check that your answer is "
+                     "exactly what the question asks for, in the right form and unit. Do not submit a guess "
+                     "while a fact is still unconfirmed and you can keep searching.")
+
+
+ARMS: dict[str, type[Controller]] = {c.name: c for c in (Controller, BudgetAware, ForcedAnswer, ClosedBook, Prompted)}
 ARMS.update(make_arms())     # cglc and its comparison variants

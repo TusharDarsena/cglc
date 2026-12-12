@@ -4,8 +4,8 @@ from __future__ import annotations
 from collections import Counter
 from statistics import fmean
 
-from musique import Gold, Task
 from search import PoolSearch
+from task import Gold, Task
 from worker import TOP_K
 
 
@@ -40,8 +40,9 @@ def diagnose(metrics, runs, tasks) -> None:
               f"{fmean(m.f1 for m in g):>6.2f}{sum(m.truncated > 0 for m in g):>9}"
               f"{sum(m.stall_step is not None for m in g):>9}")
 
-    missed = [m for m in metrics if m.gold_step is None]
-    can = Counter((m.outcome, reachable(*tasks[m.task_id], runs[m.task_id].seen(),
+    # "could ideal queries have reached it" needs the benchmark's own sub-questions; a dataset without them skips it
+    missed = [m for m in metrics if m.gold_step is None and tasks[m.task_id][1].sub_questions]
+    can = Counter((m.outcome, reachable(*tasks[m.task_id], runs[m.task_id].seen_docs(),
                                         runs[m.task_id].top_k or TOP_K)) for m in missed)
     print("\n  MISSED GOLD: could ideal queries have reached it? (a controller cannot help if not)")
     for (outcome, ok), n in sorted(can.items()):

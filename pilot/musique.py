@@ -17,14 +17,13 @@ Why this file looks the way it does:
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import re
-from dataclasses import dataclass, asdict
-from pathlib import Path
 
 import duckdb
 import requests
+
+from task import Gold, Paragraph, Task, load_jsonl, save_jsonl  # noqa: F401  (re-exported)
 
 # Mirrors the "musique" entry in registry.py (repo / config / split).
 REPO, CONFIG, SPLIT = "dgslibisey/MuSiQue", "default", "validation"
@@ -36,31 +35,8 @@ COLUMNS = ("id", "paragraphs", "question", "question_decomposition",
 DEV_PERCENT = 30  # ids with md5 bucket < 30 are dev, the rest are the frozen test set
 
 
-# ----------------------------------------------------------------- types
-@dataclass(frozen=True)
-class Paragraph:
-    idx: int          # per-question 0-19, NOT a global id; key on (task id, idx)
-    title: str
-    text: str
-
-
-@dataclass(frozen=True)
-class Task:
-    """Everything the worker (and the controller) may see."""
-    id: str
-    question: str
-    paragraphs: tuple[Paragraph, ...]
-
-
-@dataclass(frozen=True)
-class Gold:
-    """Scoring only. Never pass this to the worker or the controller."""
-    id: str
-    hops: int
-    answer: str
-    aliases: tuple[str, ...]
-    supporting_idx: tuple[int, ...]
-    sub_questions: tuple[dict, ...]
+# The types (Paragraph, Task, Gold) and the local cache (save_jsonl, load_jsonl) live in task.py, shared with
+# every other dataset; they are re-exported here so `musique.Task` and `mq.load_jsonl` keep working.
 
 
 # ----------------------------------------------------- split and sampling
@@ -208,24 +184,3 @@ def split_row(row: dict) -> tuple[Task, Gold]:
         sub_questions=tuple(dict(d) for d in decomp),
     )
     return task, gold
-
-
-# ------------------------------------------------------------ local cache
-def save_jsonl(path: Path, pairs: list[tuple[Task, Gold]]) -> None:
-    with path.open("w", encoding="utf-8") as f:
-        for t, g in pairs:
-            f.write(json.dumps({"task": asdict(t), "gold": asdict(g)}, ensure_ascii=False) + "\n")
-
-
-def load_jsonl(path: Path) -> list[tuple[Task, Gold]]:
-    out = []
-    with path.open(encoding="utf-8") as f:
-        for line in f:
-            d = json.loads(line)
-            t = d["task"]
-            task = Task(t["id"], t["question"], tuple(Paragraph(**p) for p in t["paragraphs"]))
-            g = d["gold"]
-            gold = Gold(g["id"], g["hops"], g["answer"], tuple(g["aliases"]),
-                        tuple(g["supporting_idx"]), tuple(g["sub_questions"]))
-            out.append((task, gold))
-    return out

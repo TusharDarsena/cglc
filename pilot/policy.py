@@ -61,6 +61,12 @@ class Config:
     finalize_escalate_after: int = 1   # "answer now" notes ignored this many times -> offer only submit_answer
     ask_user: bool = False             # no user in a benchmark: a user-only blocker is reported as blocked
     max_packet_paragraphs: int = 40
+    # --- limits that end the waiting, not the checking
+    max_refusals: int = 0              # after this many refused answers the next one is passed on, marked
+                                       # NOT VERIFIED, without another refusal turn; 0 = no limit (as before)
+    contract_guard: bool = True        # refuse a model-written contract item that names something the question
+                                       # does not say (extracted contracts only; the model's own knowledge must
+                                       # not become the task)
     # The controller's own calls (judge and contract extraction) with the model's thinking switched
     # off. On the 100-question pilot the thinking judge ran past the 8,192-token limit on 31% of
     # calls (no report at all) and used 14x the tokens; the two agreed on 88% of item statuses and

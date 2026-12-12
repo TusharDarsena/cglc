@@ -31,3 +31,11 @@ ENV/
 
 # Disposable smoke-test traces; keep baseline experiment traces
 /pilot/runs/smoke_*.jsonl
+
+# FRAMES snapshot (70 MB, re-fetched and hash-checked by pilot/frames.py)
+/pilot/data/frames/articles.jsonl
+/pilot/data/frames/questions.jsonl
+/pilot/data/frames/test.tsv
+
+# Test fixture copied from recorded runs (contains dataset text); the test skips if it is missing
+/pilot/tests/data/

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Callable
 
 from llm import DEFAULT_BASE_URL, DEFAULT_MAX_TOKENS, ChatClient, LLMError, MultiLimiter, RateLimiter
-from musique import Gold, Task
+from task import Gold, Task
 from worker import TOOLS
 
 MAX_ATTEMPTS = 2        # a question gets one retry, possibly on another key
@@ -313,6 +313,9 @@ def add_client_args(ap) -> None:
     ap.add_argument("--salt", default="0", help="change for an independent replicate instead of cached replies")
     ap.add_argument("--cache-dir", default="cache")
     ap.add_argument("--env-file", default=None, help=f"KEY=VALUE file (default: {DEFAULT_ENV_FILE} if present)")
+    ap.add_argument("--model", default=None, metavar="TEXT",
+                    help="use only the keys whose model name contains TEXT (default: every model in the env file; "
+                         "a script runs once per model)")
 
 
 @dataclass(frozen=True)
@@ -334,7 +337,11 @@ def connect_models(args, log: Callable[[str], None] = print) -> list[ModelKeys]:
 
     shared = RateLimiter(args.global_rpm) if args.global_rpm else None
     ready = []
+    only = getattr(args, "model", None)
     for model, group in group_by_model(profiles).items():
+        if only and only.lower() not in model.lower():
+            log(f"\nmodel {model}: skipped (--model {only})")
+            continue
         log(f"\nmodel {model}: checking {len(group)} key(s) ...")
         clients, concurrency = {}, {}
         for p in group:
@@ -348,7 +355,7 @@ def connect_models(args, log: Callable[[str], None] = print) -> list[ModelKeys]:
         else:
             log(f"  no usable key for {model}; skipping this model")
     if not ready:
-        raise SystemExit("nothing to run: no model has a usable key")
+        raise SystemExit("nothing to run: no model has a usable key" + (f" matching --model {only}" if only else ""))
     return ready
 
 

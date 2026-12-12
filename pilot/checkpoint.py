@@ -16,6 +16,7 @@ import json
 from dataclasses import dataclass, field
 
 from contract import Contract
+from llm import LLMError, input_rejected
 from ledger import VALUE, Ledger
 from worker import parse_call
 
@@ -198,7 +199,14 @@ def run_checkpoint(client, packet: str, contract: Contract, *, has_draft: bool, 
     calls = prompt = completion = 0
     problem = "no reply"
     for _ in range(2):
-        reply = client.chat(messages, [TOOL], salt=salt, **({"extra": extra} if extra else {}))
+        try:
+            reply = client.chat(messages, [TOOL], salt=salt, **({"extra": extra} if extra else {}))
+        except LLMError as e:
+            if not input_rejected(e):
+                raise                       # a bad key or a network problem is not this checkpoint's to absorb
+            calls += 1
+            return Judgment(ok=False, problem=f"request rejected ({e.status}): {str(e)[:120]}", calls=calls,
+                            prompt_tokens=prompt, completion_tokens=completion)
         calls += 1
         prompt += int(reply.usage.get("prompt_tokens") or 0)
         completion += int(reply.usage.get("completion_tokens") or 0)

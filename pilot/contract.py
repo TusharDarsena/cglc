@@ -19,13 +19,14 @@ import json
 import re
 from dataclasses import dataclass
 
+import values
+from llm import LLMError, input_rejected
 from worker import parse_call
 
 KINDS = ("evidence", "compute", "constraint")
 MAX_ITEMS = 8
 ANSWER_SCHEMA = "The shortest phrase that answers the question: a name, place, date or number."
 
-_WORD = re.compile(r"\w+")
 _REF = re.compile(r"#(\d+)")
 DUTY = re.compile(r"^min_searches=(\d+)$")      # the only process duty the controller can check by itself
 
@@ -35,8 +36,9 @@ class ContractError(ValueError):
 
 
 def toks(text: str | None) -> list[str]:
-    """Lower-case word tokens. The one tokenizer for every text comparison in CGLC."""
-    return _WORD.findall((text or "").lower())
+    """Lower-case word tokens, every number one token (values.tokens). The one tokenizer for every text
+    comparison in CGLC."""
+    return values.tokens(text)
 
 
 def contains_seq(needle: list[str], hay: list[str]) -> bool:
@@ -119,6 +121,20 @@ def from_texts(goal: str, texts: list[str], *, source: str,
     return Contract(goal, tuple(items), answer_schema, source=source).validate()
 
 
+def outside_facts(text: str, known: set[str], *, numbers: bool = True) -> list[str]:
+    """The names and numbers in `text` that `known` (a set of toks) does not contain. A name is a capitalised
+    word that does not start the text; '#k' markers are ignored. It keeps a model-written item, or a 'different
+    angle', from carrying the model's own knowledge into the task. numbers=False skips numbers (the constants in
+    a calculation, such as 'divide by 2', are not facts)."""
+    out = []
+    for i, w in enumerate(values.raw_tokens(_REF.sub(" ", text))):
+        is_number = w[0] in "-0123456789"
+        if (is_number and numbers) or (not is_number and i > 0 and w[0].isupper()):
+            if values.tokens(w)[0] not in known:
+                out.append(w)
+    return out
+
+
 def check_no_answers(contract: Contract, answers: list[str]) -> list[str]:
     """Ids of items whose text contains any of the given answer strings (as whole words).
     '#k' markers are blanked first, so a numeric answer cannot match a placeholder."""
@@ -165,7 +181,7 @@ EXTRACT_TOOL = {"type": "function", "function": {
         "required": ["items", "answer_form"]}}}
 
 
-def _parse_extraction(args: dict | None, question: str) -> Contract:
+def _parse_extraction(args: dict | None, question: str, guard: bool = True) -> Contract:
     items = (args or {}).get("items")
     if isinstance(items, str):
         try:
@@ -175,10 +191,15 @@ def _parse_extraction(args: dict | None, question: str) -> Contract:
     if not isinstance(items, list) or not items or len(items) > MAX_ITEMS:
         raise ContractError(f"expected 1 to {MAX_ITEMS} items")
     texts, kinds, depends = [], [], []
+    known = set(toks(question))
     for k, it in enumerate(items, 1):
         if not isinstance(it, dict) or not isinstance(it.get("text"), str) or not it["text"].strip():
             raise ContractError(f"item {k} has no text")
         kind = it.get("kind") if it.get("kind") in KINDS else "evidence"
+        if guard and (extra := outside_facts(it["text"], known, numbers=kind != "compute")):
+            raise ContractError(f"item {k} names {', '.join(map(repr, extra[:3]))}, which the question does not "
+                                "say: an item may use only what the question says, and refer to earlier items "
+                                "as #1, #2, ...")
         deps = [d for d in (it.get("depends_on") or []) if isinstance(d, int)]
         if any(not 1 <= d < k for d in deps):
             raise ContractError(f"item {k} depends on an item that does not come before it")
@@ -188,25 +209,35 @@ def _parse_extraction(args: dict | None, question: str) -> Contract:
     return from_texts(question, texts, source="extracted", kinds=kinds, depends=depends, answer_schema=schema)
 
 
-def extract_contract(client, question: str, salt: str = "0",
-                     extra: dict | None = None) -> tuple[Contract, tuple[int, int, int]]:
+def extract_contract(client, question: str, salt: str = "0", extra: dict | None = None, *,
+                     guard: bool = True, problems: list | None = None) -> tuple[Contract, tuple[int, int, int]]:
     """One model call (a second only if the first reply is unusable) on the question text alone.
     Returns the contract and (calls, prompt_tokens, completion_tokens). Raises ContractError.
-    extra: more request fields for the model call (see policy.Config.judge_extra)."""
+    extra: more request fields for the model call (see policy.Config.judge_extra).
+    guard: refuse an item that names something the question does not (see outside_facts).
+    problems: if given, every reason a reply was refused is appended, so the audit log can show it."""
     messages = [{"role": "system", "content": EXTRACT_SYSTEM}, {"role": "user", "content": question}]
     calls = prompt = completion = 0
     problem = "no write_contract call"
     for _ in range(2):
-        reply = client.chat(messages, [EXTRACT_TOOL], salt=salt, **({"extra": extra} if extra else {}))
+        try:
+            reply = client.chat(messages, [EXTRACT_TOOL], salt=salt, **({"extra": extra} if extra else {}))
+        except LLMError as e:
+            if not input_rejected(e):
+                raise
+            problem = f"request rejected ({e.status})"
+            break
         calls += 1
         prompt += int(reply.usage.get("prompt_tokens") or 0)
         completion += int(reply.usage.get("completion_tokens") or 0)
         args = next((a for n, a in map(parse_call, reply.message.get("tool_calls") or [])
                      if n == "write_contract" and a), None)
         try:
-            return _parse_extraction(args, question), (calls, prompt, completion)
+            return _parse_extraction(args, question, guard), (calls, prompt, completion)
         except ContractError as e:
             problem = str(e)
+            if problems is not None:
+                problems.append(problem)
         messages = messages + [{"role": "assistant", "content": reply.message.get("content") or ""},
                                {"role": "user", "content": f"That contract was unusable ({problem}). "
                                                            "Call write_contract again."}]

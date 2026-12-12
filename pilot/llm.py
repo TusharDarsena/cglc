@@ -36,6 +36,12 @@ class LLMError(RuntimeError):
         self.status = status  # HTTP status when there was one; 401/403 mean the key itself is bad
 
 
+def input_rejected(e: LLMError) -> bool:
+    """The server refused THIS request (too long, malformed, filtered): retrying the same input cannot help, and
+    the key is fine. Everything else (bad key, rate limit, server or network failure) belongs to the caller."""
+    return e.status in (400, 413, 422)
+
+
 @dataclass(frozen=True)
 class Reply:
     message: dict            # assistant message as returned: role, content, tool_calls
