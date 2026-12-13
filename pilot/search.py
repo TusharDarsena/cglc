@@ -27,6 +27,7 @@ from dataclasses import replace
 from typing import Callable, Sequence
 
 import values
+from signals import jaccard, query_tokens
 from task import Hit, Searcher, Task  # noqa: F401  (Hit and Searcher are re-exported)
 
 STOP = frozenset(
@@ -163,3 +164,34 @@ class CorpusSearch:
 
     def search(self, query: str, k: int = 3) -> list[Hit]:
         return self._corpus.search(query, k, scope=self._scope, exclude=self._exclude, salt=self._salt)
+
+
+class FreshSearch:
+    """One run's search where asking again gets something new (FRAMES; the same for every arm).
+
+    BM25 returns the same top k for the same words, so a worker that rewords a query slightly sees the same chunks
+    again and spends a turn for nothing (in the first FRAMES runs 6 of 10 searches were such repeats, and the needed
+    chunk often sat just below the top 5). A query whose word overlap (signals.jaccard, the controller's own
+    measure) with any earlier query of this run is at least `tau` is a repeat: it returns the best k chunks this run
+    has not been shown yet. Any other query is answered exactly as before. Fewer than k come back only when the
+    corpus has no more matches. The version records `tau`, so a trace from this search never compares with a trace
+    from the plain one."""
+
+    def __init__(self, inner: CorpusSearch, tau: float = 0.5):
+        self._inner, self._tau = inner, tau
+        self.version = f"{inner.version}+fresh{tau:g}"
+        self._asked: list[frozenset] = []
+        self._shown: set[int] = set()
+
+    def search(self, query: str, k: int = 3) -> list[Hit]:
+        if k < 1:
+            raise ValueError("k must be >= 1")
+        words = query_tokens(query)
+        if any(jaccard(words, earlier) >= self._tau for earlier in self._asked):
+            # k + (number already shown) results always hold k new ones, if the corpus has them
+            hits = [h for h in self._inner.search(query, k + len(self._shown)) if h.idx not in self._shown][:k]
+        else:
+            hits = self._inner.search(query, k)
+        self._asked.append(words)
+        self._shown.update(h.idx for h in hits)
+        return hits

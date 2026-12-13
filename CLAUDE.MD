@@ -22,6 +22,7 @@ Traces keep only chunk ids and scores, not text, so questions like "was the pass
 - Use `py` for Python on this machine. Run commands from the `pilot` folder.
 - Do not edit top-level `pilot/*.py` files without need. `tracelog.code_version()` hashes them, so an edit makes older traces count as a different code version.
 - The ablation arms (`cglc-lean`, `-gate`, `-nostall`, `-noscore`, `-fixed`, `-noredirect`, `-silent`, `-always`, `budget`) were deleted on purpose. They are in git commit `0f91b11`. Do not bring them back unasked.
+- FRAMES runs before 2026-12-14 (`runs/frames-dev`, `runs/frames-dev-scratch`) used the plain search and the old stall rule. They are a different code version from later runs: compare them per question with `trace_view`, not by the headline score.
 - Do not claim code replays arithmetic. It does not. A compute item only needs a non-empty value.
 - Do not call a result a finding from one run per arm.
 

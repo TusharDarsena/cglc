@@ -15,7 +15,7 @@ Rules that never bend (from `CLAUDE.MD`):
 
 - Worker model: `nvidia/nemotron-3.5-super-vl-120b-a12b` (NVIDIA free hosted API).
 - Judge model: `<fill in the NVIDIA_MODEL_judge name>`. It does the controller checks, contract writing and the FRAMES grader. `forced` never calls the judge. Thinking is switched off for judge calls.
-- Search: BM25 (word matching, no meaning). The worker gets the top 5 results per search.
+- Search: BM25 (word matching, no meaning). The worker gets the top 5 results per search. On FRAMES, a query that repeats an earlier one (word overlap 0.5 or more, as the stall signal) gets the best 5 chunks not yet shown in that run instead (`search.FreshSearch`, same for every arm, version tag `+fresh0.5`). FRAMES runs made before 2026-12-14 used the plain top 5 and the old stall rule; `04_analyze` refuses to compare them with later runs, so compare per question with `tools/trace_view.py`.
   - MuSiQue: the question's own 20 paragraphs.
   - FRAMES: all of the corpus (below).
 - Turn cap: 16 on MuSiQue, 20 on FRAMES. Every arm of a stage uses the same cap.
@@ -112,7 +112,7 @@ Options: `--n 20` fewer questions, `--only cglc` one arm, `--tier full`, `--redo
 - Test sets: first `py 07_experiment.py freeze f-main`, which records the dev settings. A test run is refused unless its settings match.
 - Reports go to `pilot/reports/`, grades to `pilot/grades/`.
 - One arm by hand: `py 03_smoke_test.py --corpus data/frames --n 10 --arm cglc --contract extract --max-steps 20`.
-- Tests: `py -m pytest -q` in `pilot` (235 pass, 1 skipped).
+- Tests: `py -m pytest -q` in `pilot` (250 pass, 1 skipped).
 
 Reading a FRAMES run: `py tools/trace_view.py timeline RUN... --task frames_0090 --text 150` (also `check`, `find`, `rank`, `shown`, `chunk`, `replay` for the repeated-query paging test; details at the top of `tools/trace_view.py`). It shows the chunk text, gold flags, controller verdicts, redirect notes and the BM25 rank of any chunk for every query. Read-only, FRAMES only, caches its index in `pilot/cache/`.
 

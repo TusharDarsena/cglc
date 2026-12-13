@@ -48,6 +48,7 @@ class CGLC(Controller):
         self.snapshot: dict = {}              # ledger state at the previous checkpoint
         self.n_checkpoints = self.n_leases = 0
         self.checkpoint_actions = 0           # how many searches existed at the previous checkpoint
+        self._stall_fired_from: int | None = None   # step of the first search of the repeat streak that already fired
         self.tiers_done: set[float] = set()
         self.nudges = 0                       # "answer now" leases issued
         self.judge_failures = 0               # failures at finalization only
@@ -165,16 +166,26 @@ class CGLC(Controller):
         return streak
 
     def _stall_streak(self, actions) -> int:
-        """How many searches in a row, ending with the latest, repeated an earlier query AND found no new
-        paragraph (CGDP-style structural stall, doc 14.2). Only searches made since the previous checkpoint
-        count, so one stall fires one checkpoint."""
+        """How many searches in a row, ending with the latest, repeated an earlier query (overlap >= tau_j) and,
+        if tau_u < 1, also found no more than tau_u new paragraphs (CGDP-style structural stall, doc 14.2).
+        The streak runs across checkpoints. (stall_across_checkpoints=False restores the pilot rule: only searches
+        since the previous checkpoint, which cannot reach `patience` when every lease is 1 search long.)"""
         cfg, streak = self.cfg, 0
-        for _, jaccard, upr in list(search_signals(actions, cfg.window or None))[self.checkpoint_actions:]:
-            streak = streak + 1 if jaccard >= cfg.tau_j and upr <= cfg.tau_u else 0
+        signals = list(search_signals(actions, cfg.window or None))
+        if not cfg.stall_across_checkpoints:
+            signals = signals[self.checkpoint_actions:]
+        for _, overlap, upr in signals:
+            streak = streak + 1 if overlap >= cfg.tau_j and upr <= cfg.tau_u else 0
         return streak
 
+    def _streak_start(self, actions, streak: int) -> int | None:
+        return actions[len(actions) - streak].step if streak else None
+
     def _stalled(self, actions) -> bool:
-        return self._stall_streak(actions) >= self.cfg.patience
+        """The stall trigger: a streak of `patience` repeats has formed that has not fired a checkpoint yet.
+        A streak fires once; it must break (a search that is not a repeat) before another can fire."""
+        streak = self._stall_streak(actions)
+        return streak >= self.cfg.patience and self._streak_start(actions, streak) != self._stall_fired_from
 
     def _process_ok(self, read: list) -> bool:
         for duty in self.contract.process_duties:
@@ -253,7 +264,9 @@ class CGLC(Controller):
         ids = frozenset(paras)
         streak = self._stall_streak(read)       # measured before the checkpoint resets the count
         empty = self._empty_streak(read)
-        stalled = streak >= cfg.patience
+        stalled = streak >= cfg.patience        # "is stalled now", for the decision; the trigger fires once per streak
+        if "stall" in triggers and stalled:
+            self._stall_fired_from = self._streak_start(read, streak)
         expired = self.lease.id
 
         key = (tuple(toks(draft)), ids) if finalizing else None
@@ -428,7 +441,7 @@ class CGLC(Controller):
                 alternative: str = "") -> tuple[str, list[str]]:
         """What the worker is told between answers, and the kinds of statement in it (for the audit log):
           enough  the check confirmed every required item (each with an exact, code-verified quote)
-          stuck   the controller counted searches that repeated an earlier query and found nothing new
+          stuck   the controller counted searches that repeated an earlier query (and, if tau_u < 1, found nothing new)
           empty   the controller counted searches that matched no paragraph at all
           lease   the lease: the items it covers and the searches it allows; for REDIRECT a
                   coarse angle. Said as the check's finding, with no query and no instruction on how to search
@@ -441,9 +454,10 @@ class CGLC(Controller):
                          "Submit your answer when you are ready.")
             kinds.append("enough")
         else:
-            if streak >= self.cfg.patience:
-                parts.append(f"Your last {streak} search{'' if streak == 1 else 'es'} found little or nothing "
-                             "you had not already read.")
+            if "stall" in triggers and streak >= self.cfg.patience:
+                what = ("repeated earlier searches" if self.cfg.tau_u >= 1.0
+                        else "found little or nothing you had not already read")
+                parts.append(f"Your last {streak} search{'' if streak == 1 else 'es'} {what}.")
                 kinds.append("stuck")
             if "blocker" in triggers and empty >= self.cfg.blocker_patience:
                 parts.append(f"Your last {empty} search{'' if empty == 1 else 'es'} matched no paragraph at all.")

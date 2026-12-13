@@ -16,8 +16,16 @@ def said(events):
 def test_a_stalled_worker_is_told_what_was_counted_and_nothing_more():
     res, ev, _ = F.run([[S(Q1)]] * 6, max_steps=8)
     assert res.outcome == "capped" and res.answer is None
-    assert any("found little or nothing you had not already read" in n for n in F.notes(ev))
+    assert any("repeated earlier searches" in n for n in F.notes(ev))
     assert not any(INTERNAL.search(t) for t in said(ev))
+
+
+def test_a_repeat_streak_fires_one_stall_even_when_every_lease_is_one_search():
+    res, ev, _ = F.run([[S(Q1)]] * 8, max_steps=10)
+    stalls = [e for e in ev if e["kind"] == "cglc_checkpoint" and "stall" in e["triggers"]]
+    assert len(stalls) == 1 and stalls[0]["step"] == 4                  # the 2nd repeat in a row, then no more for this streak
+    old = F.run([[S(Q1)]] * 8, max_steps=10, stall_across_checkpoints=False, tau_u=0.0)[1]
+    assert not any("stall" in e["triggers"] for e in old if e["kind"] == "cglc_checkpoint" and e["step"] > 5)
 
 
 def test_the_last_turn_offers_only_submit_answer():

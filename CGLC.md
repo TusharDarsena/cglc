@@ -36,7 +36,7 @@ CGLC = Contract-Gated Lease Controller. It wraps a worker model that researches 
 3. A checkpoint (one judge call) runs on one of these events:
    - the worker submits an answer (always)
    - a lease runs out (searches used up, or its turns used up)
-   - stall: 2 searches in a row with query overlap at least 0.5 and no new passage
+   - stall: 2 searches in a row, counted across checkpoints, each with query overlap at least 0.5 with an earlier query. New passages do not matter. A streak fires one checkpoint; it must break before it can fire again
    - blocker: 2 searches in a row that matched nothing
    - budget tier: half and three quarters of the turns used
    - silence: 8 searches since the last checkpoint
@@ -127,7 +127,7 @@ Measures the document wants: answer quality, duty compliance and premature finis
 Defaults are in `policy.py::Config` and are written into every trace.
 
 - Leases: 1, 3 or 5 searches. Tiers 0.5 and 0.75. Silence 8. Blocker patience 2.
-- Stall: overlap 0.5, new-passage share 0, patience 2, compared with all earlier queries.
+- Stall: overlap 0.5, patience 2, compared with all earlier queries, streak counted across checkpoints, fires once per streak (`tau_u=1.0`, `stall_across_checkpoints=true`). The pilot rule was "and nothing new", counted only since the last checkpoint: `tau_u=0 stall_across_checkpoints=0`. It could not fire after a 1-search lease (438 of 554 checkpoints in the first FRAMES cglc run). Not an ablation: stall is still on.
 - Score weights 0.3 each, budget weight 1.0.
 - The values were set on a 100-question MuSiQue pilot. Re-tune on separate data before relying on them.
 

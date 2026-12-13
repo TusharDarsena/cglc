@@ -27,9 +27,14 @@ class Config:
                                        # be longer than the longest lease (extended = 5), or it never fires first
     blocker_patience: int = 2          # the "blocker" event: this many searches in a row that matched no paragraph
     tau_j: float = 0.5                 # stall: query overlap at or above this ...
-    tau_u: float = 0.0                 # ... and share of new paragraphs at or below this ...
+    tau_u: float = 1.0                 # ... and share of new paragraphs at or below this (1.0 = new paragraphs do not
+                                       # matter: a repeat is a repeat; 0.0 was the pilot rule "and nothing new") ...
     patience: int = 2                  # ... for this many searches in a row. (Set on the 100 pilot questions.)
     window: int = 0                    # compare with the last N queries; 0 = all of them
+    stall_across_checkpoints: bool = True   # count the streak over the whole run and fire once per streak. False = the
+                                       # pilot rule: only searches since the last checkpoint, which can never reach
+                                       # `patience` while leases are 1 search long (438 of 554 checkpoints in the
+                                       # first FRAMES cglc run)
     # --- leases (doc 5.6): searches allowed before the next checkpoint
     short: int = 1
     standard: int = 3

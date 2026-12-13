@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import values
-from search import Corpus
+from search import Corpus, FreshSearch
 from task import Gold, Hit, Task, save_jsonl
 
 # ---------------------------------------------------------------- pinned sources
@@ -208,8 +208,9 @@ class Frames:
     audit: dict[str, dict]                  # task id -> flags
 
     def searcher(self, task_id: str, hide: frozenset = frozenset()):
-        """The search tool for one run. `hide` is a set of document ids to leave out (the missing-evidence test)."""
-        return self.corpus.searcher(salt=task_id, exclude=hide)
+        """The search tool for one run. `hide` is a set of document ids to leave out (the missing-evidence test).
+        A repeated query returns new chunks, not the same top k (see search.FreshSearch); every arm gets this."""
+        return FreshSearch(self.corpus.searcher(salt=task_id, exclude=hide))
 
 
 def _has(needle: list[str], hay: list[str]) -> bool:

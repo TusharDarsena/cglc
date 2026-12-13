@@ -30,16 +30,21 @@ def query_tokens(text: str) -> frozenset[str]:
     return frozenset(re.findall(r"[a-z0-9]+", text.lower())) - _STOPWORDS
 
 
+def jaccard(a: frozenset, b: frozenset) -> float:
+    """Word overlap of two queries (their `query_tokens`): shared words over all words, 0 to 1."""
+    return len(a & b) / len(a | b) if (a | b) else 0.0
+
+
 def search_signals(searches, window: int | None = None):
-    """Yield (step, jaccard, unique_passage_rate) for each search."""
+    """Yield (step, overlap, unique_passage_rate) for each search."""
     seen: set[int] = set()
     history: list[frozenset[str]] = []
     for s in searches:
         tokens = query_tokens(s.query)
         recent = history if window is None else history[-window:]
-        jaccard = max((len(tokens & p) / len(tokens | p) for p in recent), default=0.0) if tokens else 0.0
+        overlap = max((jaccard(tokens, p) for p in recent), default=0.0) if tokens else 0.0
         upr = sum(i not in seen for i in s.ids) / max(1, len(s.ids))
-        yield s.step, jaccard, upr
+        yield s.step, overlap, upr
         seen.update(s.ids)
         history.append(tokens)
 

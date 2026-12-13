@@ -83,3 +83,21 @@ def test_chunk_ids_must_be_unique():
 def test_a_pool_task_still_works():
     t = Task("q", "who", (Paragraph(0, "A", "alpha beta"), Paragraph(1, "B", "gamma delta")))
     assert [h.idx for h in S.PoolSearch(t).search("alpha", 3)] == [0]
+
+
+def test_a_repeated_query_gets_new_chunks_and_a_new_query_is_answered_as_before():
+    plain = S.Corpus(CHUNKS, "v2").searcher("t")
+    fresh = S.FreshSearch(S.Corpus(CHUNKS, "v2").searcher("t"))
+    assert fresh.version == plain.version + "+fresh0.5"
+    first = [h.idx for h in fresh.search("city in France", 2)]
+    assert first == [h.idx for h in plain.search("city in France", 2)]          # nothing earlier: unchanged
+    again = [h.idx for h in fresh.search("France city", 2)]                     # same words: next chunks
+    assert again and not set(again) & set(first)
+    other = [h.idx for h in fresh.search("Texas population", 1)]                # different words: unchanged
+    assert other == [h.idx for h in plain.search("Texas population", 1)]
+
+
+def test_a_repeat_returns_fewer_only_when_the_corpus_has_no_more():
+    fresh = S.FreshSearch(S.Corpus(CHUNKS, "v2").searcher("t"))
+    fresh.search("capital", 5)
+    assert fresh.search("capital", 5) == []

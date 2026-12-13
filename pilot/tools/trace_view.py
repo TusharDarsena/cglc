@@ -53,6 +53,7 @@ PILOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PILOT))
 
 import frames  # noqa: E402
+from search import FreshSearch  # noqa: E402
 from tracelog import read_trace  # noqa: E402
 
 DEFAULT_DATA = PILOT / "data" / "frames"
@@ -141,7 +142,25 @@ def load_run(path: str):
     arm = start.get("arm", "?")
     model = (start.get("model") or "?").split("/")[-1]
     return {"path": path, "label": f"{arm} | {model} | {Path(path).parent.name}", "arm": arm, "by_task": by_task,
-            "search": start.get("search"), "events": events}
+            "search": start.get("search"), "top_k": start.get("top_k") or 5, "events": events}
+
+
+def search_mismatch(w: "World", run: dict) -> str:
+    """'' if this index is the search the run used; otherwise what differs. `+freshT` (search.FreshSearch) is
+    understood; a `+hide` run (gold articles hidden) cannot be replayed here."""
+    v = run["search"] or ""
+    base = v.split("+")[0]
+    if base != w.corpus.version:
+        return f"the run used search '{v}', this index is '{w.corpus.version}': chunk text and ranks would not match"
+    if "+hide" in v:
+        return f"the run used '{v}' (documents hidden): ranks here include the hidden documents"
+    return ""
+
+
+def fresh_tau(run: dict) -> float | None:
+    """The repeat threshold if the run used search.FreshSearch (version has +freshT), else None."""
+    m = re.search(r"\+fresh([0-9.]+)", run["search"] or "")
+    return float(m.group(1)) if m else None
 
 
 def _clip(text: str, n: int) -> str:
@@ -166,17 +185,19 @@ def cmd_check(w: World, a) -> int:
     bad_total = 0
     for path in a.runs:
         run = load_run(path)
-        if run["search"] and run["search"] != w.corpus.version:
-            print(f"WARNING {path}: the run used search '{run['search']}', this index is '{w.corpus.version}'. "
-                  f"Ranks and chunk text would not match. (A '+hide' suffix means gold articles were hidden.)")
+        if msg := search_mismatch(w, run):
+            print(f"WARNING {path}: {msg}")
+        tau = fresh_tau(run)
         ok = bad = 0
         for tid, evs in run["by_task"].items():
             if a.task and tid not in a.task:
                 continue
+            fresh = FreshSearch(w.corpus.searcher(tid), tau) if tau is not None else None     # one per question, in order
             for e in evs:
                 if e["kind"] != "search":
                     continue
-                same = [h.idx for h in w.top(tid, e["query"])] == [h["idx"] for h in e["hits"]]
+                got = fresh.search(e["query"], run["top_k"]) if fresh else w.top(tid, e["query"], run["top_k"])
+                same = [h.idx for h in got] == [h["idx"] for h in e["hits"]]
                 ok, bad = ok + same, bad + (not same)
                 if not same and bad <= 5:
                     print(f"  MISMATCH {tid} s{e['step']} {e['query']!r}")
@@ -323,6 +344,9 @@ def cmd_replay(w: World, a) -> int:
     thr = 1.0 if a.exact else a.threshold
     for path in a.runs:
         run = load_run(path)
+        if fresh_tau(run) is not None:
+            print(f"NOTE {path}: this run already used the fresh-repeat search ({run['search']}); replaying paging on "
+                  "top of it measures nothing useful. Use it on runs made before that search.")
         tasks = a.task or sorted(run["by_task"])
         print(f"===== {run['label']}   mode={a.mode} repeat if overlap>={thr}")
         tot = {"searches": 0, "repeats": 0, "stall_after": 0, "cond": 0}
@@ -401,8 +425,8 @@ def cmd_timeline(w: World, a) -> int:
     print("hit flags: G = chunk is in a gold article, N = first time this run saw the chunk")
     for path in a.runs:
         run = load_run(path)
-        if run["search"] and run["search"] != w.corpus.version:
-            print(f"WARNING: run used search '{run['search']}', index is '{w.corpus.version}'")
+        if msg := search_mismatch(w, run):
+            print(f"WARNING: {msg}")
         evs = run["by_task"].get(tid)
         print(f"\n===== {run['label']}")
         if not evs:
