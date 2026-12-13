@@ -170,6 +170,699 @@
     "method": "model",
     "reason": "The submitted answer names the same strain (H1N1/swine flu) as the reference, just with additional parenthetical clarification."
    }
+  },
+  "frames_0041": {
+   "Minardi M194": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0062": {
+   "George Washington University": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0089": {
+   "November 24, 1921": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0090": {
+   "331": {
+    "correct": true,
+    "method": "typed"
+   }
+  },
+  "frames_0092": {
+   "Calgary, Alberta, Canada": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0095": {
+   "74": {
+    "correct": true,
+    "method": "typed"
+   }
+  },
+  "frames_0100": {
+   "Andrew Pendlebury": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0102": {
+   "K. Williamson": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0158": {
+   "12": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0176": {
+   "1.92": {
+    "correct": true,
+    "method": "exact"
+   },
+   "1.91": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1.91 does not match the reference answer 1.92."
+   }
+  },
+  "frames_0182": {
+   "1872": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0206": {
+   "10001": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0209": {
+   "7": {
+    "correct": true,
+    "method": "typed"
+   },
+   "8": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 8 does not match the reference answer 7 years."
+   }
+  },
+  "frames_0246": {
+   "Edmund": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0249": {
+   "Hayao Miyazaki": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0254": {
+   "100": {
+    "correct": true,
+    "method": "typed",
+    "model_check": true
+   },
+   "100 calories": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0288": {
+   "Music from Big Pink": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0291": {
+   "Rose Loomis": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0326": {
+   "12 years": {
+    "correct": true,
+    "method": "exact"
+   },
+   "13 years": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 13 years, which does not match the reference answer of 12 years."
+   }
+  },
+  "frames_0348": {
+   "5967": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0363": {
+   "519": {
+    "correct": true,
+    "method": "exact"
+   },
+   "380": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 380 does not match the reference answer 519."
+   }
+  },
+  "frames_0369": {
+   "80": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0379": {
+   "George Washington": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0424": {
+   "50": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0428": {
+   "Brigitte Fouré": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0432": {
+   "Serbia": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0451": {
+   "31.5": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0452": {
+   "Otis Redding": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0464": {
+   "27,137": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0502": {
+   "Saving Private Ryan": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   },
+   "Jurassic Park": {
+    "correct": false,
+    "method": "model",
+    "reason": "Jurassic Park did not win an Oscar for Best Picture, so it is not one of Spielberg's Oscar-winning movies."
+   }
+  },
+  "frames_0506": {
+   "Bezirk Gmunden": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Gmunden District": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference, just in English wording."
+   }
+  },
+  "frames_0528": {
+   "57": {
+    "correct": true,
+    "method": "typed",
+    "model_check": true
+   }
+  },
+  "frames_0535": {
+   "Brooks Wackerman": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0544": {
+   "Sailor Moon": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0557": {
+   "Missing You": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0558": {
+   "King's College": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0563": {
+   "Edward Shearmur": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0569": {
+   "Wayne Gretzky": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0618": {
+   "16,351": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0622": {
+   "61": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0634": {
+   "19th century": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0637": {
+   "143": {
+    "correct": true,
+    "method": "typed",
+    "model_check": true
+   }
+  },
+  "frames_0642": {
+   "24 years": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0679": {
+   "Distilled mustard": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0680": {
+   "Helen Clark": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0699": {
+   "Art Institute of Chicago": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0701": {
+   "Tidal": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0705": {
+   "5": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0710": {
+   "LSD": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0719": {
+   "Grover Cleveland": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0758": {
+   "Henry O. Fairbanks and Thomas P. Koch": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   },
+   "Henry O. Fairbanks, Thomas P. Koch": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches the reference answer exactly in content, differing only by punctuation."
+   },
+   "James A. Sheets and Thomas P. Koch": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names James A. Sheets as mayor when Quincy Medical Center opened, but the reference states Henry O. Fairbanks."
+   },
+   "Henry O. Fairbanks (when it opened in 1890) and Thomas P. Koch (when it closed in 2014)": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same two mayors as the reference, with extra date details that do not change the meaning."
+   }
+  },
+  "frames_0760": {
+   "37": {
+    "correct": true,
+    "method": "typed"
+   }
+  },
+  "frames_0764": {
+   "Novak Djokovic": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "frames_0781": {
+   "Sweet Home Alabama": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0425": {
+   "A.J. Hinch": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches the reference answer exactly, differing only in punctuation style."
+   }
+  },
+  "frames_0459": {
+   "13/3": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches the reference answer exactly."
+   }
+  },
+  "frames_0086": {
+   "Bronze": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference, just in a shorter form."
+   }
+  },
+  "frames_0783": {
+   "Maine, New Hampshire, and Rhode Island": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same three states as the reference answer."
+   }
+  },
+  "frames_0771": {
+   "3.67": {
+    "correct": true,
+    "method": "model",
+    "reason": "3.67 is approximately 3.7, the same value rounded differently."
+   }
+  },
+  "frames_0658": {
+   "Coburg": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same birth town as the reference answer."
+   }
+  },
+  "frames_0145": {
+   "3983": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 3983 does not equal the reference answer 5980."
+   },
+   "1909": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1909 does not equal the reference answer 5980."
+   }
+  },
+  "frames_0685": {
+   "7": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 7 chapters, which contradicts the reference answer of 5 chapters."
+   }
+  },
+  "frames_0545": {
+   "27": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 27 does not match the reference answer 21."
+   }
+  },
+  "frames_0301": {
+   "African bush elephant": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same species as the reference, omitting only the scientific name, which does not change the meaning."
+   }
+  },
+  "frames_0153": {
+   "1": {
+    "correct": false,
+    "method": "model",
+    "reason": ""
+   },
+   "2": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference: two teams won League Championships while Hutchinson was on them."
+   }
+  },
+  "frames_0785": {
+   "Aiyuk: +327 yards (1,015→1,342); Jefferson: −735 yards (1,809→1,074); Aiyuk's year-over-year change was 1,062 yards more favorable than Jefferson's": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same facts as the reference: Aiyuk's difference is +327 yards and Jefferson's is −735 yards, with the same comparison conclusion."
+   },
+   "Aiyuk: +327 yards (1,015 to 1,342); Jefferson: -735 yards (1,809 to 1,074); Jefferson's decline was 1,062 yards greater than Aiyuk's increase": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same facts as the reference: Aiyuk's difference is +327 yards and Jefferson's difference is -735 yards, with the extra comparison not changing the meaning."
+   },
+   "Aiyuk +327 yards (1,015→1,342); Jefferson −735 yards (1,809→1,074) — Aiyuk's year-over-year change was 1,062 yards more favorable than Jefferson's": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same facts as the reference: Aiyuk's difference is +327 yards and Jefferson's difference is −735 yards, with the same comparison conclusion."
+   }
+  },
+  "frames_0268": {
+   "Franklin D. Roosevelt": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer names the same president as the reference, satisfying the question."
+   }
+  },
+  "frames_0698": {
+   "oil": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches the reference answer exactly."
+   }
+  },
+  "frames_0624": {
+   "Si River and Yi River": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer names the same two rivers as the reference answer."
+   }
+  },
+  "frames_0768": {
+   "80": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 80 years, which does not match the reference answer of 75 years."
+   }
+  },
+  "frames_0171": {
+   "Didier Drogba": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer names the same player as the reference answer."
+   }
+  },
+  "frames_0677": {
+   "5": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches the reference answer exactly."
+   }
+  },
+  "frames_0481": {
+   "Sam Tingle and Dave Charlton": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Sam Tingle instead of Luki Botha, so it does not state the same fact as the reference."
+   }
+  },
+  "frames_0077": {
+   "9200000": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 9,200,000 does not match the reference answer 11,300,000."
+   },
+   "9,200,000": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 9,200,000 does not match the reference answer 11,300,000."
+   }
+  },
+  "frames_0816": {
+   "Frontier (exascale supercomputer), 2022": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same supercomputer name and year as the reference, with extra descriptive words that do not change the meaning."
+   },
+   "exascale supercomputer, 2022": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer gives the supercomputer's class rather than its name, so it does not state the same fact as the reference."
+   }
+  },
+  "frames_0638": {
+   "56": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states 56, which matches the reference answer's fact that there were 56 countries in the Commonwealth on 8 September 2022."
+   }
+  },
+  "frames_0641": {
+   "The Godfather Part II": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches the reference answer's fact, identifying The Godfather Part II as the last Technicolor dye-transfer process movie to win Best Picture."
+   }
+  },
+  "frames_0625": {
+   "16,193": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 16,193 does not equal the reference answer 16,500."
+   }
+  },
+  "frames_0174": {
+   "Boeing 777": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer identifies the same aircraft, the Boeing 777, as the reference answer."
+   }
+  },
+  "frames_0546": {
+   "Graham High School, St. Paris, Ohio": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same high school and hometown as the reference, with only minor punctuation differences."
+   }
+  },
+  "frames_0463": {
+   "52": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same age as the reference."
+   }
+  },
+  "frames_0610": {
+   "$517,375": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same amount as the reference answer."
+   }
+  },
+  "frames_0628": {
+   "Minato Namikaze, Jiraiya, Naruto Uzumaki, Konohamaru Sarutobi": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer adds Konohamaru Sarutobi, who is not in the reference answer."
+   },
+   "Minato Namikaze, Jiraiya, Naruto Uzumaki, and Konohamaru Sarutobi": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer includes Konohamaru Sarutobi, who is not in the reference answer, so it does not state the same fact."
+   }
+  },
+  "frames_0587": {
+   "Tom Watson": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer names Tom Watson, matching the reference answer's manager."
+   }
+  },
+  "frames_0690": {
+   "Gru": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Gru does not match the reference answer Matt Damon."
+   }
+  },
+  "frames_0695": {
+   "Bonaventure Cemetery; Midnight in the Garden of Good and Evil; Yellow fever; 1820; More than 700": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states the epidemic year as 1820 rather than the 1820s, which does not match the reference answer."
+   },
+   "Bonaventure Cemetery; Midnight in the Garden of Good and Evil; Yellow fever epidemic, 1820; More than 700 victims": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states the epidemic year as 1820 rather than the 1820s, which does not match the reference."
+   },
+   "Bonaventure Cemetery; Midnight in the Garden of Good and Evil; Yellow fever, 1820; More than 700": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches all key facts: Bonaventure Cemetery and Midnight in the Garden of Good and Evil; Colonial Park Cemetery, Yellow Fever in the 1820s (1820 is within that decade), and more t"
+   }
+  },
+  "frames_0714": {
+   "1 October 2022; 13 years": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same date and the same 13-year gap as the reference, just in a different format."
+   }
+  },
+  "frames_0527": {
+   "66409%": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer rounds the reference value to the nearest whole number, which is the same value and does not change the meaning."
+   }
+  },
+  "frames_0078": {
+   "67 meters": {
+    "correct": false,
+    "method": "model",
+    "reason": "67 meters is approximately 220 feet, not 222 feet, so it does not state the same fact as the reference."
+   }
+  },
+  "frames_0736": {
+   "Blue Ribbon Sports": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer omits \"Inc.\" but states the same fact as the reference."
+   }
+  },
+  "frames_0252": {
+   "Omaha": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"Omaha\" matches the city in the reference answer \"Omaha, Nebraska\"; omitting the state does not change the meaning."
+   }
   }
  }
 }

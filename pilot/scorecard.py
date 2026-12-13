@@ -19,13 +19,13 @@ from metrics import is_right, sign_test, wilson
 from signals import StallConfig, stall_step
 
 LABEL_W = 44
-SIMPLE = ("base", "forced", "prompted", "budget")      # the comparators of falsification condition 1
+SIMPLE = ("base", "forced", "prompted")      # the comparators of falsification condition 1
 
 
 @dataclass
 class Arm:
     label: str          # unique per trace: arm, cap, contract and any setting that differs from the arm's preset
-    name: str           # the arm: base, forced, cglc, cglc-gate, ...
+    name: str           # the arm: base, forced, prompted, closed or cglc
     cap: int
     ms: dict            # task id -> metrics.RunMetrics (finished runs only)
     runs: dict          # task id -> metrics.Run
@@ -232,11 +232,11 @@ def calibration(arms: list[Arm], tasks: dict, grades: dict | None, ids: list[str
 
 # ------------------------------------------------------------------ the six falsification conditions (doc 11.3)
 def falsification(arms: list[Arm], ids: list[str]) -> None:
-    ctl = [a for a in arms if a.name in ("cglc", "cglc-lean")]      # the doc's controller and its doc-7.4 downgrade; the
-    print("\n  FALSIFICATION CONDITIONS (doc 11.3). Each line is a number to read, not a verdict: "     # other arms are
-          "'no detectable difference' with 100 questions is weak evidence either way.")                   # ablations
+    ctl = [a for a in arms if a.name == "cglc"]
+    print("\n  FALSIFICATION CONDITIONS (doc 11.3). Each line is a number to read, not a verdict: "
+          "'no detectable difference' with 100 questions is weak evidence either way.")
     if not ctl:
-        print("    needs at least one cglc or cglc-lean arm in the same report.")
+        print("    needs a cglc arm in the same report.")
         return
     right = lambda a: [a.ms[i].correct for i in ids]               # noqa: E731
     tokens = lambda a: fmean(a.ms[i].tokens for i in ids)          # noqa: E731
@@ -245,7 +245,7 @@ def falsification(arms: list[Arm], ids: list[str]) -> None:
         simple = [a for a in arms if a.name in SIMPLE and a.salt == c.salt]     # a replicate meets its own salt only
         same = next((o for o in simple if o.name == "forced" and o.cap == c.cap), None)
         if not simple:
-            print(f"\n    {c.row}: no base / forced / prompted / budget arm with salt {c.salt} in this report, so conditions "
+            print(f"\n    {c.row}: no base / forced / prompted arm with salt {c.salt} in this report, so conditions "
                   "1, 2, 3 and 6 are not computed for it.")
             continue
         best = max(simple, key=lambda a: (sum(right(a)), -tokens(a)))      # may be at another cap: its row says which
@@ -272,14 +272,8 @@ def falsification(arms: list[Arm], ids: list[str]) -> None:
             print(f"      6. does the controller duplicate worker effort?       controller is {_pct(sum(m.ctrl_tokens for m in g), tot)} of all tokens, "
                   f"{_avg((m.ctrl_calls for m in g), '.1f')} calls/q beside the worker's {_avg((m.steps for m in g), '.1f')}")
     for c in ctl:
-        pair = next((o for o in arms if o.name == "cglc-noredirect" and o.cap == c.cap and o.salt == c.salt), None)
-        if c.name == "cglc" and pair is not None:
-            d, lo, hi, w, l = paired(right(pair), right(c))
-            red = sum(c.ms[i].redirects for i in ids)
-            print(f"\n    4. does REDIRECT beat extra budget in the same direction?   {c.row} vs {pair.row}: correct {100 * d:+.1f} pts "
-                  f"{_ci_text(lo, hi)}, won {w}, lost {l}: {_verdict(w, l)}; REDIRECT chosen {red} times in {c.label}")
-        elif c.name == "cglc":
-            print(f"\n    4. needs a cglc-noredirect arm at cap {c.cap} (salt {c.salt}) for {c.row}: not in this report.")
+        print(f"\n    4. REDIRECT versus extra budget in the same direction: not measured (no run switches REDIRECT off); "
+              f"REDIRECT chosen {sum(c.ms[i].redirects for i in ids)} times in {c.label}")
     print("\n    5. benefits vanish on held-out task families or depend on easy contract cues?   not computable inside one report: "
           "compare the MuSiQue benchmark-contract runs (the contract is the benchmark's own decomposition: an upper bound) with "
           "the extracted-contract runs, FRAMES, and the frozen test sets.")

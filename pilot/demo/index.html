@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CGLC: one question, step by step</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">CGLC</span>
+    <span class="tagline">Contract-Gated Lease Controller · one question, step by step</span>
+  </div>
+  <nav class="tabs" id="modeTabs">
+    <button data-mode="saved" class="on">Saved runs</button>
+    <button data-mode="run">Run a question</button>
+  </nav>
+  <div class="top-right">
+    <button id="presenterBtn" class="ghost" title="Large text for a projector (F)">Presenter</button>
+    <button id="sideBtn" class="ghost" title="Console, raw events, prompts, glossary (S)">Details</button>
+    <div id="health" class="health" title="Click for details"><span class="dot"></span><span class="txt">checking…</span></div>
+  </div>
+</header>
+<div id="healthPop" class="pop hidden"></div>
+
+<section class="controls" id="savedControls">
+  <label>Run file <select id="traceSel"></select></label>
+  <label>Question <select id="taskSel"></select></label>
+  <label>Compare with <select id="compareSel"></select></label>
+  <button id="openBtn" class="primary">Open</button>
+  <span class="hint" id="savedHint"></span>
+</section>
+
+<section class="controls hidden" id="runControls">
+  <label class="grow">Question
+    <span class="qpick"><input id="qFilter" placeholder="filter by words or id"><select id="qSel"></select></span>
+  </label>
+  <label>Arm <select id="armSel"></select></label>
+  <label class="check"><input type="checkbox" id="withForced" checked> and <b>forced</b> side by side</label>
+  <label>Turns <select id="capSel"></select></label>
+  <label>Mode
+    <select id="modeSel">
+      <option value="cache">Replay from the cache (no new model answers)</option>
+      <option value="fresh">Fresh run (new salt: real API calls)</option>
+    </select>
+  </label>
+  <button id="runBtn" class="primary">Run</button>
+  <button id="stopBtn" class="danger hidden">Stop</button>
+  <div class="cmd" id="cmdLine"></div>
+</section>
+
+<section class="question" id="questionBar">
+  <div class="qid" id="qId"></div>
+  <div class="qtext" id="qText">Loading…</div>
+</section>
+
+<section class="player" id="player">
+  <div class="buttons">
+    <button data-act="home" title="Back to the start (Home)">⏮</button>
+    <button data-act="back" title="One event back (←)">◀</button>
+    <button data-act="play" id="playBtn" class="primary" title="Play / pause (P)">▶ Play</button>
+    <button data-act="next" title="One event forward (Space or →)">▶|</button>
+    <button data-act="end" title="Jump to the end (End)">⏭</button>
+    <select id="speedSel" title="Playback speed">
+      <option value="2">slow</option><option value="1" selected>normal</option>
+      <option value="0.5">fast</option><option value="0.15">very fast</option>
+    </select>
+    <span class="pos" id="posTxt"></span>
+  </div>
+  <div class="buttons right">
+    <label class="check small"><input type="checkbox" id="followChk" checked> follow</label>
+    <button id="revealBtn" class="reveal" title="Show the reference answer and the grade (R)">Reveal answer</button>
+    <button id="pinBtn" class="ghost" title="Open this view when the page loads">Pin</button>
+    <button id="exportBtn" class="ghost" title="One HTML file that opens with no server">Export</button>
+  </div>
+</section>
+<section class="strip" id="strip"></section>
+<section class="summary" id="summary"></section>
+
+<main class="main">
+  <aside class="contract" id="contractPanel"></aside>
+  <section class="timeline" id="timeline"></section>
+  <aside class="side hidden" id="side">
+    <nav class="tabs small" id="sideTabs">
+      <button data-tab="console" class="on">Console</button>
+      <button data-tab="events">Events</button>
+      <button data-tab="prompts">Prompts</button>
+      <button data-tab="glossary">Glossary</button>
+    </nav>
+    <div class="side-body" id="sideBody"></div>
+  </aside>
+</main>
+
+<footer class="foot">
+  Keys: <b>Space</b>/<b>→</b> next · <b>←</b> back · <b>P</b> play · <b>Home</b>/<b>End</b> · <b>R</b> reveal ·
+  <b>F</b> presenter · <b>S</b> details. Everything on this page is read from the run's trace file; nothing is made up
+  by the page.
+</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

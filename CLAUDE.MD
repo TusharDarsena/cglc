@@ -1,10 +1,10 @@
 # Rules for agents working on CGLC
 
-## Read first (project files, all in the root)
+## Documentation, read in full when needed
 - `CGLC.md`: the design and what the code does, code map, where code differs from the design doc.
 - `PROJECT.md`: setup, datasets, how contracts are made, how to run, results so far, open items.
 - `REASONING.md`: why it is built this way, the literature (unverified), ideas to try after.
-- Old docs are in `old archive stale/`. They are out of date. Do not use them as facts.
+- Old docs are in `old archive stale/`. They are out of date. Do not use them.
 - If a doc and the code disagree, the code is right. Fix the doc.
 
 ## Things agents keep getting wrong
@@ -23,7 +23,7 @@
   explain it in a few words. 
 
 1. HOW THIS USER WORKS 
-- Plain words, simple answers.
+- Plain words, simple answers. complex long answers makes the users mind a mess.
 - For every choice they want the reason. No generic AI answers. When they ask "how does X work", answer with reasoning, not with pilot numbers or a literature summary.
 - an agent summarised papers instead of working out the design when required dont do that.
 
