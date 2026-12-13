@@ -3,21 +3,13 @@ CGLC: WHY IT IS BUILT AS WRITTEN, WHAT TO IMPROVE AFTER, AND WHAT THE LITERATURE
 
 0. ORIENTATION
 CGLC = Contract-Gated Lease Controller. An external controller around a worker LLM that researches a fixed document pool. The worker writes every query and every answer. The controller only decides whether the worker may stop. It checks the work against a contract (the facts that must be established), then either allows the final answer or sends a note naming what is missing, with a bounded "lease" of searches (CONTINUE / VERIFY / REDIRECT).
-Source: the user's architecture document (Adaptive_Research_Depth_Final_Architecture_Corrected.docx, 27 Aug 2026). It is AI-written and calls itself a hypothesis.
-The user decided to build the whole architecture as written first and improve it afterwards. Do not propose a "v1" or "v2". Do not use CGLC_BUILD_PLAN.md; the user distrusts it.
-How to discuss this with them:
-- Plain words, short answers.
-- A reason for every choice, plus the strongest argument against it.
-- Answer mechanism questions from the architecture and the literature, not from pilot numbers. They got angry when "how does the controller know something is wrong?" was answered with results from their 100-question pilot.
 
-1. THE QUESTIONS AND THE ANSWER REACHED
+
+1. Basic questions 
 The user asked: how is a problem identified, what makes the controller know something is wrong, what does it do once it knows, and how much does that help? Does the architecture have reasoning for this? If not, does the literature? If not, we make something ourselves.
 Verdict reached:
 
-| Question | Architecture doc | Literature | Ours to make |
-| How does it know? | Partly. It says what to compare, not how to judge reliably | Yes, two recipes, neither fits as-is | A judge that gives quotes, plus code checks |
-| What does it do? | Names the gap and the worker replans. No reason given | Three rescues measured, none for a worker that owns its queries | The rescue itself |
-| How much does it help? | No estimate | 1 to 6 points for stop-style rescues, 10+ for controller-written queries against weak baselines | Measure it |
+|
 
 2. HOW THE ARCHITECTURE SAYS THE CONTROLLER KNOWS
 - It never asks "is the worker wrong?". It asks whether every required fact in the contract has evidence behind it.
@@ -85,6 +77,7 @@ So "decent as is" means the skeleton's reasoning holds and is worth building and
 
 6. THE FOUR LEVERS (how to think about any rescue)
 The controller has only four things it can do:
+
 1. Tell the worker something ("item 2 has no support").
 2. Stop it or force an answer.
 3. Change what a search returns (for example return more results).
@@ -122,8 +115,3 @@ E. The document's own deferred items: automatic contract extraction, learned con
 F. Pruning. An earlier external audit (13 Sep, in your notes) recommended removing numeric action scoring from the required path and replacing adaptive lease sizes with one fixed cap. Part G below is consistent with that. But leases of 1/3/5 searches barely fit in an 8-turn cap, so they cannot be tested fairly there; a larger cap or FRAMES is needed.
 Keep the ownership rule (the worker writes its own queries) in the first build. The earlier session recommended testing it later, because the only rescue with strong measured gains breaks it.
 
-8. WHAT THE BUILD SHOWED SINCE (100 MuSiQue pilot questions, cap 8; tuned on these questions, so only large effects count)
-- The gate works as a filter: allowed answers were 71-77% exact-right against about 59% for forced.
-- Notes and leases showed no measurable gain. Full cglc (41) was no better than the gate alone (42), at 3.1 vs 1.1 judge calls per question. After a REDIRECT, the worker's next query was about as similar to its last (0.35) as in base (0.32).
-- forced (an answer demanded on the last turn) scored 55 against base's 45 at no extra cost, so it is the arm CGLC must beat.
-- This supports the earlier warning that the rescue layer is the least supported part. Part 7B is the work that decides whether it stays.

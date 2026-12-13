@@ -1,32 +1,3 @@
-# CGLC dataset search: where we are (updated 2026-12-10 after reading the real data)
-
-Goal: find a dataset to evaluate CGLC (the controller in `Adaptive_Research_Depth_Final_Architecture_Corrected.docx`).
-Rule for the next chat: do NOT re-derive anything below.
-
-Labels used below: **VERIFIED** = read from the actual data or dataset page in this project. **LEAD** = from papers or model summaries, not checked.
-
-## 1. How to treat the CGLC doc
-The doc is AI-written. Its core idea is sound, but its requirements are design choices, not facts. Do not filter datasets by them.
-
-**Core idea (keep):** an external controller intercepts a worker's finalization and can continue / verify / redirect / ask / report-blocked; judged on answer quality vs cost.
-
-**Not hard requirements (relax these):**
-- Full 7-field contract K. Minimum needed: goal + checkable obligations + answer form.
-- Separate process-duty and evidence gates. This is an untested design opinion, so treat it as an ablation. If a dataset has only gold evidence, that is H_evid and H_proc is simply missing.
-- Chunk IDs for the Jaccard/UPR stall trigger. It is one ablatable trigger; page/URL/doc IDs can work instead.
-- All 5 failure modes in one dataset. Under-execution (premature finalization) is the main claim, over-spend is second. Blocked/ask-user cases can be synthesized (e.g. delete a document).
-- 8 eval arms, lexicographic objective, "user time". A first study can use 3-4 arms and use steps/tokens/calls as proxies.
-- Section 14 math (LOW/MED/HIGH -> 0/0.5/1, value-per-cost scoring). Arbitrary coefficients, unvalidated.
-- All cited paper numbers (author-reported, relayed by an AI). Treat as leads.
-
-**Must-haves (these follow from the goal):**
-1. We can run the worker ourselves (or replay it faithfully). Fixed corpus preferred, because live web drift breaks paired runs.
-2. Objective ground truth for the final answer, scored independently of the controller's own gate.
-3. Headroom both ways: premature finalization and wasted effort, at multi-step depth (roughly 5+ steps).
-4. A source of checkable obligations (gold supporting facts, rubric items, sub-questions, required doc set).
-5. Usable license, hundreds of tasks, affordable per-run cost, a held-out split.
-
-Nice-to-have: native contracts, process duties, chunk IDs, blockers, ambiguity, comparability with published baselines.
 
 ## 2. WebRider / RiderBench: checked, verdict = dev set for the finalization gate only
 Spot-checked `inspect dataset/webrider/webrider_analysis_report.txt` and the two CSVs. Headline numbers reproduce (4,096 rollouts, 768 base tasks, 42 sites, test 193 base tasks / 1,024 rollouts, test success about 41%, 52/1,024 at the step cap, 2 base tasks + 2 sites leaking across splits, `allow_answer` 94% precision on test).
@@ -50,15 +21,10 @@ Status in one line each:
 
 | Dataset | Status |
 |---|---|
-| MuSiQue | **Primary candidate.** Pilot next. |
-| MuSiQue-Full | Source of real unanswerable (blocked) cases. Use after the main pilot. |
-| HotpotQA | Backup. Less headroom for under-search. |
-| 2Wiki | Split resolved (use dev). Headroom analysis NOT done (loader bug). |
-| LoCoMo | Side test for unanswerable cases only. |
-| SWE-QA-Pro | Second line. Deep, but costly and LLM-judged. |
-| Bamboogle | Dropped. |
+| MuSiQue | **Primary candidate.**
+rejected - | HotpotQA  2Wiki  LoCoMo SWE-QA-Pro Bamboogle
 
-How the "one retrieval" numbers below were made (my own proxy, NOT HALT's setup): BM25 over paragraphs (title + text) inside each question's own pool, question as the query, simple stopword list, random tie-break, top-k = 1/3/5. HALT uses sentence-level chunks, so absolute numbers will differ. Read them as "where evidence is hard to find", not as worker behavior.
+
 
 ### 3.1 MuSiQue (`dgslibisey/MuSiQue`, validation split) -- PRIMARY
 - 2,417 rows (train 19.9k also exists). Columns: id, paragraphs[idx,title,paragraph_text,is_supporting], question, question_decomposition[id,question,answer,paragraph_support_idx], answer, answer_aliases, answerable (all True here). 5 duplicate question texts.
