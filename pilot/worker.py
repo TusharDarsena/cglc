@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from llm import LLMError
 from search import PoolSearch
 from task import Hit, Searcher, Task
-from tracelog import Trace
+from tracelog import Trace, code_version
 
 MAX_STEPS = 20
 TOP_K = 5
@@ -311,7 +311,7 @@ def run_worker(task: Task, client, trace: Trace, *, controller: Controller | Non
             max_tokens=getattr(client, "max_tokens", None), top_k=top_k, salt=salt,
             prompt_id=PROMPT_ID if base == SYSTEM else prompt_id_of(base),
             **({"prompt_suffix_id": prompt_id_of(controller.system_suffix)} if controller.system_suffix else {}),
-            search=run.index.version, profile=getattr(client, "name", None))
+            search=run.index.version, profile=getattr(client, "name", None), code=code_version())
     try:
         return run.execute()
     except LLMError as e:

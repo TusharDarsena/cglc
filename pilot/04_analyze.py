@@ -2,6 +2,10 @@
 
   py 04_analyze.py --trace runs/base.jsonl runs/forced.jsonl     # first = reference
   py 04_analyze.py --trace runs/base.jsonl --diagnose --failures 10
+
+With more than one trace it also prints the doc-11 scorecard (scorecard.py): quality, process, user time and cost in the
+doc's order, how the controller behaved, whether its confidence can be trusted, and the falsification conditions. Which
+traces belong together is decided by 07_experiment.py, which calls this script with the reference first.
 """
 import argparse
 import glob
@@ -9,13 +13,18 @@ import json
 import re
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 from statistics import fmean, median
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import musique as mq  # noqa: E402
+import scorecard  # noqa: E402
+from arms import ARMS  # noqa: E402
 from diagnose import diagnose  # noqa: E402
 from metrics import is_right, load_runs, run_metrics, sign_test, wilson  # noqa: E402
+from policy import Config  # noqa: E402
+from scorecard import Arm, holm  # noqa: E402
 from scoring import score_answer  # noqa: E402
 from tracelog import read_trace  # noqa: E402
 
@@ -164,34 +173,97 @@ MUST_MATCH = ("model", "prompt_id", "top_k", "max_tokens", "search_version")   #
 LEGACY_SEARCH = "pool-bm25-v1"       # every trace written before the search version was recorded used this
 
 
+def _show(v) -> str:
+    return ",".join(map(str, v)) if isinstance(v, (list, tuple)) else str(v)
+
+
+def _same(a, b) -> bool:
+    """A value from the trace (a JSON list) equals the preset's (a tuple)."""
+    return (tuple(a) if isinstance(a, list) else a) == (tuple(b) if isinstance(b, list) else b)
+
+
+def overrides(first) -> list[str]:
+    """Every setting of this run that differs from its arm's own preset (a replicate's salt is not a setting)."""
+    if not first.config:
+        return []
+    try:
+        preset = Config.make(getattr(ARMS.get(first.arm), "defaults", {})).to_json()
+    except ValueError:
+        preset = {}
+    return [f"{k}={_show(v)}" for k, v in first.config.items() if k != "salt" and k in preset and not _same(preset[k], v)]
+
+
+def run_label(runs: dict, taken: dict) -> str:
+    """A name for one trace that no other trace in the report shares: the arm, its turn cap, the contract source (the
+    commonest one among its runs, so one question's fallback does not rename the arm), the salt if it is not 0, and every
+    setting that differs from the arm's own preset. The same settings run twice get #2, #3 ..."""
+    first = next(iter(runs.values()))
+    sources = Counter(r.contract_source for r in runs.values() if r.contract_source)
+    parts = [f"{first.arm} cap {first.max_steps}"]
+    if sources:
+        parts.append(sources.most_common(1)[0][0])
+    if hidden := re.search(r"\+hide(\d+)", first.search_version or ""):
+        parts.append(f"hide{hidden.group(1)}")
+    if str(first.salt or "0") != "0":
+        parts.append(f"salt{first.salt}")
+    parts += overrides(first)
+    label = " ".join(parts)
+    taken[label] = taken.get(label, 0) + 1
+    return label if taken[label] == 1 else f"{label} #{taken[label]}"
+
+
 def compare(results, graded=False):
     """Each arm against the first, on the questions both finished.
-    results: (label, metrics by task, settings). A trace with a different model, prompt, top_k or
-    max_tokens is refused; a missing value (older trace) is skipped. A different salt only warns."""
-    ref_label, ref, ref_set = results[0]
-    print(f"\nPAIRED COMPARISON against {ref_label}")
+    results: (Arm, settings). A trace with a different model, prompt, top_k, max_tokens or search setup is refused; a
+    missing value (older trace) is skipped. A different salt or code version only warns. Calls and tokens count the
+    controller too, so an arm that buys its quality with judge calls shows it. The one comparison named before the runs
+    (the plain cglc arm, extracted contract, against forced at the same cap) is marked * and its p is not adjusted;
+    p(Holm) corrects the other, exploratory rows for comparing many arms with one reference.
+    Returns the arms that were compared (the reference first): a refused arm is not in it."""
+    ref, ref_set = results[0]
+    print(f"\nPAIRED COMPARISON against {ref.label}")
     print("  exact, F1, won and lost count the answer each run ended with, released or NOT verified;")
-    print("  'released' counts only answers a controller accepted.")
-    print(f"  {'arm':<28}{'n':>5}{('correct' if graded else 'exact'):>14}{'released':>14}{'F1':>13}{'calls/q':>14}{'won':>5}{'lost':>6}{'p':>7}")
-    for label, other, other_set in results[1:]:
+    print("  'right&rel.' counts the answers that are right AND that a controller accepted. calls/q and tok/q include the controller's own.")
+    codes = sorted({s["code"] for _, s in results if s.get("code")})
+    if len(codes) > 1:
+        print(f"  note: these traces were made by {len(codes)} versions of the code ({', '.join(codes)})")
+    rows = []
+    for arm, other_set in results[1:]:
         bad = [f"{k}: {ref_set[k]} vs {other_set[k]}" for k in MUST_MATCH
                if ref_set[k] is not None and other_set[k] is not None and ref_set[k] != other_set[k]]
         if bad:
-            print(f"  {label:<28} REFUSED, not comparable ({'; '.join(bad)})")
+            print(f"  {arm.row[:40]:<40} REFUSED, not comparable ({'; '.join(bad)})")
             continue
         if ref_set["salt"] != other_set["salt"]:
-            print(f"  {label:<28} note: different salt ({ref_set['salt']} vs {other_set['salt']})")
-        ids = sorted(ref.keys() & other.keys())
+            print(f"  {arm.row[:40]:<40} note: different salt ({ref_set['salt']} vs {other_set['salt']})")
+        ids = sorted(ref.ms.keys() & arm.ms.keys())
         if not ids:
-            print(f"  {label:<28} no questions in common")
+            print(f"  {arm.row[:40]:<40} no questions in common")
             continue
-        a, b = [ref[i] for i in ids], [other[i] for i in ids]
+        if len(ids) < 0.9 * min(len(ref.ms), len(arm.ms)):
+            print(f"  {arm.row[:40]:<40} note: only {len(ids)} questions in common ({len(ref.ms)} vs {len(arm.ms)} finished)")
+        a, b = [ref.ms[i] for i in ids], [arm.ms[i] for i in ids]
         won = sum(y.correct and not x.correct for x, y in zip(a, b))
         lost = sum(x.correct and not y.correct for x, y in zip(a, b))
+        rows.append((arm, a, b, won, lost, sign_test(won, lost)))
+    if not rows:
+        return [ref]
+    primary = [ref.name == "forced" and arm.name == "cglc" and arm.cap == ref.cap and arm.plain
+               and all(r.contract_source == "extracted" for r in arm.runs.values() if r.contract_source) for arm, *_ in rows]
+    rest = holm([r[-1] for r, pr in zip(rows, primary) if not pr])              # the pre-declared comparison stands alone
+    adjusted = iter(rest)
+    print(f"  {'arm':<40}{'n':>5}{('correct' if graded else 'exact'):>14}{'right&rel.':>14}{'F1':>13}{'calls/q':>14}"
+          f"{'tok/q':>16}{'won':>5}{'lost':>6}{'p':>7}{'p(Holm)':>9}")
+    for (arm, a, b, won, lost, p), pr in zip(rows, primary):
+        q = p if pr else next(adjusted)
         pair = lambda f, spec: f"{format(fmean(map(f, a)), spec)} -> {format(fmean(map(f, b)), spec)}"  # noqa: E731
-        print(f"  {label:<28}{len(ids):>5}{pair(lambda m: m.correct, '.2f'):>14}{pair(lambda m: m.correct and m.released, '.2f'):>14}"
-              f"{pair(lambda m: m.f1, '.2f'):>13}{pair(lambda m: m.steps, '.1f'):>14}{won:>5}{lost:>6}"
-              f"{sign_test(won, lost):>7.3f}")
+        print(f"  {(arm.row[:38] + (' *' if pr else '')):<40}{len(a):>5}{pair(lambda m: m.correct, '.2f'):>14}"
+              f"{pair(lambda m: m.correct and m.released, '.2f'):>14}{pair(lambda m: m.f1, '.2f'):>13}"
+              f"{pair(lambda m: m.steps + m.ctrl_calls, '.1f'):>14}{pair(lambda m: m.tokens, '.0f'):>16}"
+              f"{won:>5}{lost:>6}{p:>7.3f}{q:>9.3f}")
+    if any(primary):
+        print("  * the comparison named before the runs (its p is not adjusted); the others are exploratory.")
+    return [ref, *[r[0] for r in rows]]
 
 
 def list_runs(paths, tasks):
@@ -248,15 +320,25 @@ def main():
     ap.add_argument("--failures", type=int, default=0, help="print this many failed runs")
     ap.add_argument("--grades", default=None, help="grades file from 06_grade.py: count a right answer in other words "
                                                   "as right (needed for FRAMES; exact match is shown too)")
+    ap.add_argument("--scorecard", choices=("auto", "on", "off"), default="auto",
+                    help="the doc-11 report across arms (quality, process, user time, cost, controller errors, calibration, "
+                         "falsification conditions); auto = when more than one trace is given")
+    ap.add_argument("--stall-sweep", action="store_true",
+                    help="replay the stall trigger under other thresholds on each trace's searches (no model calls; timing only)")
+    ap.add_argument("--price-in", type=float, default=None, metavar="USD",
+                    help="price per million prompt tokens; with --price-out, the cost block shows money")
+    ap.add_argument("--price-out", type=float, default=None, metavar="USD", help="price per million completion tokens")
     a = ap.parse_args()
     sys.stdout.reconfigure(errors="replace")
     a.trace = [p for t in a.trace for p in (sorted(glob.glob(t)) or [t])]
     tasks = {t.id: (t, g) for t, g in mq.load_jsonl(Path(a.data))}
     if a.list:
         return list_runs(a.trace, tasks)
+    if (a.price_in is None) != (a.price_out is None):
+        sys.exit("give both --price-in and --price-out, or neither")
     grades = json.loads(Path(a.grades).read_text(encoding="utf-8"))["grades"] if a.grades else None
 
-    results = []
+    results, taken = [], {}
     for path in a.trace:
         runs = load_runs(path)
         if unknown := set(runs) - set(tasks):
@@ -266,13 +348,19 @@ def main():
             print(f"{path}: no finished runs")
             continue
         first = next(iter(runs.values()))
-        label = f"{first.arm} cap {first.max_steps}"
+        label = run_label(runs, taken)
         print("=" * 100)
-        print(f"{label}   {first.model}   max_tokens {first.max_tokens or 'not recorded'}\n{path}")
+        print(f"{label}   {first.model}   max_tokens {first.max_tokens or 'not recorded'}   code {first.code or 'not recorded'}\n{path}")
         print(f"runs analysed: {len(ms)}   errored or incomplete: {len(runs) - len(ms)}")
+        if grades is not None and (ungraded := sum(1 for m in ms if m.answer and m.answer not in (grades.get(m.task_id) or {}))):
+            print(f"NOTE: {ungraded} of {len(ms)} answers are not in the grades file; those are scored by exact match, so this "
+                  "arm is scored more harshly than a graded one. Run 06_grade.py on this trace to grade them.")
         if "+hide" in (first.search_version or ""):
             print("NOTE: gold articles were hidden from the search in this run. An answer that is verified here "
                   "came from the articles left, or from memory.")
+        if first.contract_source == "benchmark":
+            print("NOTE: the contract is the benchmark's own decomposition of the question, so the worker hears its "
+                  "items. Read this run as an upper bound (an extracted contract is the real test).")
         print("=" * 100)
         report(ms, graded=grades is not None)
         controller_report(ms, runs, tasks, grades)
@@ -282,13 +370,22 @@ def main():
             diagnose(ms, runs, tasks)
         if a.failures:
             show_failures(ms, tasks, runs, a.failures)
+        if a.stall_sweep:
+            scorecard.stall_sweep(label, runs, {m.task_id: m for m in ms})
         settings = {"model": first.model, "prompt_id": first.prompt_id, "top_k": first.top_k,
-                    "max_tokens": first.max_tokens, "salt": first.salt,
+                    "max_tokens": first.max_tokens, "salt": first.salt, "code": first.code,
                     "search_version": first.search_version or LEGACY_SEARCH}
-        results.append((label, {m.task_id: m for m in ms}, settings))
+        arm = Arm(label, first.arm, first.max_steps, {m.task_id: m for m in ms}, runs, tag=str(len(results) + 1),
+                  salt=str(first.salt or "0"), plain=not overrides(first) and str(first.salt or "0") == "0")
+        results.append((arm, settings))
 
+    compared = [arm for arm, _ in results]
     if len(results) > 1:
-        compare(results, graded=grades is not None)
+        scorecard.legend(compared)
+        compared = compare(results, graded=grades is not None)         # an arm that was refused is not in the scorecard
+    if compared and (a.scorecard == "on" or (a.scorecard == "auto" and len(compared) > 1)):
+        price = (a.price_in, a.price_out) if a.price_in is not None else None
+        scorecard.report(compared, tasks, grades, price)
 
 
 if __name__ == "__main__":

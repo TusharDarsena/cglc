@@ -184,8 +184,11 @@ EXTRACT_TOOL = {"type": "function", "function": {
 def _parse_extraction(args: dict | None, question: str, guard: bool = True) -> Contract:
     items = (args or {}).get("items")
     if isinstance(items, str):
+        # The model sometimes writes the list as text with the next field glued after it (or cut short).
+        # Read the first complete JSON list in the text instead of requiring the whole text to be JSON.
+        start = items.find("[")
         try:
-            items = json.loads(items)
+            items = json.JSONDecoder().raw_decode(items[start:])[0] if start >= 0 else None
         except json.JSONDecodeError:
             items = None
     if not isinstance(items, list) or not items or len(items) > MAX_ITEMS:
@@ -210,12 +213,14 @@ def _parse_extraction(args: dict | None, question: str, guard: bool = True) -> C
 
 
 def extract_contract(client, question: str, salt: str = "0", extra: dict | None = None, *,
-                     guard: bool = True, problems: list | None = None) -> tuple[Contract, tuple[int, int, int]]:
+                     guard: bool = True, problems: list | None = None,
+                     timing: list | None = None) -> tuple[Contract, tuple[int, int, int]]:
     """One model call (a second only if the first reply is unusable) on the question text alone.
     Returns the contract and (calls, prompt_tokens, completion_tokens). Raises ContractError.
     extra: more request fields for the model call (see policy.Config.judge_extra).
     guard: refuse an item that names something the question does not (see outside_facts).
-    problems: if given, every reason a reply was refused is appended, so the audit log can show it."""
+    problems: if given, every reason a reply was refused is appended, so the audit log can show it.
+    timing: if given, the server time of each model call is appended (seconds), so the cost log can show it."""
     messages = [{"role": "system", "content": EXTRACT_SYSTEM}, {"role": "user", "content": question}]
     calls = prompt = completion = 0
     problem = "no write_contract call"
@@ -230,6 +235,8 @@ def extract_contract(client, question: str, salt: str = "0", extra: dict | None 
         calls += 1
         prompt += int(reply.usage.get("prompt_tokens") or 0)
         completion += int(reply.usage.get("completion_tokens") or 0)
+        if timing is not None:
+            timing.append(float(getattr(reply, "latency_s", 0.0) or 0.0))
         args = next((a for n, a in map(parse_call, reply.message.get("tool_calls") or [])
                      if n == "write_contract" and a), None)
         try:

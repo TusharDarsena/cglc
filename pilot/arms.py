@@ -1,6 +1,8 @@
 """The experiment arms. Each is a Controller; CGLC is one more entry here.
 
-"Deep budget" is not an arm of its own: run `base` with --max-steps 16.
+A fixed shallow or deep budget is not an arm of its own: run `forced` with --max-steps 8 or 16 (MuSiQue). `base` is
+not the fixed-budget comparator because it returns no answer when it runs out of turns; `forced` always does. Every
+one of these is a Controller, so they all run with the same worker and the same tools.
 
 Two arms are reference points, not competitors:
   closed    no search at all: what the model answers from memory (the floor; on FRAMES also a memorisation check)

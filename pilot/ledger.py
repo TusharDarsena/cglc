@@ -50,12 +50,38 @@ def quote_in(quote: str, text: str, min_overlap: float) -> bool:
     return quote_score(quote, text) >= min_overlap and bool(toks(quote)) and bool(toks(text))
 
 
+def quote_strength(quote: str, text: str, value: str) -> float:
+    """How directly a quote backs an item (code-computed, never the judge's word). 1.0: the whole quote is in the
+    paragraph and the item's value is stated in the quote. A near-verbatim quote scores its match share. Halved
+    when the value is not in the quote itself (it is only in the paragraph title or elsewhere in the paragraph)."""
+    base = quote_score(quote, text)
+    v = toks(value)
+    direct = not v or contains_seq(v, toks(quote)) or values.in_text(value, quote)
+    return round(base * (1.0 if direct else 0.5), 3)
+
+
 @dataclass(frozen=True)
 class Receipt:
+    """One piece of evidence (doc 4.3, 6.1). `receipt_id` is derived from the item, the paragraph and the checkpoint that
+    filed the receipt, so it is the same in every log line of that checkpoint. A quote that a later checkpoint repeats
+    is filed again under the later number. Only supporting receipts are kept: the judge's contradictions are a flag and
+    a note on the item (Entry.contradiction), not receipts of their own."""
     obligation: str
     paragraph_id: int
     quote: str
     checkpoint: int
+    proposition: str = ""              # what the quote establishes: the value the judge gave the item
+    relation: str = "supports"
+    strength: float = 1.0              # see quote_strength
+
+    @property
+    def receipt_id(self) -> str:
+        return f"{self.obligation}.p{self.paragraph_id}.c{self.checkpoint}"
+
+    def to_json(self) -> dict:
+        return {"id": self.receipt_id, "item": self.obligation, "paragraph": self.paragraph_id,
+                "quote": self.quote, "proposition": self.proposition, "relation": self.relation,
+                "strength": self.strength, "checkpoint": self.checkpoint}
 
 
 @dataclass
@@ -135,11 +161,20 @@ class Ledger:
     @staticmethod
     def _merge(receipts: list[Receipt], new: Receipt | None, limit: int) -> list[Receipt]:
         """The receipts after adding `new`. The same quote from the same paragraph is one receipt, however
-        many checkpoints repeat it; repeating it must not push out the other evidence."""
+        many checkpoints repeat it; repeating it must not push out the other evidence. Over the limit, the
+        strongest receipt always stays (the direct one), then corroboration from other paragraphs, strongest
+        first, the newest winning a tie (doc 4.3: "the strongest direct receipt, a small number of independent
+        corroborating receipts")."""
         if new is None:
             return receipts
         same = lambda r: (r.paragraph_id, toks(r.quote)) == (new.paragraph_id, toks(new.quote))  # noqa: E731
-        return ([r for r in receipts if not same(r)] + [new])[-limit:]
+        pool = [r for r in receipts if not same(r)] + [new]
+        if len(pool) <= limit:
+            return pool
+        best = max(pool, key=lambda r: (r.strength, r.checkpoint))
+        rest = sorted((r for r in pool if r is not best),
+                      key=lambda r: (r.paragraph_id != best.paragraph_id, r.strength, r.checkpoint), reverse=True)
+        return sorted([best, *rest[:max(0, limit - 1)]], key=lambda r: r.checkpoint)[:limit]
 
     # ------------------------------------------------------------ updating
     def update(self, items: dict[str, dict], paragraphs: dict[int, str], checkpoint: int,
@@ -165,15 +200,20 @@ class Ledger:
             receipt = None
             if quote:
                 if pid in paragraphs and quote_in(quote, paragraphs[pid], self.min_overlap):
-                    receipt = Receipt(o.id, pid, quote, checkpoint)
+                    receipt = Receipt(o.id, pid, quote, checkpoint, value, "supports",
+                                      quote_strength(quote, paragraphs[pid], value))
                 elif (moved := self._find_quote(quote, paragraphs, skip=pid)) is not None:
-                    receipt = Receipt(o.id, moved, quote, checkpoint)
+                    receipt = Receipt(o.id, moved, quote, checkpoint, value, "supports",
+                                      quote_strength(quote, paragraphs[moved], value))
                     notes.append(f"{o.id}: quote is in paragraph {moved}, not {pid}; filed under {moved}")
                 elif pid in paragraphs:
                     notes.append(f"{o.id}: quote not found in paragraph {pid}")
                 else:
                     notes.append(f"{o.id}: paragraph {pid} has not been read")
             kept = self._merge(e.receipts, receipt, self.max_receipts)
+            # The value is checked against the receipts kept AND this checkpoint's own quote: a new quote that is weaker
+            # than the three already kept is not stored, but it is still what the judge's claim rests on.
+            checked = kept if receipt is None or receipt in kept else [*kept, receipt]
 
             if status == "SUPPORTED":
                 if o.kind == "compute":
@@ -181,10 +221,10 @@ class Ledger:
                         status = "PARTIAL"; notes.append(f"{o.id}: no value given")
                 else:
                     carried = e.status == "SUPPORTED" and toks(value) == toks(e.value)
-                    in_text = value_share(value, " ".join(f"{r.quote} {titles.get(r.paragraph_id, '')}" for r in kept))
+                    in_text = value_share(value, " ".join(f"{r.quote} {titles.get(r.paragraph_id, '')}" for r in checked))
                     if not (receipt or carried):
                         status = "PARTIAL"; notes.append(f"{o.id}: no verified quote")
-                    elif in_text < max(self.value_min_share, 1e-9) and not self._value_in(value, kept, paragraphs):
+                    elif in_text < max(self.value_min_share, 1e-9) and not self._value_in(value, checked, paragraphs):
                         status = "PARTIAL"; notes.append(f"{o.id}: value is not in the cited paragraph")
             if status == "SUPPORTED" and any(self.entries[d].status != "SUPPORTED" for d in o.depends):
                 status = "PARTIAL"; notes.append(f"{o.id}: depends on an item that is not supported")

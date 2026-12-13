@@ -119,3 +119,48 @@ def test_the_contract_guard_can_be_switched_off():
                           contract_guard=False)
     start = [e for e in ev if e["kind"] == "cglc_start"][0]
     assert start["contract"]["source"] == "extracted" and "contract_refused_replies" not in start
+
+
+def _judge_requests(fake):
+    """(system text, tool, packet) of every judge call the fake model received."""
+    return [(msgs[0]["content"], names, msgs[1]["content"]) for names, msgs in fake.requests
+            if "report_checkpoint" in names]
+
+
+def test_the_backward_check_is_off_by_default_and_changes_no_judge_request():
+    import checkpoint
+    _, _, fake = F.run([[S(Q1)]] * 4 + [[A(F.GOLD_ANSWER)]], F.judge_supported, 8)
+    calls = _judge_requests(fake)
+    assert calls and all(system == checkpoint.SYSTEM for system, _, _ in calls)
+
+
+def test_the_backward_check_applies_only_to_the_answer_time_judge_call():
+    import checkpoint
+    _, _, fake = F.run([[S(Q1)]] * 4 + [[A(F.GOLD_ANSWER)]], F.judge_supported, 8, backward_check=True)
+    calls = _judge_requests(fake)
+    midrun = [system for system, _, packet in calls if "DRAFT ANSWER" not in packet]
+    answer_time = [system for system, _, packet in calls if "DRAFT ANSWER" in packet]
+    assert midrun and all(system == checkpoint.SYSTEM for system in midrun)       # unchanged, so its cache holds
+    assert answer_time and all(system == checkpoint.SYSTEM + checkpoint.DRAFT_RULES for system in answer_time)
+
+
+def test_the_backward_check_leaves_the_report_fields_the_code_reads_unchanged():
+    import checkpoint
+    old = checkpoint.TOOL["function"]["parameters"]
+    new = checkpoint.TOOL_DRAFT["function"]["parameters"]
+    old_item, new_item = old["properties"]["items"]["items"], new["properties"]["items"]["items"]
+    assert new["required"] == old["required"] and new_item["required"] == old_item["required"]
+    assert set(new["properties"]) == set(old["properties"]) | {"chain"}
+    assert set(new_item["properties"]) == set(old_item["properties"]) and new_item["properties"] == {
+        k: old_item["properties"][k] for k in new_item["properties"]}
+    keys = list(new_item["properties"])
+    assert list(new["properties"])[0] == "chain" and keys.index("quote") < keys.index("status")
+    assert "chain" not in old["properties"]            # the mid-run schema is untouched
+
+
+def test_a_report_with_a_chain_field_is_read_like_any_other():
+    def judge(packet):
+        rep = F.judge_supported(packet)
+        return {**rep, "chain": "draft <- [id=1] states the label for the duo <- item o1"} if "DRAFT ANSWER" in packet else rep
+    res, _, _ = F.run([[S(Q1)], [A(F.GOLD_ANSWER)]], judge, 6, backward_check=True)
+    assert (res.outcome, res.answer, res.unverified) == ("submitted", F.GOLD_ANSWER, "")

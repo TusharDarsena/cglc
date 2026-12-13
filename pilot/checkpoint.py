@@ -12,6 +12,7 @@ evidence relevant."""
 
 from __future__ import annotations
 
+import copy
 import json
 from dataclasses import dataclass, field
 
@@ -82,6 +83,73 @@ TOOL = {"type": "function", "function": {
         "required": ["items", "direction_productive", "alternative", "progress_continue",
                      "progress_verify", "progress_redirect", "confidence"]}}}
 
+# Used only when Config.backward_check is on AND the worker has proposed an answer (the answer-time
+# check). Mid-run checkpoints keep SYSTEM and TOOL exactly, so their saved replies stay valid.
+# The draft is checked backwards: the paragraph that states it, then the item that must have produced
+# that paragraph's entity, and so on to the first item. The example is invented.
+DRAFT_RULES = (
+    "\n\n"
+    "A DRAFT ANSWER IS GIVEN, so for this report check it BACKWARDS. The draft is a claim to be checked, "
+    "not a fact. Everything above still holds (only the paragraphs shown, exact quotes, no outside "
+    "knowledge); only the order of work changes.\n"
+    "1. FINAL ITEM. Find the paragraph that states the draft as the answer to the final item. A paragraph "
+    "that merely contains the same words does not count; it must state it about the right thing. If no "
+    "paragraph does, the final item is PARTIAL or UNSEEN and draft_matches_final is false. Do not fill "
+    "the gap from your own knowledge.\n"
+    "2. Say which entity (person, place, work, organisation, date...) that paragraph is about. That "
+    "entity must be the value of the item the final item depends on.\n"
+    "3. Go back one item at a time. For each earlier item, find the paragraph that states its value for "
+    "the entity the next item needs, and quote it. Stop at an item that depends on nothing.\n"
+    "4. If an item has more than one possible value in the paragraphs, use the one that links to the "
+    "draft's paragraph, but only when every link of the chain is quoted. If no chain of quoted links "
+    "connects the question to the draft, the draft is not supported: leave the first broken item "
+    "PARTIAL or UNSEEN.\n"
+    "How to read an item. Items are templates: 'A >> place of death' means 'the place of death of A'; "
+    "'#2 >> country' means 'the country of the value of item 2'. The paragraph does not have to use the "
+    "template's words. Use this test: a careful reader who sees only this paragraph would agree that it "
+    "states the fact the item asks for, about that entity, without needing outside knowledge. If yes, "
+    "SUPPORTED, even when the wording differs ('led' for 'headed', 'settled in' for a residence). If the "
+    "paragraph is about the right subject but never states that fact, PARTIAL. If it states a different "
+    "fact (another entity, year or place), that is not support.\n"
+    "Names. If an item and a paragraph use different names for the same thing (a short and a full name, "
+    "a stage name and a real name, a country and the adjective for it) and the paragraphs themselves "
+    "show they are the same, treat them as one. Do not merge two things only because the names look "
+    "alike.\n"
+    "Report each item by what the paragraphs state for the entity the chain needs. An item you cannot "
+    "support does not lower another item that the paragraphs do support (the dependency rule is applied "
+    "afterwards by code). draft_matches_final is true when the draft states the same thing as the value "
+    "of the final item: a number written another way (4 and four, 2,000,000 and 2 million), a unit "
+    "written out, or extra words that do not change the fact are fine; a different value, or several "
+    "alternatives, is false.\n"
+    "In the field `chain`, first write the backward trace in at most 80 words, then fill in the items.\n"
+    "Example (invented). Question: In which country is the university where the author of 'The Glass "
+    "Orchard' studied? Items: o1 \"The Glass Orchard >> author\"; o2 \"#1 >> educated at\"; o3 \"#2 >> "
+    "country\" (final). Draft: Veldmark. Backward check: [id=7] 'Calder University is a public "
+    "university in Veldmark.' states the country, so o3 = Veldmark, and the entity is Calder "
+    "University. [id=4] 'Mira Voss studied literature at Calder University.' makes o2 = Calder "
+    "University for the person Mira Voss. [id=1] 'The Glass Orchard is a 1998 novel by Mira Voss.' makes "
+    "o1 = Mira Voss. Every link is quoted, so o1, o2 and o3 are SUPPORTED and draft_matches_final is "
+    "true. Had [id=4] been about a different author, o2 would stay PARTIAL and the draft would not be "
+    "supported, even though Veldmark appears in [id=7]."
+)
+
+
+def _draft_tool() -> dict:
+    """TOOL with a `chain` field first and, per item, the evidence (quote, paragraph) written before the
+    verdict (status). Same field names and `required` list, so the report is read exactly as before."""
+    tool = copy.deepcopy(TOOL)
+    params = tool["function"]["parameters"]
+    item = params["properties"]["items"]["items"]["properties"]
+    params["properties"] = {"chain": {"type": "string", "description":
+                                      "The backward trace from the draft to the first item, at most 80 words."},
+                            **params["properties"]}
+    order = ("id", "quote", "paragraph_id", "value", "status", "contradiction", "contradiction_note")
+    params["properties"]["items"]["items"]["properties"] = {k: item[k] for k in order}
+    return tool
+
+
+TOOL_DRAFT = _draft_tool()
+
 
 @dataclass(frozen=True)
 class Judgment:
@@ -98,6 +166,7 @@ class Judgment:
     calls: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    latency_s: float = 0.0             # server time of the model calls (a cached reply carries the time it took when made)
 
 
 def build_packet(contract: Contract, ledger: Ledger, searches: list, paragraphs: list,
@@ -191,25 +260,29 @@ def _check(args: dict | None, contract: Contract, has_draft: bool) -> tuple[str,
 
 
 def run_checkpoint(client, packet: str, contract: Contract, *, has_draft: bool, salt: str = "0",
-                   extra: dict | None = None) -> Judgment:
+                   extra: dict | None = None, backward: bool = False) -> Judgment:
     """One call; a second only if the first report is unusable. Never guesses: if both fail
     the Judgment has ok=False and the caller must treat the checkpoint as not done.
-    extra: more request fields for the model call (see Config.judge_extra)."""
-    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": packet}]
+    extra: more request fields for the model call (see Config.judge_extra).
+    backward: with a draft answer, use DRAFT_RULES and TOOL_DRAFT (Config.backward_check)."""
+    system, tool = (SYSTEM + DRAFT_RULES, TOOL_DRAFT) if backward and has_draft else (SYSTEM, TOOL)
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": packet}]
     calls = prompt = completion = 0
+    latency = 0.0
     problem = "no reply"
     for _ in range(2):
         try:
-            reply = client.chat(messages, [TOOL], salt=salt, **({"extra": extra} if extra else {}))
+            reply = client.chat(messages, [tool], salt=salt, **({"extra": extra} if extra else {}))
         except LLMError as e:
             if not input_rejected(e):
                 raise                       # a bad key or a network problem is not this checkpoint's to absorb
             calls += 1
             return Judgment(ok=False, problem=f"request rejected ({e.status}): {str(e)[:120]}", calls=calls,
-                            prompt_tokens=prompt, completion_tokens=completion)
+                            prompt_tokens=prompt, completion_tokens=completion, latency_s=latency)
         calls += 1
         prompt += int(reply.usage.get("prompt_tokens") or 0)
         completion += int(reply.usage.get("completion_tokens") or 0)
+        latency += float(getattr(reply, "latency_s", 0.0) or 0.0)
         args = _args(reply)
         try:        # the report is model output: a wrongly typed field is an unusable report, not a crash
             problem, items = _check(args, contract, has_draft)
@@ -227,10 +300,11 @@ def run_checkpoint(client, packet: str, contract: Contract, *, has_draft: bool, 
                               "REDIRECT": level("progress_redirect")},
                     confidence=level("confidence"),
                     blockers_hit=tuple(b for b in _list(args.get("blockers_hit")) if isinstance(b, int)),
-                    calls=calls, prompt_tokens=prompt, completion_tokens=completion)
+                    calls=calls, prompt_tokens=prompt, completion_tokens=completion, latency_s=latency)
         except (TypeError, ValueError, AttributeError, KeyError) as e:
             problem = f"malformed report ({type(e).__name__})"
         messages = messages + [{"role": "assistant", "content": reply.message.get("content") or ""},
                                {"role": "user", "content": f"That report was unusable ({problem}). "
                                                            "Call report_checkpoint again, covering every item."}]
-    return Judgment(ok=False, problem=problem, calls=calls, prompt_tokens=prompt, completion_tokens=completion)
+    return Judgment(ok=False, problem=problem, calls=calls, prompt_tokens=prompt, completion_tokens=completion,
+                    latency_s=latency)

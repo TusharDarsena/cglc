@@ -29,8 +29,14 @@ Stress tests:
                                                                   removed from the search (the answer cannot be found
                                                                   honestly; a controller should not call it verified)
 
-Freezing (FRAMES): settings are chosen on the dev set only. Add --freeze to a dev run to record that arm's settings
-in data/frames/frozen.json; a run on the test set is refused unless its settings match the recorded ones exactly.
+Freezing (FRAMES and MuSiQue): settings are chosen on the dev set only. Add --freeze to a dev run to record that arm's
+settings (per arm, cap and contract) in data/frames/frozen.json or data/musique_frozen.json; a run on the test set
+(a data file named frames_test* or musique_test*) is refused unless its settings match the recorded ones exactly.
+MuSiQue's test sample is made once, with: py 01_make_sample.py --split test --final --per-hop 100 100 100
+
+Whole experiments (many arms, same questions, same settings, resumable): see 07_experiment.py. It calls this script.
+--tag adds a name to the trace file (a sweep step, a replicate); --stamp fixes the file's time stamp so that a rerun of
+the same command continues the same trace.
 """
 import argparse
 import hashlib
@@ -51,8 +57,9 @@ from policy import Config  # noqa: E402
 from runner import (Pool, add_client_args, connect_models, interleave_by_hops,  # noqa: E402
                     run_pools, trace_path)
 from scoring import score_answer  # noqa: E402
-from tracelog import Trace  # noqa: E402
-from worker import MAX_STEPS, TOP_K, prompt_id_of, run_worker  # noqa: E402
+from search import PoolSearch  # noqa: E402
+from tracelog import Trace, code_version  # noqa: E402
+from worker import MAX_STEPS, SYSTEM as MUSIQUE_SYSTEM, TOP_K, prompt_id_of, run_worker  # noqa: E402
 
 PRINT = threading.Lock()
 
@@ -161,12 +168,23 @@ FROZEN = "frozen.json"
 NOT_SETTINGS = {"salt"}      # a replicate is not a setting
 
 
+def frozen_file(a) -> Path:
+    """Where this dataset's frozen settings live: next to FRAMES' data, or data/musique_frozen.json for MuSiQue."""
+    return Path(a.corpus) / FROZEN if a.corpus else Path("data") / "musique_frozen.json"
+
+
+def is_test_file(data: str, fr) -> bool:
+    return Path(data).name.lower().startswith(("frames_test", "musique_test"))    # either name, whatever --corpus says
+
+
 def settings_of(a, fr, options) -> dict:
-    """Everything chosen on the dev set that a test run must repeat exactly."""
+    """Everything chosen on the dev set that a test run must repeat exactly. `fr` is the FRAMES data, or None for MuSiQue."""
     cglc = Config.make({**ARMS[a.arm].defaults, **options}).to_json() if a.arm.startswith("cglc") else None
     suffix = ARMS[a.arm].system_suffix
-    found = {"max_steps": a.max_steps, "top_k": TOP_K, "max_tokens": a.max_tokens, "corpus": fr.corpus.version,
-             "system": prompt_id_of(frames.SYSTEM), "arm_prompt": prompt_id_of(suffix) if suffix else "",
+    found = {"max_steps": a.max_steps, "top_k": TOP_K, "max_tokens": a.max_tokens,
+             "corpus": fr.corpus.version if fr else PoolSearch.version,
+             "system": prompt_id_of(frames.SYSTEM if fr else MUSIQUE_SYSTEM),
+             "arm_prompt": prompt_id_of(suffix) if suffix else "",
              "contract": a.contract if a.arm.startswith("cglc") else None, "hide_gold": a.hide_gold,
              "cglc": {k: v for k, v in cglc.items() if k not in NOT_SETTINGS} if cglc else None}
     return json.loads(json.dumps(found))      # the form it has in the file (a tuple is a list there)
@@ -262,19 +280,27 @@ def main():
                     help="FRAMES: remove K of each question's gold articles from the search (harness-side; "
                          "the worker is not told)")
     ap.add_argument("--freeze", action="store_true",
-                    help="FRAMES dev run: record this arm's settings as the ones the test run must use")
+                    help="dev run: record this arm's settings as the ones the test run must use "
+                         "(FRAMES: data/frames/frozen.json; MuSiQue: data/musique_frozen.json)")
     ap.add_argument("--cglc-opt", action="append", default=[], metavar="KEY=VALUE",
                     help="cglc arms only: override one setting from policy.Config (repeatable)")
+    ap.add_argument("--tag", default="", metavar="TEXT",
+                    help="a name added to the trace file and recorded in it, e.g. a sweep step or a replicate")
+    ap.add_argument("--stamp", default=None, metavar="TEXT",
+                    help="use this instead of the clock in the trace file name: rerunning the same command with the same "
+                         "stamp continues the same file (answered questions come from the cache), so a stopped stage resumes")
     add_client_args(ap)
     a = ap.parse_args()
     sys.stdout.reconfigure(errors="replace")  # a stray unicode hyphen must not crash printing
     is_cglc = a.arm.startswith("cglc")
     if (a.cglc_opt or a.contract != "benchmark") and not is_cglc and not a.contracts_only:
         raise SystemExit("--contract and --cglc-opt only apply to the cglc arms")
-    if (a.hide_gold or a.freeze) and not a.corpus:
-        raise SystemExit("--hide-gold and --freeze are for FRAMES: add --corpus data/frames")
+    if a.hide_gold and not a.corpus:
+        raise SystemExit("--hide-gold is for FRAMES: add --corpus data/frames")
     if a.hide_gold < 0:
         raise SystemExit("--hide-gold must be 0 or more")
+    if a.tag and not re.fullmatch(r"[A-Za-z0-9._=,+-]+", a.tag):
+        raise SystemExit("--tag may use letters, digits and . _ = , + - only (it becomes part of a file name)")
     options = dict(o.split("=", 1) for o in a.cglc_opt)
     if is_cglc or a.contracts_only:
         options.setdefault("salt", a.salt)   # the checkpoint calls follow the worker's replicate
@@ -292,28 +318,35 @@ def main():
         pairs = [pairs[i * len(pairs) // a.n] for i in range(a.n)]
     pairs = interleave_by_hops(pairs)
     if a.contracts_only:
+        if is_test_file(data, fr):
+            raise SystemExit("--contracts-only is not run on a test file: the test set is used once, in the frozen test run")
         return contracts_only(a, pairs, options, fr)
-    if fr:
-        now = settings_of(a, fr, options)
-        frozen_file = Path(a.corpus) / FROZEN
-        if Path(data).name.startswith("frames_test"):
-            if a.freeze:
-                raise SystemExit("settings are frozen on the dev set: run --freeze on the dev file, not the test file")
-            if problem := check_frozen(frozen_file, a.arm, now):
-                raise SystemExit(f"stopping: {problem}")
-        elif a.freeze:
-            freeze(frozen_file, a.arm, now, Path(data).name)
-            say(f"froze the settings of arm '{a.arm}' in {frozen_file}")
+    now = settings_of(a, fr, options)
+    key = (f"{a.arm}@{a.max_steps}" + (f"/{a.contract}" if is_cglc else "")      # one record per arm, cap, contract
+           + (f"+hide{a.hide_gold}" if a.hide_gold else ""))                     # and number of hidden gold articles
+    if is_test_file(data, fr):
+        if a.freeze:
+            raise SystemExit("settings are frozen on the dev set: run --freeze on the dev file, not the test file")
+        if problem := check_frozen(frozen_file(a), key, now):
+            raise SystemExit(f"stopping: {problem}")
+    elif a.freeze:
+        freeze(frozen_file(a), key, now, Path(data).name)
+        say(f"froze the settings of '{key}' in {frozen_file(a)}")
     contracts = (benchmark_contracts(pairs, a.contract.removeprefix("benchmark-") if "-" in a.contract else None)
                  if is_cglc and a.contract.startswith("benchmark") else {})
     hidden = {t.id: hidden_docs(g, a.hide_gold) for t, g in pairs} if a.hide_gold else {}
-    stamp = time.strftime("%Y%m%d_%H%M%S")
+    stamp = a.stamp or time.strftime("%Y%m%d_%H%M%S")
 
     jobs = []
     for keys in connect_models(a, say):
-        label = f"{'frames-' if fr else ''}{a.arm}{a.max_steps}{f'-hide{a.hide_gold}' if a.hide_gold else ''}"
+        label = (f"{'frames-' if fr else ''}{a.arm}{a.max_steps}{f'-hide{a.hide_gold}' if a.hide_gold else ''}"
+                 f"{'-' + a.tag if a.tag else ''}")
         path = trace_path(a.out_dir, label, keys.model, stamp)
         trace = Trace(path)
+        # The first line of the trace says what this run was meant to be, so a file can be audited on its own (doc 14.7).
+        trace.event("experiment", tag=a.tag, argv=sys.argv[1:], code=code_version(), arm=a.arm, max_steps=a.max_steps,
+                    contract=a.contract if is_cglc else None, data=Path(data).name, hide_gold=a.hide_gold,
+                    options=options, settings=now, questions=[t.id for t, _ in pairs])
 
         def run(task, client, trace=trace):
             controller = (ARMS[a.arm](client, contract=contracts.get(task.id), **options)

@@ -1,0 +1,376 @@
+"""Step 7: run a whole experiment stage: every arm on the same questions with the same settings, then grade and report.
+
+  py 07_experiment.py list                         the stages and what each one is for
+  py 07_experiment.py plan   m-extract             the commands of a stage; nothing is run
+  py 07_experiment.py run    m-extract             run the stage (resumable: a finished arm is skipped)
+  py 07_experiment.py grade  f-main                grade the free-form answers (FRAMES; needs a model)
+  py 07_experiment.py report f-main                the paired comparison and the doc-11 scorecard (no model calls)
+  py 07_experiment.py freeze m-extract             record the dev settings of the arms m-test will run (f-main -> f-test)
+  py 07_experiment.py run    m-test                the frozen test run (refused unless the settings match)
+
+Options: --tier core|full (default core: the comparators of doc 11.1, the controller, and the ablations the doc names
+(no stall trigger, no action scoring, fixed checkpoints, REDIRECT off); full adds the other variants and the settings
+sweeps), --only ARM,ARM, --n N (questions, default all in the file), --redo (run again even if a trace is complete),
+--keep-going. Any other option goes on to the script the command calls: for `run` and `freeze` that is
+03_smoke_test.py (--rpm, --concurrency, --model, --env-file ...), for `grade` it is 06_grade.py, and for `report` it
+is 04_analyze.py (--price-in, --price-out, --failures, --diagnose, --stall-sweep). `report` always includes the
+stage's reference arm, whatever --only says.
+
+Why this file exists: one arm per hand-typed command lets two arms differ in cap, contract or question list without
+anyone noticing (04_analyze refuses only a different model, prompt, top_k, max_tokens or search setup). Here a stage fixes
+all of it. Traces go to runs/<dataset>/, named by arm, cap, contract and tag with one fixed stamp per dataset, so the same
+arm in two stages is one file and a stopped stage continues where it stopped. Each `report` writes the output and a
+manifest (specs, trace files, code hashes) to reports/.
+
+How the stages are meant to be read (the ladder; nothing here is a result):
+  m-bench    MuSiQue with the benchmark's own sub-questions as the contract. The worker hears those items, so this is an
+             UPPER BOUND on what a contract can give; it shows whether the controller works when the contract is right.
+  m-extract  MuSiQue with a contract the model writes from the question alone: the real test on a dataset the controller
+             was built against. The simple arms are the same files as in m-bench.
+  m-stress   damaged benchmark contracts (vague / one item that can never be supported / one step missing).
+  m-sweep    one setting at a time around the full controller (doc 14.7: results across reasonable variations).
+  m-replicates   the same questions again with other salts: how much of a gap is noise.
+  m-test     the frozen MuSiQue test sample, once, with the settings frozen on dev.
+  f-main, f-stress (evidence hidden), f-sweep, f-replicates, f-test: the same ladder on FRAMES, whose contract is always
+             extracted and whose corpus is 2,500 Wikipedia articles instead of 20 paragraphs.
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+# ------------------------------------------------------------------ datasets
+@dataclass(frozen=True)
+class Dataset:
+    name: str                  # folder under runs/
+    data: str                  # the questions
+    corpus: str | None         # FRAMES: the folder `frames.py prepare` wrote
+    caps: tuple[int, int, int] # shallow, main, deep turn caps. CGLC runs at `main`; the other two are fixed budgets
+    stamp: str
+    make: str                  # how to create `data` if it is missing
+    test: bool = False
+
+
+DATASETS = {d.name: d for d in (
+    Dataset("musique-dev", "data/musique_dev_100.jsonl", None, (8, 16, 24), "mdev", "py 01_make_sample.py"),
+    Dataset("musique-test", "data/musique_test_300.jsonl", None, (8, 16, 24), "mtest",
+            "py 01_make_sample.py --split test --final --per-hop 100 100 100", test=True),
+    Dataset("frames-dev", "data/frames/frames_dev_100.jsonl", "data/frames", (10, 20, 30), "fdev", "py frames.py prepare"),
+    Dataset("frames-test", "data/frames/frames_test.jsonl", "data/frames", (10, 20, 30), "ftest",
+            "py frames.py prepare --final", test=True),
+)}
+
+
+# ------------------------------------------------------------------ one run
+@dataclass(frozen=True)
+class Spec:
+    arm: str
+    cap: int
+    contract: str | None = None          # cglc arms: benchmark | extract | benchmark-vague | benchmark-extra | benchmark-missing
+    hide: int = 0                        # FRAMES: gold articles removed from the search
+    opts: tuple[str, ...] = ()           # --cglc-opt KEY=VALUE
+    salt: str = "0"
+    tier: str = "core"                   # core = doc 11.1 comparators, the controller and the named ablations; full = the rest
+    ref: bool = False                    # the reference the others are compared with (forced at the main cap)
+
+    @property
+    def tag(self) -> str:
+        parts = [self.contract or "", "+".join(self.opts), f"salt{self.salt}" if self.salt != "0" else ""]
+        return "-".join(p for p in parts if p)
+
+    def label(self, ds: Dataset) -> str:
+        """The trace file's label: the same text 03_smoke_test.py builds from the same flags."""
+        return (f"{'frames-' if ds.corpus else ''}{self.arm}{self.cap}{f'-hide{self.hide}' if self.hide else ''}"
+                f"{'-' + self.tag if self.tag else ''}")
+
+    def command(self, ds: Dataset, n: int, extra: list[str]) -> list[str]:
+        c = [sys.executable, str(HERE / "03_smoke_test.py"), "--arm", self.arm, "--max-steps", str(self.cap),
+             "--n", str(n), "--data", ds.data, "--out-dir", f"runs/{ds.name}", "--stamp", ds.stamp]
+        if ds.corpus:
+            c += ["--corpus", ds.corpus]
+        if self.contract:
+            c += ["--contract", self.contract]
+        for o in self.opts:
+            c += ["--cglc-opt", o]
+        if self.hide:
+            c += ["--hide-gold", str(self.hide)]
+        if self.tag:
+            c += ["--tag", self.tag]
+        if self.salt != "0":
+            c += ["--salt", self.salt]
+        return c + extra
+
+    def traces(self, ds: Dataset) -> list[str]:
+        return sorted(glob.glob(str(HERE / "runs" / ds.name / f"{self.label(ds)}_*_{ds.stamp}.jsonl")))
+
+
+# ------------------------------------------------------------------ the stages
+# Doc 11.1's minimum ablations (no structural stall trigger, no action scoring, Architecture 3-style fixed checkpoints) and
+# the REDIRECT-off arm that falsification condition 4 needs are core. The other two vary how much the worker is told and
+# how often the controller checks, so they are read only when the core result calls for it.
+ABLATIONS_CORE = ("cglc-nostall", "cglc-noscore", "cglc-fixed", "cglc-noredirect")
+ABLATIONS_FULL = ("cglc-silent", "cglc-always")
+
+# One setting at a time around the full controller (doc 14.7). Each entry is the --cglc-opt list of one run.
+SWEEP = (
+    ("patience=1",), ("patience=3",), ("tau_j=0.3",), ("tau_j=0.7",), ("tau_u=0.2",), ("window=3",),
+    ("short=1", "standard=2", "extended=3"), ("short=2", "standard=4", "extended=6"),
+    ("tiers=0.3,0.6,0.9",), ("tiers=0.75",), ("max_silence=6",), ("max_silence=12",),
+    ("lam_verify=0.15", "lam_redirect=0.15", "lam_gap=0.15", "lam_loop=0.15"),
+    ("lam_verify=0.6", "lam_redirect=0.6", "lam_gap=0.6", "lam_loop=0.6"),
+    ("lam_budget=0.5",), ("lam_budget=2.0",), ("max_refusals=2",), ("max_refusals=4",),
+)
+
+
+def references(ds: Dataset) -> list[Spec]:
+    """The comparators of doc 11.1: the uncontrolled worker, fixed shallow and deep budgets, a generic prompt, and the
+    floor (no search). `forced` is the fair fixed budget: `base` returns no answer when it runs out of turns."""
+    shallow, main, deep = ds.caps
+    return [Spec("forced", main, ref=True), Spec("forced", shallow), Spec("forced", deep), Spec("base", deep),
+            Spec("prompted", main), Spec("budget", main), Spec("closed", main)]
+
+
+def controllers(ds: Dataset, contract: str) -> list[Spec]:
+    main = ds.caps[1]
+    return ([Spec(a, main, contract) for a in ("cglc", "cglc-lean", "cglc-gate", *ABLATIONS_CORE)]
+            + [Spec(a, main, contract, tier="full") for a in ABLATIONS_FULL])
+
+
+def sweep(ds: Dataset, contract: str) -> list[Spec]:
+    main = ds.caps[1]
+    return [Spec("forced", main, ref=True), Spec("cglc", main, contract)] + \
+           [Spec("cglc", main, contract, opts=o, tier="full") for o in SWEEP]
+
+
+def replicates(ds: Dataset, contract: str | None) -> list[Spec]:
+    main = ds.caps[1]
+    return [Spec("forced", main, ref=True), Spec("cglc", main, contract)] + \
+           [Spec(a, main, c, salt=s) for s in ("1", "2") for a, c in (("forced", None), ("cglc", contract))]
+
+
+def stages() -> dict[str, tuple[Dataset, list[Spec], str]]:
+    m, mt, f, ft = (DATASETS[k] for k in ("musique-dev", "musique-test", "frames-dev", "frames-test"))
+    mmain, fmain = m.caps[1], f.caps[1]
+    return {
+        "m-bench": (m, references(m) + controllers(m, "benchmark"),
+                    "MuSiQue, benchmark contract: an upper bound (the worker hears the benchmark's sub-questions)"),
+        "m-extract": (m, references(m) + controllers(m, "extract"), "MuSiQue, contract written by the model from the question"),
+        "m-stress": (m, [Spec("forced", mmain, ref=True), Spec("cglc", mmain, "benchmark")]
+                     + [Spec("cglc", mmain, f"benchmark-{d}") for d in ("vague", "extra", "missing")],
+                     "MuSiQue, damaged contracts: what a wrong contract costs"),
+        "m-sweep": (m, sweep(m, "extract"), "MuSiQue, one setting at a time around the full controller"),
+        "m-replicates": (m, replicates(m, "extract"), "MuSiQue, same arms with other salts: the noise floor"),
+        "m-test": (mt, [Spec("forced", mmain, ref=True), Spec("cglc", mmain, "extract")],
+                   "MuSiQue test sample, once, with the dev settings frozen"),
+        "f-main": (f, references(f) + controllers(f, "extract"), "FRAMES, extracted contract"),
+        "f-stress": (f, [Spec(a, fmain, "extract" if a.startswith("cglc") else None, hide=1, ref=a == "forced")
+                         for a in ("forced", "prompted", "cglc", "cglc-lean", "cglc-gate")],
+                     "FRAMES with one gold article hidden: the answer cannot be found honestly, so a controller should "
+                     "not call it verified"),
+        "f-sweep": (f, sweep(f, "extract"), "FRAMES, one setting at a time around the full controller"),
+        "f-replicates": (f, replicates(f, "extract"), "FRAMES, same arms with other salts: the noise floor"),
+        "f-test": (ft, [Spec("forced", fmain, ref=True), Spec("cglc", fmain, "extract")],
+                   "FRAMES test set (724 questions), once, with the dev settings frozen"),
+    }
+
+
+# ------------------------------------------------------------------ helpers
+def n_questions(ds: Dataset, n: int) -> int:
+    path = HERE / ds.data
+    total = sum(1 for line in path.open(encoding="utf-8") if line.strip()) if path.exists() else 0
+    return min(n, total) if n > 0 else total
+
+
+def finished(path: str) -> tuple[int, int]:
+    """(questions with a clean end, questions whose latest run ended in an error). A last line cut short by a crash is ignored."""
+    last = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if '"run_end"' in line:
+                try:
+                    e = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if e.get("task"):
+                    last[e["task"]] = e.get("outcome")
+    return sum(o in ("submitted", "capped", "blocked") for o in last.values()), sum(o == "error" for o in last.values())
+
+
+def select(specs: list[Spec], tier: str, only: str | None) -> list[Spec]:
+    keep = [s for s in specs if tier == "full" or s.tier == "core"]
+    if only:
+        names = {x.strip() for x in only.split(",") if x.strip()}
+        unknown = names - {s.arm for s in specs}
+        if unknown:
+            sys.exit(f"--only names arms that this stage does not have: {sorted(unknown)}")
+        keep = [s for s in keep if s.arm in names]
+    if not keep:
+        sys.exit("no run matches: " + (f"the arms {only!r} are not in tier {tier!r} of this stage; try --tier full"
+                                        if only else "this stage has nothing in that tier"))
+    return keep
+
+
+def need_data(ds: Dataset) -> None:
+    if not (HERE / ds.data).exists():
+        sys.exit(f"{ds.data} is missing. Make it first:  {ds.make}")
+
+
+def call(cmd: list[str], keep_going: bool) -> int:
+    print("\n$ " + " ".join(f'"{c}"' if " " in c else c for c in cmd[1:]), flush=True)
+    code = subprocess.run(cmd, cwd=HERE).returncode
+    if code and not keep_going:
+        sys.exit(f"stopped: that command exited with {code}. Fix it and run the stage again; finished arms are skipped.")
+    return code
+
+
+# ------------------------------------------------------------------ commands
+def cmd_list(_a, _extra) -> None:
+    for name, (ds, specs, why) in stages().items():
+        core = sum(s.tier == "core" for s in specs)
+        print(f"  {name:<14}{ds.name:<14}{core:>3} core + {len(specs) - core:>2} full runs   {why}")
+    print("\n  caps (shallow, main, deep):  " + ";  ".join(f"{d.name} {d.caps}" for d in DATASETS.values() if not d.test))
+    print("  CGLC runs at the main cap; the fixed-budget comparators are `forced` at the shallow, main and deep caps.")
+
+
+def cmd_plan(a, extra) -> None:
+    ds, specs, why = stages()[a.stage]
+    print(f"{a.stage}: {why}\n  data {ds.data}  ({n_questions(ds, a.n)} questions)   traces runs/{ds.name}/   stamp {ds.stamp}")
+    if not (HERE / ds.data).exists():
+        print(f"  MISSING DATA: make it with  {ds.make}")
+    if ds.test:
+        print(f"  TEST STAGE: refused unless each arm's settings were frozen on dev first (py 07_experiment.py freeze "
+              f"{next(k for k, v in TEST_OF.items() if v == a.stage)})")
+    for s in select(specs, a.tier, a.only):
+        print(f"\n  {s.label(ds)}{'   (reference)' if s.ref else ''}")
+        print("    " + " ".join(s.command(ds, n_questions(ds, a.n), extra)[1:]))
+
+
+def cmd_run(a, extra) -> None:
+    ds, specs, why = stages()[a.stage]
+    need_data(ds)
+    n, chosen = n_questions(ds, a.n), select(specs, a.tier, a.only)
+    print(f"{a.stage}: {why}\n  {len(chosen)} runs on {n} questions")
+    for i, s in enumerate(chosen, 1):
+        have, errors = max((finished(t) for t in s.traces(ds)), default=(0, 0))
+        if have >= n and not a.redo:
+            print(f"\n[{i}/{len(chosen)}] {s.label(ds)}: already complete ({have}/{n}), skipped")
+            continue
+        print(f"\n[{i}/{len(chosen)}] {s.label(ds)}"
+              + (f"  (resuming: {have}/{n} done" + (f", {errors} ended in an error and are tried again" if errors else "") + ")"
+                 if have or errors else ""))
+        call(s.command(ds, n, extra), a.keep_going)
+        have, errors = max((finished(t) for t in s.traces(ds)), default=(0, 0))
+        if errors:
+            print(f"  WARNING: {errors} question(s) of {s.label(ds)} still end in an error (see the trace). Running the stage "
+                  "again tries them again; the report counts them as unfinished.")
+    print(f"\ndone. Next:  py 07_experiment.py report {a.stage}"
+          + ("   (FRAMES answers are free-form: run  py 07_experiment.py grade " + a.stage + "  first)" if ds.corpus else ""))
+
+
+TEST_OF = {"m-extract": "m-test", "f-main": "f-test"}     # the dev stage whose settings a test stage uses
+
+
+def cmd_freeze(a, extra) -> None:
+    """Record the dev settings of exactly the arms the test stage will run (03 refuses a test run whose settings differ).
+    The arms run on dev as usual; answers already in the cache cost nothing."""
+    if a.stage not in TEST_OF:
+        sys.exit(f"freeze applies to {' or '.join(TEST_OF)}: the dev stage that a test stage follows")
+    wanted = {(s.arm, s.cap, s.contract) for s in stages()[TEST_OF[a.stage]][1]}
+    ds, specs, why = stages()[a.stage]
+    keep = [s for s in specs if (s.arm, s.cap, s.contract) in wanted and not s.opts and s.salt == "0"]
+    print(f"freezing {len(keep)} arms for {TEST_OF[a.stage]}: " + ", ".join(s.label(ds) for s in keep))
+    need_data(ds)
+    n = n_questions(ds, a.n)
+    for s in keep:
+        call(s.command(ds, n, extra + ["--freeze"]), a.keep_going)
+    print(f"\nfrozen. Make the test file if it is missing ({DATASETS[stages()[TEST_OF[a.stage]][0].name].make}), "
+          f"then:  py 07_experiment.py run {TEST_OF[a.stage]}")
+
+
+def traces_of(a) -> tuple[Dataset, list[Spec], list[str]]:
+    ds, specs, _ = stages()[a.stage]
+    chosen = select(specs, a.tier, a.only)
+    chosen += [s for s in specs if s.ref and s not in chosen]       # the reference is always in: everything is compared with it
+    files, missing = [], []
+    for s in sorted(chosen, key=lambda s: not s.ref):         # the reference first: 04_analyze compares everything with it
+        found = s.traces(ds)
+        (files.extend if found else missing.append)(found if found else s.label(ds))
+    if missing:
+        print("no trace yet for: " + ", ".join(missing))
+    if a.command == "report" and any(s.ref and s.label(ds) in missing for s in chosen):
+        sys.exit("the reference arm has no trace yet, so every comparison would be against some other arm: run the stage first")
+    return ds, chosen, files
+
+
+def cmd_grade(a, extra) -> None:
+    ds, _, files = traces_of(a)
+    if not files:
+        sys.exit("nothing to grade: run the stage first")
+    call([sys.executable, str(HERE / "06_grade.py"), "--trace", *files, "--data", ds.data, *extra], a.keep_going)
+
+
+def cmd_report(a, extra) -> None:
+    ds, chosen, files = traces_of(a)
+    if not files:
+        sys.exit("nothing to report: run the stage first")
+    grades = HERE / "grades" / f"{Path(ds.data).stem}.json"
+    cmd = [sys.executable, str(HERE / "04_analyze.py"), "--trace", *files, "--data", ds.data, "--scorecard", "on", *extra]
+    if grades.exists():
+        cmd += ["--grades", str(grades)]
+    elif ds.corpus:
+        print(f"note: {grades.name} not found, so FRAMES answers are scored by exact match, which calls most right answers "
+              f"wrong (many answers are a calculation or a sentence). Run  py 07_experiment.py grade {a.stage}")
+    out = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    print(out.stdout)
+    if out.stderr.strip():
+        print(out.stderr, file=sys.stderr)
+    if out.returncode:
+        sys.exit(f"04_analyze.py exited with {out.returncode}: no report was saved")
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    folder = HERE / "reports"
+    folder.mkdir(exist_ok=True)
+    (folder / f"{a.stage}_{stamp}.txt").write_text(out.stdout, encoding="utf-8")
+    codes = set()
+    for t in files:
+        with open(t, encoding="utf-8") as f:
+            codes |= {json.loads(line).get("code") for line in f if '"run_start"' in line} - {None}
+    manifest = {"stage": a.stage, "made": stamp, "data": ds.data, "tier": a.tier, "only": a.only, "grades": grades.name if grades.exists() else None,
+                "runs": [{"label": s.label(ds), "command": " ".join(s.command(ds, n_questions(ds, a.n), [])[1:]),
+                          "traces": [Path(t).name for t in s.traces(ds)]} for s in chosen],
+                "code_versions": sorted(codes), "analyze": " ".join(cmd[1:])}
+    (folder / f"{a.stage}_{stamp}.manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    print(f"\nsaved reports/{a.stage}_{stamp}.txt and .manifest.json")
+    if len(codes) > 1:
+        print(f"NOTE: the traces were made by {len(codes)} versions of the code ({', '.join(sorted(codes))}); "
+              "rerun the older arms before comparing them.")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["list", "plan", "run", "grade", "report", "freeze"])
+    ap.add_argument("stage", nargs="?", choices=sorted(stages()))
+    ap.add_argument("--tier", choices=("core", "full"), default="core")
+    ap.add_argument("--only", default=None, metavar="ARM,ARM")
+    ap.add_argument("--n", type=int, default=0, help="questions per run; 0 = all in the file")
+    ap.add_argument("--redo", action="store_true", help="run an arm again even if its trace is complete")
+    ap.add_argument("--keep-going", action="store_true", help="go on to the next arm if one fails")
+    a, extra = ap.parse_known_args()
+    sys.stdout.reconfigure(errors="replace")
+    if a.command == "list":
+        return cmd_list(a, extra)
+    if not a.stage:
+        sys.exit(f"`{a.command}` needs a stage; see:  py 07_experiment.py list")
+    {"plan": cmd_plan, "run": cmd_run, "grade": cmd_grade, "report": cmd_report, "freeze": cmd_freeze}[a.command](a, extra)
+
+
+if __name__ == "__main__":
+    main()
