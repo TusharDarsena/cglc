@@ -121,6 +121,7 @@ class ChatClient:
         self._count_lock = threading.Lock()
         self.calls_made = 0     # real HTTP attempts, cache hits excluded
         self.rate_limited = 0   # how many of those came back 429
+        self.judge = None       # a second ChatClient (other model, same key) for the controller; set by runner.make_client
 
     @classmethod
     def from_env(cls, **kw) -> "ChatClient":

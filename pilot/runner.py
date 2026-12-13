@@ -33,6 +33,7 @@ class Profile:
     concurrency: int
     base_url: str = DEFAULT_BASE_URL
     api_key: str = field(default="", repr=False)   # repr=False: never shows up in a print or traceback
+    judge_model: str | None = None         # the controller's own calls (contract, checks); None = same as `model`
 
 
 def load_env_file(path: str | Path) -> int:
@@ -89,15 +90,18 @@ def load_profiles(env, *, default_rpm: int, default_concurrency: int) -> list[Pr
         if key in seen_keys:  # the same key twice would just double the load on one quota
             raise ValueError(f"{name} and {seen_keys[key]} use the same API key")
         seen_keys[key] = name
-        model = get("NVIDIA_MODEL", suffix)
+        # order: NVIDIA_MODEL_<n>, then NVIDIA_MODEL_worker, then the old NVIDIA_MODEL
+        model = (env.get(f"NVIDIA_MODEL_{suffix}") if suffix else None) or env.get("NVIDIA_MODEL_worker") \
+            or env.get("NVIDIA_MODEL") or None
         if not model:
-            raise ValueError(f"{name} has no model: set NVIDIA_MODEL_{suffix or '1'} or NVIDIA_MODEL")
+            raise ValueError(f"{name} has no model: set NVIDIA_MODEL_worker (or NVIDIA_MODEL)")
+        judge_model = get("NVIDIA_MODEL_judge", suffix)
         rpm = int(get("NVIDIA_RPM", suffix) or default_rpm)
         conc = int(get("NVIDIA_CONCURRENCY", suffix) or default_concurrency)
         if rpm < 1 or conc < 1:
             raise ValueError(f"{name}: rpm and concurrency must be >= 1")
         profiles.append(Profile(name, model, rpm, conc,
-                                get("NVIDIA_BASE_URL", suffix) or DEFAULT_BASE_URL, key))
+                                get("NVIDIA_BASE_URL", suffix) or DEFAULT_BASE_URL, key, judge_model))
     return profiles
 
 
@@ -111,9 +115,15 @@ def group_by_model(profiles: list[Profile]) -> dict[str, list[Profile]]:
 def make_client(p: Profile, cache_dir: str | Path, shared_limiter: RateLimiter | None = None,
                 max_tokens: int = DEFAULT_MAX_TOKENS) -> ChatClient:
     own = RateLimiter(p.rpm)
-    return ChatClient(p.model, p.api_key, base_url=p.base_url, cache_dir=cache_dir, name=p.name,
-                      max_tokens=max_tokens,
-                      limiter=MultiLimiter(own, shared_limiter) if shared_limiter else own)
+    limiter = MultiLimiter(own, shared_limiter) if shared_limiter else own
+    client = ChatClient(p.model, p.api_key, base_url=p.base_url, cache_dir=cache_dir, name=p.name,
+                        max_tokens=max_tokens, limiter=limiter)
+    if p.judge_model and p.judge_model != p.model:
+        # Same key, same limiter: worker and judge calls share the key's rpm, so the key is never split
+        # into a worker part and a judge part that could sit idle.
+        client.judge = ChatClient(p.judge_model, p.api_key, base_url=p.base_url, cache_dir=cache_dir, name=p.name,
+                                  max_tokens=max_tokens, limiter=limiter)
+    return client
 
 
 def preflight(client: ChatClient) -> str | None:
@@ -346,7 +356,7 @@ def connect_models(args, log: Callable[[str], None] = print) -> list[ModelKeys]:
         clients, concurrency = {}, {}
         for p in group:
             client = make_client(p, args.cache_dir, shared, args.max_tokens)
-            problem = preflight(client)
+            problem = preflight(client) or (preflight(client.judge) if getattr(client, "judge", None) else None)
             log(f"  {p.name}: {'ok' if problem is None else 'REJECTED - ' + problem}")
             if problem is None:
                 clients[p.name], concurrency[p.name] = client, p.concurrency

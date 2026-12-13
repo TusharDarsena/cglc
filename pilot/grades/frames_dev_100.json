@@ -200,6 +200,11 @@
     "correct": true,
     "method": "exact",
     "model_check": true
+   },
+   "Calgary": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same city as the reference answer, which is sufficient."
    }
   },
   "frames_0095": {
@@ -216,6 +221,10 @@
   },
   "frames_0102": {
    "K. Williamson": {
+    "correct": true,
+    "method": "exact"
+   },
+   "K Williamson": {
     "correct": true,
     "method": "exact"
    }
@@ -306,6 +315,15 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer states 13 years, which does not match the reference answer of 12 years."
+   },
+   "12": {
+    "correct": true,
+    "method": "typed"
+   },
+   "13": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 13 years, which does not match the reference answer of 12 years."
    }
   },
   "frames_0348": {
@@ -323,6 +341,11 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer 380 does not match the reference answer 519."
+   },
+   "507": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 507 does not match the reference answer 519."
    }
   },
   "frames_0369": {
@@ -453,6 +476,11 @@
    "61": {
     "correct": true,
     "method": "exact"
+   },
+   "62": {
+    "correct": false,
+    "method": "model",
+    "reason": ""
    }
   },
   "frames_0634": {
@@ -467,6 +495,11 @@
     "correct": true,
     "method": "typed",
     "model_check": true
+   },
+   "168": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 168 does not match the reference answer of 143 years."
    }
   },
   "frames_0642": {
@@ -517,6 +550,11 @@
    "Grover Cleveland": {
     "correct": true,
     "method": "exact"
+   },
+   "Barack Obama": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Barack Obama, which is not the same fact as Grover Cleveland."
    }
   },
   "frames_0758": {
@@ -558,6 +596,11 @@
     "correct": true,
     "method": "exact",
     "model_check": true
+   },
+   "How to Lose a Guy in 10 Days": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names a different movie than the reference answer."
    }
   },
   "frames_0425": {
@@ -579,6 +622,11 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer states the same fact as the reference, just in a shorter form."
+   },
+   "bronze": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer 'bronze' states the same fact as the reference answer 'Bronze medalist', differing only in capitalization and word form, which does not change the meaning."
    }
   },
   "frames_0783": {
@@ -593,10 +641,20 @@
     "correct": true,
     "method": "model",
     "reason": "3.67 is approximately 3.7, the same value rounded differently."
+   },
+   "3.66": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer 3.66 is approximately equal to the reference's 3.7 Mount Katahdins, representing the same value with different rounding."
    }
   },
   "frames_0658": {
    "Coburg": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same birth town as the reference answer."
+   },
+   "Coburg, Victoria, Australia": {
     "correct": true,
     "method": "model",
     "reason": "The submitted answer states the same birth town as the reference answer."
@@ -626,6 +684,11 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer 27 does not match the reference answer 21."
+   },
+   "7": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 7 does not match the reference answer 21."
    }
   },
   "frames_0301": {
@@ -662,6 +725,16 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer states the same facts as the reference: Aiyuk's difference is +327 yards and Jefferson's difference is −735 yards, with the same comparison conclusion."
+   },
+   "327 and -754": {
+    "correct": false,
+    "method": "model",
+    "reason": "The second value (-754) does not match the reference (-735)."
+   },
+   "327": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only provides Brandon Aiyuk's yard difference (327) and omits Justin Jefferson's difference (-735) and the comparison, which are required by the question and reference answer."
    }
   },
   "frames_0268": {
@@ -669,6 +742,11 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer names the same president as the reference, satisfying the question."
+   },
+   "Franklin Roosevelt": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer names the same president as the reference, omitting only the middle name and the duration, which does not change the identifying fact."
    }
   },
   "frames_0698": {
@@ -711,6 +789,10 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer names Sam Tingle instead of Luki Botha, so it does not state the same fact as the reference."
+   },
+   "Dave Charlton and Luki Botha": {
+    "correct": true,
+    "method": "exact"
    }
   },
   "frames_0077": {
@@ -735,6 +817,11 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer gives the supercomputer's class rather than its name, so it does not state the same fact as the reference."
+   },
+   "Frontier 2022": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
    }
   },
   "frames_0638": {
@@ -742,6 +829,11 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer states 56, which matches the reference answer's fact that there were 56 countries in the Commonwealth on 8 September 2022."
+   },
+   "15": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 15 countries, while the reference answer states 56 countries."
    }
   },
   "frames_0641": {
@@ -756,6 +848,15 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer 16,193 does not equal the reference answer 16,500."
+   },
+   "16500": {
+    "correct": true,
+    "method": "exact"
+   },
+   "16193": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 16193 does not equal the reference answer 16500."
    }
   },
   "frames_0174": {
@@ -796,6 +897,21 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer includes Konohamaru Sarutobi, who is not in the reference answer, so it does not state the same fact."
+   },
+   "Minato and Naruto": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer omits Jiraiya, who is listed in the reference as able to perfectly use the Rasengan."
+   },
+   "Minato Namikaze, Jiraiya, Naruto Uzumaki": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same three characters as the reference, just in a different order."
+   },
+   "Minato Namikaze and Naruto Uzumaki": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer omits Jiraiya, who is listed in the reference as able to perfectly use the Rasengan."
    }
   },
   "frames_0587": {
@@ -810,6 +926,11 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer Gru does not match the reference answer Matt Damon."
+   },
+   "Flower": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names the character Flower, but the reference answer is Matt Damon, so it does not state the same fact."
    }
   },
   "frames_0695": {
@@ -827,6 +948,36 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer matches all key facts: Bonaventure Cemetery and Midnight in the Garden of Good and Evil; Colonial Park Cemetery, Yellow Fever in the 1820s (1820 is within that decade), and more t"
+   },
+   "more than 700": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only states \"more than 700\" and omits the cemetery names, book title, epidemic, and years required by the question."
+   },
+   "Bonaventure Cemetery": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only names Bonaventure Cemetery and omits the book title, the second cemetery, the epidemic, the years, and the victim count required by the question."
+   },
+   "Bonaventure Cemetery, Midnight in the Garden of Good and Evil": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only addresses the first cemetery and book, omitting the second cemetery, epidemic, years, and victim count required by the question."
+   },
+   "Bonaventure Cemetery; Midnight in the Garden of Good and Evil; yellow fever epidemic 1820; more than 700 victims at Colonial Park Cemetery": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches all key facts: Bonaventure Cemetery and Midnight in the Garden of Good and Evil; Colonial Park Cemetery, yellow fever in the 1820s (1820 is within that decade), and more t"
+   },
+   "700": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only provides the number 700 and omits the cemetery names, book title, epidemic, and years required by the question."
+   },
+   "Bonaventure Cemetery, Midnight in the Garden of Good and Evil, yellow fever epidemic 1820, more than 700 victims": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches all key facts: Bonaventure Cemetery and Midnight in the Garden of Good and Evil; Colonial Park, yellow fever in the 1820s (1820 is within that decade), and more than 700 v"
    }
   },
   "frames_0714": {
@@ -834,6 +985,11 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer states the same date and the same 13-year gap as the reference, just in a different format."
+   },
+   "1 October 2022, 13 years": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same date (1 October 2022) and the same 13-year gap as the reference, just in a different format."
    }
   },
   "frames_0527": {
@@ -841,6 +997,16 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer rounds the reference value to the nearest whole number, which is the same value and does not change the meaning."
+   },
+   "66400%": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer rounds the reference value to the nearest hundred, which is a different format of the same number and does not change the meaning."
+   },
+   "66409": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same numerical value as the reference, differing only by omitting the percent sign and decimal, which does not change the meaning."
    }
   },
   "frames_0078": {
@@ -848,6 +1014,11 @@
     "correct": false,
     "method": "model",
     "reason": "67 meters is approximately 220 feet, not 222 feet, so it does not state the same fact as the reference."
+   },
+   "67 metres": {
+    "correct": false,
+    "method": "model",
+    "reason": "67 metres is approximately 220 feet, not 222 feet, so it does not state the same fact as the reference answer."
    }
   },
   "frames_0736": {
@@ -862,6 +1033,13 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer \"Omaha\" matches the city in the reference answer \"Omaha, Nebraska\"; omitting the state does not change the meaning."
+   }
+  },
+  "frames_0122": {
+   "88.8": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 88.8 does not match the reference answer 211.2 cm."
    }
   }
  }

@@ -302,6 +302,34 @@ def stall_sweep(label: str, runs: dict, ms: dict) -> None:
           "gold not yet = it fired while a gold document was still missing (a redirect case).")
 
 
+def headline(arms: list[Arm], ids: list[str]) -> None:
+    """The short version, printed last: each cglc arm beside its same-cap forced arm. Same numbers as the tables above."""
+    n = len(ids)
+    for c in (a for a in arms if a.name == "cglc"):
+        f = next((a for a in arms if a.name == "forced" and a.cap == c.cap and a.salt == c.salt), None)
+        if f is None:
+            continue
+        g, h = [c.ms[i] for i in ids], [f.ms[i] for i in ids]
+        d, lo, hi, w, l = paired([m.correct for m in h], [m.correct for m in g])
+        tok_c, tok_f = fmean(m.tokens for m in g), fmean(m.tokens for m in h)
+        rows = [("answers right (any answer given)", sum(m.correct for m in h), sum(m.correct for m in g)),
+                ("right AND released as verified", sum(m.correct and m.released for m in h), sum(m.correct and m.released for m in g)),
+                ("released but WRONG", sum(m.released and not m.correct for m in h), sum(m.released and not m.correct for m in g)),
+                ("no answer at all", sum(m.answer is None for m in h), sum(m.answer is None for m in g))]
+        print("\n" + "=" * 70)
+        print(f"  SUMMARY  forced vs cglc   ({n} questions both finished)")
+        print("=" * 70)
+        print(f"  {'':36}{'forced':>10}{'cglc':>10}")
+        for name, a, b in rows:
+            print(f"  {name:36}{f'{a}/{n}':>10}{f'{b}/{n}':>10}")
+        print(f"  {'tokens per question':36}{tok_f:>10.0f}{tok_c:>10.0f}   ({100 * (tok_c / tok_f - 1):+.0f}% for cglc)")
+        print(f"  {'model calls per question':36}{fmean(m.steps + m.ctrl_calls for m in h):>10.1f}"
+              f"{fmean(m.steps + m.ctrl_calls for m in g):>10.1f}")
+        print(f"\n  Questions where only ONE arm was right:  cglc {w}, forced {l}  -> {_verdict(w, l)}")
+        print("  One run per arm: a hint, not a finding. Check the hop columns above before trusting a gap.")
+        print("=" * 70)
+
+
 def report(arms: list[Arm], tasks: dict, grades: dict | None, price: tuple[float, float] | None = None) -> None:
     ids = common_ids(arms)
     if not ids:
@@ -311,3 +339,4 @@ def report(arms: list[Arm], tasks: dict, grades: dict | None, price: tuple[float
     behaviour(arms, ids)
     calibration(arms, tasks, grades, set(ids))
     falsification(arms, ids)
+    headline(arms, ids)

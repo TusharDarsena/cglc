@@ -348,7 +348,7 @@ def main():
                     options=options, settings=now, questions=[t.id for t, _ in pairs])
 
         def run(task, client, trace=trace):
-            controller = (ARMS[a.arm](client, contract=contracts.get(task.id), **options)
+            controller = (ARMS[a.arm](client, contract=contracts.get(task.id), judge_client=getattr(client, "judge", None), **options)
                           if is_cglc else ARMS[a.arm](client))
             return run_worker(task, client, trace, controller=controller, max_steps=a.max_steps, salt=a.salt,
                               searcher=fr.searcher(task.id, hidden.get(task.id, frozenset())) if fr else None,

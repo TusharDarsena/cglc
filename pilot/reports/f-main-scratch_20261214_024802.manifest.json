@@ -1,0 +1,28 @@
+{
+ "stage": "f-main",
+ "made": "20261214_024802",
+ "data": "data/frames/frames_dev_100.jsonl",
+ "tier": "core",
+ "only": null,
+ "grades": "frames_dev_100.json",
+ "runs": [
+  {
+   "label": "frames-forced20",
+   "command": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\03_smoke_test.py --arm forced --max-steps 20 --n 100 --data data/frames/frames_dev_100.jsonl --out-dir runs/frames-dev-scratch --stamp scr --corpus data/frames",
+   "traces": [
+    "frames-forced20_nvidia-nemotron-3.5-lightning-30b-a3b_scr.jsonl"
+   ]
+  },
+  {
+   "label": "frames-cglc20-extract",
+   "command": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\03_smoke_test.py --arm cglc --max-steps 20 --n 100 --data data/frames/frames_dev_100.jsonl --out-dir runs/frames-dev-scratch --stamp scr --corpus data/frames --contract extract --tag extract",
+   "traces": [
+    "frames-cglc20-extract_nvidia-nemotron-3.5-lightning-30b-a3b_scr.jsonl"
+   ]
+  }
+ ],
+ "code_versions": [
+  "2326eda71e"
+ ],
+ "analyze": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\04_analyze.py --trace C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\frames-dev-scratch\\frames-forced20_nvidia-nemotron-3.5-lightning-30b-a3b_scr.jsonl C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\frames-dev-scratch\\frames-cglc20-extract_nvidia-nemotron-3.5-lightning-30b-a3b_scr.jsonl --data data/frames/frames_dev_100.jsonl --scorecard on --grades C:\\Users\\asus\\Downloads\\cglc\\pilot\\grades\\frames_dev_100.json"
+}

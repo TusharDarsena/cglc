@@ -308,6 +308,7 @@ def run_worker(task: Task, client, trace: Trace, *, controller: Controller | Non
     # prompt_id names the dataset's prompt, so an arm that only adds text (`prompted`) stays comparable with
     # the others; the added text has its own id.
     run.log("run_start", model=client.model, arm=controller.name, max_steps=max_steps,
+            judge_model=getattr(getattr(controller, "judge", None), "model", None),
             max_tokens=getattr(client, "max_tokens", None), top_k=top_k, salt=salt,
             prompt_id=PROMPT_ID if base == SYSTEM else prompt_id_of(base),
             **({"prompt_suffix_id": prompt_id_of(controller.system_suffix)} if controller.system_suffix else {}),

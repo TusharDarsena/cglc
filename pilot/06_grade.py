@@ -178,7 +178,7 @@ def main():
 
         def run(task, client):
             t, ans, kind = jobs[task.id]
-            return model_grade(client, task.question, tasks[t][1], ans, a.salt)
+            return model_grade(getattr(client, "judge", None) or client, task.question, tasks[t][1], ans, a.salt)
 
         def on_outcome(o):
             if o.result is None or o.result[0] is None:
@@ -195,7 +195,7 @@ def main():
             try:
                 run_pools([pool], print)
             finally:
-                meta["model"] = keys.model
+                meta["model"] = getattr(getattr(next(iter(keys.clients.values())), "judge", None), "model", keys.model)
             break                                    # one model grades; the rest of the keys are for the same model
         save(out, grades, meta)
     else:
