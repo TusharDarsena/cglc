@@ -13,16 +13,14 @@ Rules that never bend (from `CLAUDE.MD`):
 
 ## 2. Setup
 
-- Worker: `nvidia/nemotron-3.5-super-vl-120b-a12b` on NVIDIA's free hosted API.
-- Keys: 6, `NVIDIA_API_KEY_1` to `_6`, in `inspect dataset/env.env` (not in git). One model name for all. A key is dropped if it fails the start-up check or fails 3 questions in a row.
-- Rate: `07_experiment.py` uses 50 requests a minute per key and 18 questions in flight per key. Both can be set with `--rpm` and `--concurrency`.
+- Worker model: `nvidia/nemotron-3.5-super-vl-120b-a12b` (NVIDIA free hosted API).
+- Judge model: `<fill in the NVIDIA_MODEL_judge name>`. It does the controller checks, contract writing and the FRAMES grader. `forced` never calls the judge. Thinking is switched off for judge calls.
 - Search: BM25 (word matching, no meaning). The worker gets the top 5 results per search.
   - MuSiQue: the question's own 20 paragraphs.
   - FRAMES: all of the corpus (below).
-- Judge and contract calls use the same model, on the same key, with thinking switched off. Nothing in the runner uses a different model for them.
-- Turn cap: 16 on MuSiQue, 20 on FRAMES (the worker's built-in default is 20; the first MuSiQue pilot used 8, per the old notes). Every arm of a stage uses the same cap.
-- The worker's system prompt is in `worker.py` (MuSiQue) and `frames.py` (FRAMES). The prompt hash is recorded in each trace.
-- Every run writes a trace (`pilot/runs/<dataset>/`). It records the code version, settings and every model call. `04_analyze.py` refuses to compare traces made with different settings.
+- Turn cap: 16 on MuSiQue, 20 on FRAMES. Every arm of a stage uses the same cap.
+- The worker's system prompt is in `worker.py` (MuSiQue) and `frames.py` (FRAMES). Its hash is recorded in each trace.
+- Every run writes a trace (`pilot/runs/<dataset>/`) with the code version, settings and every model call. `04_analyze.py` refuses to compare traces made with different settings.
 
 ## 3. Arms (what is run)
 
@@ -115,6 +113,8 @@ Options: `--n 20` fewer questions, `--only cglc` one arm, `--tier full`, `--redo
 - Reports go to `pilot/reports/`, grades to `pilot/grades/`.
 - One arm by hand: `py 03_smoke_test.py --corpus data/frames --n 10 --arm cglc --contract extract --max-steps 20`.
 - Tests: `py -m pytest -q` in `pilot` (235 pass, 1 skipped).
+
+Reading a FRAMES run: `py tools/trace_view.py timeline RUN... --task frames_0090 --text 150` (also `check`, `find`, `rank`, `shown`, `chunk`, `replay` for the repeated-query paging test; details at the top of `tools/trace_view.py`). It shows the chunk text, gold flags, controller verdicts, redirect notes and the BM25 rank of any chunk for every query. Read-only, FRAMES only, caches its index in `pilot/cache/`.
 
 Scripts: `01_make_sample` (MuSiQue sample), `02_check_search` (search behaves as expected), `03_smoke_test` (one arm), `04_analyze` (report, compare arms), `05_sufficiency` (can a model tell if evidence is enough), `06_grade` (grade answers), `07_experiment` (a whole stage).
 

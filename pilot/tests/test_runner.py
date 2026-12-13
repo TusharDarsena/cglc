@@ -51,14 +51,15 @@ def test_keys_for_two_models_form_two_groups_and_model_picks_one(monkeypatch, tm
          "NVIDIA_API_KEY_8": "fake-8", "NVIDIA_MODEL_8": "other/model-b"}
     monkeypatch.setattr(runner.os, "environ", e)
     monkeypatch.setattr(runner, "DEFAULT_ENV_FILE", tmp_path / "does-not-exist.env")   # never the real file
-    monkeypatch.setattr(runner, "make_client", lambda p, *a, **k: SimpleNamespace(name=p.name, model=p.model))
     monkeypatch.setattr(runner, "preflight", lambda client: None)
     args = lambda model: SimpleNamespace(env_file=None, rpm=30, concurrency=3, global_rpm=None,  # noqa: E731
                                          cache_dir=str(tmp_path), max_tokens=8192, model=model)
     both = runner.connect_models(args(None), lambda *_: None)
-    assert [(m.model, len(m.clients)) for m in both] == [("nvidia/model-a", 6), ("other/model-b", 2)]
+    # the keys of one model are joined into one client: its questions are not tied to a key
+    assert [(m.model, len(next(iter(m.clients.values())).lanes), sum(m.concurrency.values())) for m in both] == \
+        [("nvidia/model-a", 6, 18), ("other/model-b", 2, 6)]
     (only,) = runner.connect_models(args("MODEL-B"), lambda *_: None)
-    assert only.model == "other/model-b" and set(only.clients) == {"p7", "p8"}
+    assert only.model == "other/model-b" and [lane.name for lane in next(iter(only.clients.values())).lanes] == ["p7", "p8"]
     with pytest.raises(SystemExit, match="matching --model nothing"):
         runner.connect_models(args("nothing"), lambda *_: None)
 
@@ -66,12 +67,11 @@ def test_keys_for_two_models_form_two_groups_and_model_picks_one(monkeypatch, tm
 def test_a_key_that_fails_the_preflight_check_is_dropped_and_the_rest_are_used(monkeypatch, tmp_path):
     monkeypatch.setattr(runner.os, "environ", env(6))
     monkeypatch.setattr(runner, "DEFAULT_ENV_FILE", tmp_path / "does-not-exist.env")
-    monkeypatch.setattr(runner, "make_client", lambda p, *a, **k: SimpleNamespace(name=p.name, model=p.model))
     monkeypatch.setattr(runner, "preflight", lambda client: "HTTP 401" if client.name == "p3" else None)
     args = SimpleNamespace(env_file=None, rpm=30, concurrency=3, global_rpm=None, cache_dir=str(tmp_path),
                            max_tokens=8192, model=None)
     (keys,) = runner.connect_models(args, lambda *_: None)
-    assert set(keys.clients) == {"p1", "p2", "p4", "p5", "p6"}
+    assert [lane.name for lane in next(iter(keys.clients.values())).lanes] == ["p1", "p2", "p4", "p5", "p6"]
 
 
 # --------------------------------------------------------------- sharing the work

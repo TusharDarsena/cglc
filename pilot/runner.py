@@ -117,13 +117,25 @@ def make_client(p: Profile, cache_dir: str | Path, shared_limiter: RateLimiter |
     own = RateLimiter(p.rpm)
     limiter = MultiLimiter(own, shared_limiter) if shared_limiter else own
     client = ChatClient(p.model, p.api_key, base_url=p.base_url, cache_dir=cache_dir, name=p.name,
-                        max_tokens=max_tokens, limiter=limiter)
+                        max_tokens=max_tokens, limiter=limiter, rpm=p.rpm, max_inflight=p.concurrency)
     if p.judge_model and p.judge_model != p.model:
-        # Same key, same limiter: worker and judge calls share the key's rpm, so the key is never split
-        # into a worker part and a judge part that could sit idle.
-        client.judge = ChatClient(p.judge_model, p.api_key, base_url=p.base_url, cache_dir=cache_dir, name=p.name,
-                                  max_tokens=max_tokens, limiter=limiter)
+        # The same key object (lane): worker and judge calls share the key's rpm and its count of requests in
+        # flight, so the key is never split into a worker part and a judge part that could sit idle.
+        client.judge = client.with_lanes(client.lanes, p.name, model=p.judge_model)
     return client
+
+
+def join_keys(clients: list[ChatClient]) -> ChatClient:
+    """One client over all these keys. Every request goes out on whichever key has room, so no key sits idle while
+    another key's questions are waiting (a question is not tied to the key it started on). The keys, their rate
+    limits and their counters are the ones the single-key clients already had."""
+    if len(clients) == 1:
+        return clients[0]
+    lanes = [lane for c in clients for lane in c.lanes]
+    ring = clients[0].with_lanes(lanes, "all")
+    if clients[0].judge:
+        ring.judge = clients[0].judge.with_lanes(lanes, "all")
+    return ring
 
 
 def preflight(client: ChatClient) -> str | None:
@@ -201,6 +213,7 @@ class Pool:
         self._threads: list[threading.Thread] = []
         self._live = 0
         self.t0 = self.t1 = 0.0
+        self.finish_times: list[float] = []     # when each question ended (success, error or skipped)
 
     # ------------------------------------------------------------ lifecycle
     def start(self) -> None:
@@ -283,6 +296,7 @@ class Pool:
     def _finish(self, outcome: Outcome) -> None:
         with self._lock:
             self.outcomes.append(outcome)
+            self.finish_times.append(time.monotonic())
             self._outstanding -= 1
             if self._on_outcome:
                 self._safe(self._on_outcome, outcome)
@@ -314,6 +328,47 @@ class Pool:
             pass
 
 
+def key_use(pool: Pool) -> dict | None:
+    """What each key did during a finished pool: requests sent per minute (worker and controller; a failed try counts),
+    what failed, and how many questions were still unfinished when each minute began. None for clients without keys
+    of their own (test fakes)."""
+    lanes = [lane for c in pool.clients.values() for lane in getattr(c, "lanes", ())]
+    if not lanes or not pool.t0:
+        return None
+    end = pool.t1 or time.monotonic()
+    minutes = int((end - pool.t0) // 60) + 1
+    requests = {lane.name: [0] * minutes for lane in lanes}
+    for lane in lanes:
+        for t in list(lane.sent):
+            if 0 <= (m := int((t - pool.t0) // 60)) < minutes:      # the startup check came before t0
+                requests[lane.name][m] += 1
+    return {"minutes": minutes, "seconds": [min(60.0, end - pool.t0 - 60.0 * m) for m in range(minutes)],
+            "requests": requests, "cap_per_min": {lane.name: lane.rpm for lane in lanes},
+            "failed": {lane.name: dict(lane.failures) for lane in lanes if lane.failures},
+            "rejected": {lane.name: lane.dead for lane in lanes if lane.dead},
+            "unfinished": [pool.total - sum(1 for f in pool.finish_times if f - pool.t0 < 60.0 * m)
+                           for m in range(minutes)]}
+
+
+def key_use_lines(use: dict) -> list[str]:
+    names, cap = list(use["requests"]), use["cap_per_min"]
+    out = ["  Requests sent per key in each minute of the run (worker and controller together; a failed try counts):",
+           "   min " + "".join(f"{n:>6}" for n in names) + "   total  of cap   questions unfinished"]
+    for m in range(use["minutes"]):
+        row = [use["requests"][n][m] for n in names]
+        room = sum(cap[n] for n in names) * use["seconds"][m] / 60.0       # the last minute is usually a part of one
+        out.append(f"  {m:>4} " + "".join(f"{x:>6}" for x in row)
+                   + f"  {sum(row):>6}  {f'{100 * sum(row) / room:.0f}%' if room > 0 else '-':>6}   {use['unfinished'][m]:>10}")
+    out.append(f"  (a key can send up to {max(cap.values())} a minute. Low use while many questions are unfinished means idle keys; "
+               "low use with few unfinished means the last questions are each waiting on one slow reply after another.)")
+    for n in names:
+        if use["failed"].get(n):
+            out.append(f"  {n}: failed requests " + ", ".join(f"{k} {v}" for k, v in sorted(use["failed"][n].items())))
+    for n, why in use["rejected"].items():
+        out.append(f"  {n}: STOPPED, {why}")
+    return out
+
+
 # ------------------------------------------------------------------ for scripts
 def add_client_args(ap) -> None:
     ap.add_argument("--rpm", type=int, default=30, help="requests/minute cap PER KEY")
@@ -336,7 +391,8 @@ class ModelKeys:
 
 
 def connect_models(args, log: Callable[[str], None] = print) -> list[ModelKeys]:
-    """Load the env file, build one client per key and drop keys that fail preflight."""
+    """Load the env file, build one client per key, drop keys that fail preflight and join the rest into one client
+    (concurrency: the questions in flight over all of them, --concurrency per key)."""
     env_file = args.env_file or (DEFAULT_ENV_FILE if DEFAULT_ENV_FILE.exists() else None)
     if env_file:
         log(f"loaded {load_env_file(env_file)} variables from {env_file}")
@@ -352,6 +408,10 @@ def connect_models(args, log: Callable[[str], None] = print) -> list[ModelKeys]:
         if only and only.lower() not in model.lower():
             log(f"\nmodel {model}: skipped (--model {only})")
             continue
+        judges = {p.judge_model if p.judge_model and p.judge_model != p.model else None for p in group}
+        if len(judges) > 1:     # a request may go out on any key, so every key of a model must use the same judge model
+            raise SystemExit(f"configuration error: the keys of {model} name different judge models; "
+                             "use one NVIDIA_MODEL_judge for them all")
         log(f"\nmodel {model}: checking {len(group)} key(s) ...")
         clients, concurrency = {}, {}
         for p in group:
@@ -361,7 +421,10 @@ def connect_models(args, log: Callable[[str], None] = print) -> list[ModelKeys]:
             if problem is None:
                 clients[p.name], concurrency[p.name] = client, p.concurrency
         if clients:
-            ready.append(ModelKeys(model, clients, concurrency))
+            ring = join_keys(list(clients.values()))
+            if len(clients) > 1:
+                log(f"  the {len(clients)} keys share the work: each request goes to whichever key has room")
+            ready.append(ModelKeys(model, {ring.name: ring}, {ring.name: sum(concurrency.values())}))
         else:
             log(f"  no usable key for {model}; skipping this model")
     if not ready:

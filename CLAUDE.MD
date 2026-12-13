@@ -7,6 +7,14 @@
 - Old docs are in `old archive stale/`. They are out of date. Do not use them.
 - If a doc and the code disagree, the code is right. Fix the doc.
 
+## Debugging a FRAMES run: use `pilot/tools/trace_view.py`
+Traces keep only chunk ids and scores, not text, so questions like "was the passage ever shown?" or "what rank did that query give the chunk?" cannot be answered from the trace alone. Use the tool. Do not rebuild the index or write your own timeline script (that cost a whole session once).
+- Run from `pilot`. Start with `py tools/trace_view.py check RUN...`. It must say 0 differ, or ranks cannot be trusted.
+- Then `py tools/trace_view.py timeline forcedRUN cglcRUN --task frames_0090 --text 150` for the story of one question. The other commands are listed at the top of the file.
+- `replay RUN... --fact NAME=id,id` is the "what if a repeated query returned the next page?" test, and it says whether a stall checkpoint came right after each repeat. It does not simulate the worker's later choices: an upper bound, not a prediction.
+- It reads gold on purpose (diagnosis only). Keep it and any new analysis helpers in `pilot/tools/`, not top-level `pilot/*.py`, so `tracelog.code_version()` does not change.
+- Say "shown" only as "in the top 5 of a search": that is all the worker sees.
+
 ## Things agents keep getting wrong
 - The runs compared are `forced` (without CGLC) and `cglc`. Never compare against `base` alone.
 - On FRAMES the contract source is **not decided** by the user. Extraction is a test, not a decision. Do not describe it as settled.

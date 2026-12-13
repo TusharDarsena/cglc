@@ -1,7 +1,10 @@
 """Thread-safe client for NVIDIA's OpenAI-compatible API.
 
-Uses a shared rate limiter (30 RPM by default), disk caching, and retries
+Uses a rate limiter per API key (30 RPM by default), disk caching, and retries
 for transient failures (429, 5xx, network errors). Retries share the limiter.
+
+A client can hold several keys ("lanes"). Each request then goes out on whichever key has room, so no key sits
+idle while another key's requests are waiting, and a key that fails rests alone.
 
 Cache keys include the full request and `salt`, but exclude the API key.
 Changing `salt` forces an independent replicate.
@@ -63,18 +66,37 @@ class RateLimiter:
         self._blocked_until = 0.0
         self._lock = threading.Lock()
 
+    def _delay(self, now: float) -> float:
+        """Seconds until a request may go (0.0 = now). Caller holds the lock."""
+        while self._stamps and now - self._stamps[0] >= self.WINDOW:
+            self._stamps.popleft()
+        delay = max(0.0, self._blocked_until - now)
+        if delay == 0.0 and len(self._stamps) >= self._rpm:
+            delay = self.WINDOW - (now - self._stamps[0])
+        return delay
+
+    def try_acquire(self) -> float:
+        """Take a slot and return 0.0, or take nothing and return the seconds until one is free."""
+        with self._lock:
+            now = self._clock()
+            delay = self._delay(now)
+            if delay == 0.0:
+                self._stamps.append(now)
+            return delay
+
+    def ready_in(self) -> float:
+        """Like try_acquire, but takes nothing."""
+        with self._lock:
+            return self._delay(self._clock())
+
+    def used(self) -> int:
+        """Requests sent in the last 60 s."""
+        with self._lock:
+            self._delay(self._clock())
+            return len(self._stamps)
+
     def wait(self) -> None:
-        while True:
-            with self._lock:
-                now = self._clock()
-                while self._stamps and now - self._stamps[0] >= self.WINDOW:
-                    self._stamps.popleft()
-                delay = max(0.0, self._blocked_until - now)
-                if delay == 0.0:
-                    if len(self._stamps) < self._rpm:
-                        self._stamps.append(now)
-                        return
-                    delay = self.WINDOW - (now - self._stamps[0])
+        while (delay := self.try_acquire()) > 0.0:
             self._sleep(delay)  # outside the lock, so other threads can queue behind us
 
     def penalize(self, seconds: float) -> None:
@@ -93,29 +115,93 @@ class MultiLimiter:
         for limiter in self._limiters:
             limiter.wait()
 
+    def try_acquire(self) -> float:
+        wait = max(limiter.ready_in() for limiter in self._limiters)    # look first: a slot taken from one limiter
+        if wait > 0.0:                                                  # and then refused by the next is wasted
+            return wait
+        for limiter in self._limiters:
+            if (delay := limiter.try_acquire()) > 0.0:                  # lost a race: slots already taken stay taken
+                return delay
+        return 0.0
+
+    def ready_in(self) -> float:
+        return max(limiter.ready_in() for limiter in self._limiters)
+
+    def used(self) -> int:
+        return self._limiters[0].used()                                 # the key's own limiter, not the shared one
+
     def penalize(self, seconds: float) -> None:
         for limiter in self._limiters:
             limiter.penalize(seconds)
 
 
-class ChatClient:
-    def __init__(self, model: str, api_key: str, *, base_url: str = DEFAULT_BASE_URL,
-                 rpm: int = 30, cache_dir: str | Path = "cache", temperature: float = 0.0,
-                 max_tokens: int = DEFAULT_MAX_TOKENS, max_retries: int = 5, timeout: float = 120.0,
-                 name: str = "default", limiter=None,
-                 session=None, clock=time.monotonic, sleep=time.sleep):
-        if not model:
-            raise ValueError("model id is required (copy it from the model's page on build.nvidia.com)")
+class Lane:
+    """One API key with its own rate limit. A client holding several lanes sends each request on whichever lane has
+    room, so a key never sits idle while another key's questions are waiting. The key itself is never printed."""
+
+    def __init__(self, name: str, api_key: str, limiter, url: str, *, rpm: int = 0, max_inflight: int | None = None):
         if not api_key:
             raise ValueError("api key is required")
-        self.model, self.name, self._key = model, name, api_key
-        self._url = base_url.rstrip("/") + "/chat/completions"
+        self.name, self.limiter, self.url, self.rpm, self.max_inflight = name, limiter, url, rpm, max_inflight
+        self._key = api_key
+        self._lock = threading.Lock()
+        self.inflight = 0
+        self.attempts = 0                  # every HTTP request sent, failed ones included
+        self.sent: list[float] = []        # clock time of each one, for the per-minute table
+        self.failures: dict[str, int] = {}  # "429", "5xx", "timeout/network", "other"
+        self.dead: str | None = None       # set when the server rejects the key (401/403): no request goes here again
+
+    @property
+    def key(self) -> str:
+        return self._key
+
+    def __repr__(self) -> str:
+        return f"Lane({self.name})"
+
+    def reserve(self, force: bool = False) -> bool:
+        """Count one request in flight; False if this lane is at its in-flight cap (force ignores the cap)."""
+        with self._lock:
+            if not force and self.max_inflight is not None and self.inflight >= self.max_inflight:
+                return False
+            self.inflight += 1
+            return True
+
+    def release(self) -> None:
+        with self._lock:
+            self.inflight = max(0, self.inflight - 1)
+
+    def count(self, now: float) -> None:
+        with self._lock:
+            self.attempts += 1
+            self.sent.append(now)
+
+    def fail(self, kind: str) -> None:
+        with self._lock:
+            self.failures[kind] = self.failures.get(kind, 0) + 1
+
+
+class ChatClient:
+    def __init__(self, model: str, api_key: str = "", *, base_url: str = DEFAULT_BASE_URL,
+                 rpm: int = 30, cache_dir: str | Path = "cache", temperature: float = 0.0,
+                 max_tokens: int = DEFAULT_MAX_TOKENS, max_retries: int = 5, timeout: float = 120.0,
+                 name: str = "default", limiter=None, lanes: list[Lane] | None = None, max_inflight: int | None = None,
+                 session=None, clock=time.monotonic, sleep=time.sleep):
+        """One key (api_key, with its limiter or `rpm`), or `lanes`: several keys that share this client's requests."""
+        if not model:
+            raise ValueError("model id is required (copy it from the model's page on build.nvidia.com)")
+        if lanes is None:
+            if not api_key:
+                raise ValueError("api key is required")
+            lanes = [Lane(name, api_key, limiter if limiter is not None else RateLimiter(rpm, clock, sleep),
+                          base_url.rstrip("/") + "/chat/completions", rpm=rpm, max_inflight=max_inflight)]
+        elif not lanes:
+            raise ValueError("a client needs at least one key")
+        self.model, self.name, self.lanes = model, name, lanes
         self._temperature, self.max_tokens = temperature, max_tokens
         self._max_retries, self._timeout = max_retries, timeout
         self._injected_session = session
         self._local = threading.local()
         self._clock, self._sleep = clock, sleep
-        self._limiter = limiter if limiter is not None else RateLimiter(rpm, clock, sleep)
         self._cache = Path(cache_dir)
         self._cache.mkdir(parents=True, exist_ok=True)
         self._count_lock = threading.Lock()
@@ -127,6 +213,13 @@ class ChatClient:
     def from_env(cls, **kw) -> "ChatClient":
         return cls(os.environ.get("NVIDIA_MODEL", ""), os.environ.get("NVIDIA_API_KEY", ""),
                    base_url=os.environ.get("NVIDIA_BASE_URL", DEFAULT_BASE_URL), **kw)
+
+    def with_lanes(self, lanes: list[Lane], name: str, model: str | None = None) -> "ChatClient":
+        """The same client (settings, cache; `model` if given) sending its requests over `lanes`, which are shared,
+        not copied: two clients on the same lanes use one rate limit per key."""
+        return ChatClient(model or self.model, cache_dir=self._cache, temperature=self._temperature, max_tokens=self.max_tokens,
+                          max_retries=self._max_retries, timeout=self._timeout, name=name, lanes=lanes,
+                          session=self._injected_session, clock=self._clock, sleep=self._sleep)
 
     # ------------------------------------------------------------ cache
     def _payload(self, messages: list[dict], tools: list[dict] | None, extra: dict | None = None) -> dict:
@@ -186,19 +279,46 @@ class ChatClient:
         except PermissionError:
             tmp.unlink(missing_ok=True)
 
+    def _take_lane(self) -> Lane:
+        """Wait for a key that can send a request now, and reserve it (the caller releases it). With one key this is
+        the plain rate limiter. With several, the key that has sent the fewest requests lately wins, so every key fills
+        up evenly, and a key that is cooling down, full or rejected is skipped. Nothing is tied to a key: the next
+        request of the same question may go out on another one."""
+        if len(self.lanes) == 1:
+            lane = self.lanes[0]
+            lane.limiter.wait()
+            lane.reserve(force=True)
+            return lane
+        while True:
+            wait = None
+            for lane in sorted((l for l in self.lanes if l.dead is None), key=lambda l: l.limiter.used()):
+                if not lane.reserve():
+                    delay = 0.05                      # at its cap of requests in flight: look again soon
+                else:
+                    delay = lane.limiter.try_acquire()
+                    if delay == 0.0:
+                        return lane
+                    lane.release()
+                wait = delay if wait is None else min(wait, delay)
+            if wait is None:
+                raise LLMError("every API key was rejected by the server (HTTP 401/403)", 401)
+            self._sleep(max(0.01, min(wait, 1.0)))
+
     def _post_with_retries(self, payload: dict) -> tuple[dict, float]:
-        headers = {"Authorization": f"Bearer {self._key}", "Content-Type": "application/json"}
         last, status = "no attempt made", None
         for attempt in range(self._max_retries + 1):
-            self._limiter.wait()
+            lane = self._take_lane()
+            lane.count(self._clock())
             with self._count_lock:
                 self.calls_made += 1
+            headers = {"Authorization": f"Bearer {lane.key}", "Content-Type": "application/json"}
             t0 = self._clock()
             retry_after = None
             try:
-                r = self._session().post(self._url, headers=headers, json=payload, timeout=self._timeout)
+                r = self._session().post(lane.url, headers=headers, json=payload, timeout=self._timeout)
             except (requests.ConnectionError, requests.Timeout) as e:
                 last, status = f"network error: {type(e).__name__}", None
+                lane.fail("timeout/network")
             else:
                 status = r.status_code
                 body = (r.text or "")[:500]
@@ -206,16 +326,29 @@ class ChatClient:
                     try:
                         return r.json(), self._clock() - t0
                     except ValueError:
-                        pass  # truncated or non-JSON body: retry like a server error
+                        lane.fail("other")  # truncated or non-JSON body: retry like a server error
                 elif status != 429 and status < 500:
+                    lane.fail("4xx")
+                    if status in (401, 403) and len(self.lanes) > 1:
+                        lane.dead = f"HTTP {status}: this API key was rejected"
+                        if any(other.dead is None for other in self.lanes):
+                            last = f"HTTP {status}: {body}"
+                            continue                      # another key takes the request
                     raise LLMError(f"HTTP {status} (not retryable): {body}", status)
-                if status == 429:
+                elif status == 429:
                     with self._count_lock:
                         self.rate_limited += 1
+                    lane.fail("429")
+                else:
+                    lane.fail("5xx")
                 last = f"HTTP {status}: {body}"
                 header = r.headers.get("Retry-After", "")
                 retry_after = float(header) if header.replace(".", "", 1).isdigit() else None
+            finally:
+                lane.release()
             if attempt < self._max_retries:
-                self._limiter.penalize(retry_after if retry_after is not None
-                                       else min(2.0 ** (attempt + 1), 60.0))
+                delay = retry_after if retry_after is not None else min(2.0 ** (attempt + 1), 60.0)
+                lane.limiter.penalize(delay)      # this key rests; the others carry on
+                if len(self.lanes) > 1:
+                    self._sleep(delay)            # and this request keeps its own backoff before it picks a key again
         raise LLMError(f"gave up after {self._max_retries + 1} attempts; last: {last}", status)

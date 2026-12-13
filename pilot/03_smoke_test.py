@@ -53,7 +53,7 @@ from arms import ARMS  # noqa: E402
 from contract import (ContractError, check_no_answers, contains_seq, extract_contract, from_texts,  # noqa: E402
                       toks)
 from policy import Config  # noqa: E402
-from runner import (Pool, add_client_args, connect_models, interleave_by_hops,  # noqa: E402
+from runner import (Pool, add_client_args, connect_models, interleave_by_hops, key_use, key_use_lines,  # noqa: E402
                     run_pools, trace_path)
 from scoring import score_answer  # noqa: E402
 from search import PoolSearch  # noqa: E402
@@ -91,10 +91,17 @@ def summarize(pool, path):
         f"{pool.elapsed / 60:.1f} min")
     for name, client in pool.clients.items():
         state = pool.state[name]
-        say(f"  {name}: {state.done} questions, {state.errors} errors, {client.calls_made} HTTP calls, "
-            f"{client.rate_limited} rate-limited{', RETIRED: ' + state.retired if state.retired else ''}")
-        if client.rate_limited > 0.10 * max(1, client.calls_made):
+        lanes = getattr(client, "lanes", None)       # a client over several keys counts per key; a fake does not
+        sent = sum(lane.attempts for lane in lanes) if lanes else client.calls_made
+        limited = sum(lane.failures.get("429", 0) for lane in lanes) if lanes else client.rate_limited
+        say(f"  {name}: {state.done} questions, {state.errors} errors, {sent} HTTP requests, "
+            f"{limited} rate-limited (429){', RETIRED: ' + state.retired if state.retired else ''}")
+        if limited > 0.10 * max(1, sent):
             say("     >> over 10% of requests were 429: lower --rpm or add --global-rpm")
+    if use := key_use(pool):
+        say("")
+        for line in key_use_lines(use):
+            say(line)
     say(f'  analyse: py 04_analyze.py --trace "{path}" --diagnose')
 
 
@@ -364,7 +371,9 @@ def main():
     try:
         run_pools([pool for pool, _, _ in jobs], say)
     finally:
-        for _, trace, _ in jobs:
+        for pool, trace, _ in jobs:
+            if use := key_use(pool):
+                trace.event("key_use", **use)      # what each key did, minute by minute, kept with the answers
             trace.close()
     for pool, _, path in jobs:
         summarize(pool, path)
