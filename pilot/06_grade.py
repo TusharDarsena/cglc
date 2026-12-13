@@ -3,13 +3,6 @@
   py 06_grade.py --trace runs/frames-base20_....jsonl runs/frames-cglc20_....jsonl --data data/frames/frames_dev_100.jsonl
   py 04_analyze.py --trace ... --data ... --grades grades/frames_dev_100.json
 
-Every distinct (question, answer) in the traces is graded once, whether it was the final answer or a draft a
-controller refused. Two stages:
-  1. by code: no answer is wrong; an exact match after normalising, or the same number, date or Roman numeral
-     written another way (values.same), is right. These never reach a model.
-  2. by a model: everything else, given ONLY the question, the reference answer and the submitted answer.
-     It is scoring, not part of any arm: it never sees an article, a trace, a controller message or which arm
-     produced the answer.
 
 Why a model at all: about half of FRAMES answers are a calculation or a sentence ("12 years", "Three. Spielberg,
 Demme, Eastwood."), so exact match calls right answers wrong. Why it is audited: the grader is a model too.

@@ -16,7 +16,7 @@ def said(events):
 def test_a_stalled_worker_is_told_what_was_counted_and_nothing_more():
     res, ev, _ = F.run([[S(Q1)]] * 6, max_steps=8)
     assert res.outcome == "capped" and res.answer is None
-    assert any("returned only paragraphs you had already read" in n for n in F.notes(ev))
+    assert any("found little or nothing you had not already read" in n for n in F.notes(ev))
     assert not any(INTERNAL.search(t) for t in said(ev))
 
 
@@ -59,7 +59,7 @@ def test_a_refusal_with_no_turn_left_to_repair_it_says_so_and_stops_the_run():
 
 def test_budget_tiers_say_how_many_turns_are_left_and_nothing_else():
     res, ev, _ = F.run([[S(Q1)], [S(SUB1)], [S("record label")], [S("performer label")]], max_steps=4)
-    assert [n for n in F.notes(ev) if n.startswith("Turns left")]
+    assert [n for n in F.notes(ev) if "Turns left, including this one" in n]
     assert not any(INTERNAL.search(t) for t in said(ev))
 
 

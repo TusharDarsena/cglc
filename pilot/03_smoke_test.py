@@ -1,14 +1,13 @@
 """Step 3: run one arm over the sample, on several API keys at once.
 
   py 03_smoke_test.py --n 100 --arm base
-  py 03_smoke_test.py --n 100 --arm budget
   py 03_smoke_test.py --n 100 --arm forced
   py 03_smoke_test.py --n 100 --arm base --max-steps 16
 
-CGLC arms (cglc, cglc-nostall, cglc-noscore, cglc-gate, cglc-fixed, cglc-always):
+CGLC (arm cglc):
   py 03_smoke_test.py --n 100 --arm cglc                       contract = MuSiQue's own sub-questions
   py 03_smoke_test.py --n 100 --arm cglc --contract extract    contract = one model call on the question
-  py 03_smoke_test.py --n 100 --arm cglc --cglc-opt notes=false --cglc-opt short=2
+  py 03_smoke_test.py --n 100 --arm cglc --cglc-opt max_refusals=2 --cglc-opt short=2
 
 Reference arms: `closed` (no search: what the model knows) and `prompted` (the `forced` arm plus a generic
 "check every fact before you answer" instruction: can a plain prompt do what the controller does?).
@@ -179,7 +178,7 @@ def is_test_file(data: str, fr) -> bool:
 
 def settings_of(a, fr, options) -> dict:
     """Everything chosen on the dev set that a test run must repeat exactly. `fr` is the FRAMES data, or None for MuSiQue."""
-    cglc = Config.make({**ARMS[a.arm].defaults, **options}).to_json() if a.arm.startswith("cglc") else None
+    cglc = Config.make(options).to_json() if a.arm.startswith("cglc") else None
     suffix = ARMS[a.arm].system_suffix
     found = {"max_steps": a.max_steps, "top_k": TOP_K, "max_tokens": a.max_tokens,
              "corpus": fr.corpus.version if fr else PoolSearch.version,
@@ -305,7 +304,7 @@ def main():
     if is_cglc or a.contracts_only:
         options.setdefault("salt", a.salt)   # the checkpoint calls follow the worker's replicate
         try:                                  # a typo in --cglc-opt should stop the run now, not fail every question
-            Config.make({**(ARMS[a.arm].defaults if is_cglc else {}), **options})
+            Config.make(options)
         except ValueError as e:
             raise SystemExit(f"bad --cglc-opt: {e}")
 

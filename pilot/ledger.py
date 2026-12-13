@@ -102,9 +102,9 @@ def _as_int(x) -> int | None:
 
 class Ledger:
     def __init__(self, contract: Contract, max_receipts: int = 3, min_overlap: float = 0.8,
-                 sticky: bool = True, value_min_share: float = 0.5):
+                 value_min_share: float = 0.5):
         self.contract, self.max_receipts = contract, max_receipts
-        self.min_overlap, self.sticky, self.value_min_share = min_overlap, sticky, value_min_share
+        self.min_overlap, self.value_min_share = min_overlap, value_min_share
         self.entries = {o.id: Entry() for o in contract.obligations}
 
     # ------------------------------------------------------------ reading
@@ -229,7 +229,7 @@ class Ledger:
             if status == "SUPPORTED" and any(self.entries[d].status != "SUPPORTED" for d in o.depends):
                 status = "PARTIAL"; notes.append(f"{o.id}: depends on an item that is not supported")
 
-            if self.sticky and e.status == "SUPPORTED" and VALUE[status] < 1.0 and not contradiction:
+            if e.status == "SUPPORTED" and VALUE[status] < 1.0 and not contradiction:
                 notes.append(f"{o.id}: judge lowered a supported item without a contradiction; kept")
                 continue
 

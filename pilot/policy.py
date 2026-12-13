@@ -14,22 +14,14 @@ from worker import ALL_TOOLS
 
 LEVEL = {"LOW": 0.0, "MEDIUM": 0.5, "HIGH": 1.0}      # doc 14.5, fixed before any evaluation
 ACTIONS = ("VERIFY", "REDIRECT", "CONTINUE")           # also the tie-break order: the doc's fallback order
-TRIGGERS = frozenset({"finalize", "lease", "stall", "tier", "silence", "blocker", "every_action"})
-MANDATORY = frozenset({"finalize", "lease", "stall", "tier", "silence", "blocker"})     # doc 5.1: every mandatory event
 SUBMIT_ONLY = ("submit_answer",)
 
 
 @dataclass(frozen=True)
 class Config:
-    # --- when the semantic controller runs (doc 5.1)
-    # Default: every mandatory event of doc 5.1: the worker tries to finish, a lease runs out, searches stall,
-    # a budget tier is crossed, the search tool returns nothing (the only blocker the controller can see
-    # without a model call), or too many searches pass with no checkpoint. Doc 7.4 allows lowering the
-    # checkpoint rate only after the controller's cost is measured to exceed its benefit; that lowered setting
-    # is the arm `cglc-lean` (finalize, stall, tier). Its reason was a comment from the cap-8 pilot: lease and
-    # silence checkpoints had produced 90 of 95 "keep searching" notes to a worker that already held every
-    # needed paragraph. That note no longer exists (see cglc._notice), so the full set is measured again.
-    triggers: frozenset = MANDATORY
+    # --- when the semantic controller runs: every mandatory event of doc 5.1 (the worker tries to finish, a lease
+    # runs out, searches stall, a budget tier is crossed, the search tool returns nothing, or too many searches pass
+    # with no checkpoint). See cglc.CGLC._triggers.
     tiers: tuple = (0.5, 0.75)         # budget tiers: share of the turn budget already used
     max_silence: int = 8               # searches without a checkpoint before one is forced: a backstop, so it must
                                        # be longer than the longest lease (extended = 5), or it never fires first
@@ -43,7 +35,6 @@ class Config:
     standard: int = 3
     extended: int = 5
     # --- action score (doc 14.4-14.5); the doc leaves these open, so they are fixed here once
-    use_scoring: bool = True           # False = rule-only policy (the doc's ablation)
     lam_verify: float = 0.3
     lam_redirect: float = 0.3
     lam_gap: float = 0.3
@@ -51,20 +42,11 @@ class Config:
     lam_budget: float = 1.0
     epsilon: float = 0.05
     # --- ledger
-    sticky: bool = True                # a SUPPORTED item is not lowered unless a contradiction is reported
-    persistent_ledger: bool = True     # False = start every checkpoint from nothing (fixed-checkpoint ablation)
     max_receipts: int = 3
     quote_min_overlap: float = 0.8
     value_min_share: float = 0.5       # share of a value's words that must be in the quote or paragraph title (1.0 = all);
                                        # a value that appears whole in the cited paragraph passes regardless
     # --- what the worker is told (cglc.py::_notice and _refusal: facts only, never a search to run)
-    leases: bool = True                # False = "answer now" never restricts tools
-    notes: bool = True                 # False = checkpoints still run, but only rejections reach the worker
-    tell_lease: bool = True            # the worker is told the lease: the items it covers, the searches allowed, and
-                                       # for REDIRECT a coarse angle (doc 3.3, 6.2). Never a query. False = the notes
-                                       # carry only what the controller counted itself
-    redirect: bool = True              # False = REDIRECT is never chosen: a longer lease in the same direction
-                                       # takes its place (the "extra budget" side of falsification test 4)
     resolve_placeholders: bool = False # True = show an earlier item's judged value inside a later item's text
                                        # (off: the judge's value was wrong in 29 of 200 cases in the pilot)
     last_turn_submit_only: bool = True # last turn: only submit_answer is offered (same text as the `forced` arm)
@@ -99,8 +81,6 @@ class Config:
             raise ValueError(f"unknown CGLC option(s) {bad}; known: {sorted(known)}")
         default = cls()
         cfg = cls(**{k: _coerce(getattr(default, k), v) for k, v in options.items()})
-        if not cfg.triggers <= TRIGGERS or "finalize" not in cfg.triggers:
-            raise ValueError(f"triggers must include 'finalize' and be within {sorted(TRIGGERS)}")
         if min(cfg.short, cfg.standard, cfg.extended) < 1:
             raise ValueError("lease sizes must be at least 1")
         if cfg.blocker_patience < 1:
@@ -108,8 +88,7 @@ class Config:
         return cfg
 
     def to_json(self) -> dict:
-        return {f.name: (sorted(v) if isinstance(v, frozenset) else v)
-                for f in fields(self) for v in [getattr(self, f.name)]}
+        return {f.name: getattr(self, f.name) for f in fields(self)}
 
 
 def _coerce(default, raw):
@@ -122,8 +101,6 @@ def _coerce(default, raw):
         return int(raw)
     if isinstance(default, float):
         return float(raw)
-    if isinstance(default, frozenset):
-        return frozenset(x.strip() for x in raw.split(",") if x.strip())
     if isinstance(default, tuple):
         return tuple(float(x) for x in raw.split(",") if x.strip())
     return raw
@@ -222,8 +199,7 @@ def rules() -> dict:
         "first_lease": "extended if the contract has 3 or more items, else standard; at most max_steps - 1",
         "lease_size": "VERIFY and REDIRECT: short. Otherwise short if confidence is LOW, one item or fewer is "
                       "unresolved, or 3 turns or fewer are left; extended if 2 or more items are ready and "
-                      "budget pressure is under 0.5; else standard. With redirect off, a CONTINUE after a stall or a "
-                      "check that made no progress is standard (the lease a REDIRECT would have replaced)",
+                      "budget pressure is under 0.5; else standard",
         "fallback_when_no_action_has_positive_utility": "VERIFY, else REDIRECT if stalled, else the shortest lease",
         "finalize_lease": "cap 1; only submit_answer is offered once `finalize_escalate_after` such notes were ignored",
         "lease_ends_when": "searches since issue >= cap, or turns since issue >= budget_cap",
@@ -241,20 +217,11 @@ def _rho(c: Ctx) -> float:
     return 1.0 - min(1.0, max(0.0, c.turns_left / c.max_steps))
 
 
-def _no_redirect_instead(c: Ctx) -> bool:
-    """With REDIRECT switched off, a check that would have redirected (the search is stalled, or the last lease made no
-    progress) gets a longer lease in the same direction instead. A REDIRECT lease is one search; without this the
-    switched-off arm would hand out the same one search and falsification test 4 would compare nothing."""
-    return not c.cfg.redirect and (c.stalled or not c.productive)
-
-
 def _cap(action: str, c: Ctx, avail: int) -> int:
     """Searches the lease allows. VERIFY may be 0: re-reading what is already there needs no search."""
     cfg = c.cfg
     if action in ("VERIFY", "REDIRECT"):
         size = cfg.short
-    elif _no_redirect_instead(c):
-        size = cfg.standard                                 # the "extra budget" side of falsification test 4
     elif c.confidence == "LOW" or len(c.unresolved) <= 1 or c.turns_left <= 3:
         size = cfg.short                                    # high uncertainty or near-final
     elif len(c.ready) >= 2 and _rho(c) < 0.5:
@@ -277,7 +244,7 @@ def _feasible(action: str, c: Ctx, avail: int) -> bool:
         return False                                        # a search now could never be read
     if action == "CONTINUE":
         return bool(c.unresolved) or c.process_gap
-    return c.cfg.redirect and bool(c.alternative.strip()) and bool(c.unresolved)   # REDIRECT needs a plausible alternative
+    return bool(c.alternative.strip()) and bool(c.unresolved)   # REDIRECT needs a plausible alternative
 
 
 def _score(action: str, c: Ctx, cap: int) -> dict:
@@ -311,7 +278,7 @@ def decide(c: Ctx) -> Decision:
     if g.evidence and g.process and not c.has_draft:
         # Everything required is supported but the worker has not proposed an answer: the next
         # lease is permission to finalize. (The worker still has to pass the gate.)
-        restrict = cfg.leases and (cfg.finalize_restricts_tools or c.finalize_nudges >= cfg.finalize_escalate_after)
+        restrict = cfg.finalize_restricts_tools or c.finalize_nudges >= cfg.finalize_escalate_after
         return Decision("CONTINUE", ["READY_NO_CANDIDATE"], intent="FINALIZE", cap=1, targets=(),
                         tools=SUBMIT_ONLY if restrict else ALL_TOOLS, test="the worker proposes an answer")
     if avail < 1 and not c.verify:
@@ -323,30 +290,18 @@ def decide(c: Ctx) -> Decision:
     if not feasible:
         return Decision("REPORT_BLOCKED", ["NO_FEASIBLE_ACTION", *g.reasons], scores=scores)
 
-    reasons: list[str] = []
-    if cfg.use_scoring:
-        best = max(feasible, key=lambda a: (scores[a]["r"], -ACTIONS.index(a)))
-        if scores[best]["r"] > 0:
-            choice, reasons = best, ["BEST_VALUE_PER_BUDGET"]
-        else:                          # every feasible action has non-positive utility: doc 14.6 fallback
-            if "VERIFY" in feasible:
-                choice, reasons = "VERIFY", ["FALLBACK_VERIFY"]
-            elif "REDIRECT" in feasible and c.stalled:
-                choice, reasons = "REDIRECT", ["FALLBACK_REDIRECT"]
-            else:
-                choice, reasons = feasible[-1], ["FALLBACK_SHORTEST_LEASE"]
-            if not (choice == "CONTINUE" and _no_redirect_instead(c)):      # that lease is meant to be the longer one
-                caps[choice] = max(0 if choice == "VERIFY" else 1, min(cfg.short, avail))
-                scores[choice]["cap"] = caps[choice]
-    else:                              # rule-only policy
+    best = max(feasible, key=lambda a: (scores[a]["r"], -ACTIONS.index(a)))
+    if scores[best]["r"] > 0:
+        choice, reasons = best, ["BEST_VALUE_PER_BUDGET"]
+    else:                          # every feasible action has non-positive utility: doc 14.6 fallback
         if "VERIFY" in feasible:
-            choice, reasons = "VERIFY", ["RULE_VERIFY"]
-        elif "REDIRECT" in feasible and (c.stalled or not c.productive):
-            choice, reasons = "REDIRECT", ["RULE_REDIRECT"]
-        elif "CONTINUE" in feasible:
-            choice, reasons = "CONTINUE", ["RULE_CONTINUE"]
+            choice, reasons = "VERIFY", ["FALLBACK_VERIFY"]
+        elif "REDIRECT" in feasible and c.stalled:
+            choice, reasons = "REDIRECT", ["FALLBACK_REDIRECT"]
         else:
-            choice, reasons = feasible[0], ["RULE_FIRST_FEASIBLE"]
+            choice, reasons = feasible[-1], ["FALLBACK_SHORTEST_LEASE"]
+        caps[choice] = max(0 if choice == "VERIFY" else 1, min(cfg.short, avail))
+        scores[choice]["cap"] = caps[choice]
 
     intent = {"CONTINUE": "RESOLVE", "VERIFY": "VERIFY", "REDIRECT": "REDIRECT"}[choice]
     test = ("the doubtful item is confirmed or corrected" if choice == "VERIFY"

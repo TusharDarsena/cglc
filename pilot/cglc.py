@@ -20,7 +20,7 @@ from checkpoint import Judgment, build_packet, run_checkpoint
 from contract import (DUTY, Contract, ContractError, contains_seq, extract_contract, from_texts, outside_facts,
                       toks)
 from ledger import Ledger, effectiveness
-from policy import MANDATORY, Config, Ctx, Decision, Gate, Lease, decide, initial_cap, rules
+from policy import Config, Ctx, Decision, Gate, Lease, decide, initial_cap, rules
 from signals import search_signals
 from worker import ALL_TOOLS, Controller, RunState, Turn
 
@@ -38,11 +38,10 @@ def _consistent(draft: str, value: str) -> bool:
 
 class CGLC(Controller):
     name = "cglc"
-    defaults: dict = {}                 # per-arm presets (see PRESETS)
 
     def __init__(self, client=None, contract: Contract | None = None, *, judge_client=None, **options):
         super().__init__(client, contract)
-        self.cfg = Config.make({**self.defaults, **options})
+        self.cfg = Config.make(options)
         self.judge = judge_client or client
         self.ledger: Ledger | None = None
         self.lease: Lease | None = None
@@ -77,7 +76,7 @@ class CGLC(Controller):
             # options is reported at finalization, where the worker's own answer can still be judged.
             if decision.type in ("REPORT_BLOCKED", "ASK_USER") and "MATERIAL_BLOCKER" in decision.reasons:
                 return Turn(stop=True)
-            if message and self.cfg.notes:
+            if message:
                 return Turn(note=message, tools=self.lease.tools, forced=self.lease.forced)
         return Turn(tools=self.lease.tools, forced=self.lease.forced)
 
@@ -111,7 +110,7 @@ class CGLC(Controller):
                 self._spend(*e.used, sum(seconds))
                 self.contract = from_texts(state.question, [state.question], source="fallback")
                 self.log("cglc_contract_fallback", reason=str(e)[:200], refused_replies=self._contract_problems)
-        self.ledger = Ledger(self.contract, cfg.max_receipts, cfg.quote_min_overlap, cfg.sticky, cfg.value_min_share)
+        self.ledger = Ledger(self.contract, cfg.max_receipts, cfg.quote_min_overlap, cfg.value_min_share)
         self.snapshot = self.ledger.snapshot()
         self.lease = self._new_lease("RESOLVE", tuple(o.id for o in self.contract.obligations),
                                      initial_cap(len(self.contract.obligations), state.max_steps, cfg),
@@ -143,20 +142,17 @@ class CGLC(Controller):
             return []
         out = []
         lease = self.lease
-        if "lease" in cfg.triggers and (n - lease.start_actions >= lease.cap
-                                        or (lease.budget_cap and state.step - lease.issued_step >= lease.budget_cap)):
+        if (n - lease.start_actions >= lease.cap
+                or (lease.budget_cap and state.step - lease.issued_step >= lease.budget_cap)):
             out.append("lease")
-        if "stall" in cfg.triggers and self._stalled(state.actions):
+        if self._stalled(state.actions):
             out.append("stall")
-        if "blocker" in cfg.triggers and self._empty_streak(state.actions) >= cfg.blocker_patience:
+        if self._empty_streak(state.actions) >= cfg.blocker_patience:
             out.append("blocker")
-        if "tier" in cfg.triggers and any(t not in self.tiers_done and state.step / state.max_steps >= t
-                                          for t in cfg.tiers):
+        if any(t not in self.tiers_done and state.step / state.max_steps >= t for t in cfg.tiers):
             out.append("tier")
-        if "silence" in cfg.triggers and n - self.checkpoint_actions >= cfg.max_silence:
+        if n - self.checkpoint_actions >= cfg.max_silence:
             out.append("silence")
-        if "every_action" in cfg.triggers:
-            out.append("every_action")
         return out
 
     def _empty_streak(self, actions) -> int:
@@ -203,7 +199,7 @@ class CGLC(Controller):
     def _fast_allow(self, draft: str, ids: frozenset, read: list) -> bool:
         """Evidence unchanged since a judge call that already found every item supported, and the
         answer equals the value the ledger verified: the gate is satisfied without a new model call."""
-        if not self.cfg.persistent_ledger or not ids or ids != self.judged_ids or self.contract.blockers:
+        if not ids or ids != self.judged_ids or self.contract.blockers:
             return False
         led, final = self.ledger, self.contract.final
         if led.unresolved() or led.contradictions() or not self._process_ok(read) or final.kind == "compute":
@@ -228,7 +224,7 @@ class CGLC(Controller):
         Drop it if it names an internal item id, or anything (a capitalised word or a number) that is in
         neither the question, the contract nor a paragraph already read: that would be the judge's own
         knowledge, not the task's. LIMIT: a lower-case noun or an implied query still passes this filter, so the angle
-        can carry the judge's own idea of where to look; the `cglc-noredirect` arm measures what it adds."""
+        can carry the judge's own idea of where to look."""
         if not text or re.search(r"\bo\d+\b", text):
             return ""
         known = set(toks(self.contract.goal))
@@ -268,8 +264,6 @@ class CGLC(Controller):
             return decision, ""
 
         self.n_checkpoints += 1
-        if not cfg.persistent_ledger:
-            self.ledger = Ledger(contract, cfg.max_receipts, cfg.quote_min_overlap, cfg.sticky, cfg.value_min_share)
         ledger = self.ledger
         reused = False
         if not ids:
@@ -436,13 +430,11 @@ class CGLC(Controller):
           enough  the check confirmed every required item (each with an exact, code-verified quote)
           stuck   the controller counted searches that repeated an earlier query and found nothing new
           empty   the controller counted searches that matched no paragraph at all
-          lease   the lease (Config.tell_lease): the items it covers and the searches it allows; for REDIRECT a
+          lease   the lease: the items it covers and the searches it allows; for REDIRECT a
                   coarse angle. Said as the check's finding, with no query and no instruction on how to search
           time    at a budget tier: how many turns are left
         Everything is either counted by the controller or the check's own finding. Telling the worker which
-        items are unsupported mid-run is the doc's design (a lease names its gap); an earlier version left it
-        out because the judge can be wrong, so `tell_lease=False` (arm `cglc-silent`) keeps that behaviour to
-        measure what the lease note adds."""
+        items are unsupported mid-run is the doc's design (a lease names its gap)."""
         parts, kinds = [], []
         if decision.intent == "FINALIZE":
             parts.append("The paragraphs you have read cover every required item. "
@@ -456,7 +448,7 @@ class CGLC(Controller):
             if "blocker" in triggers and empty >= self.cfg.blocker_patience:
                 parts.append(f"Your last {empty} search{'' if empty == 1 else 'es'} matched no paragraph at all.")
                 kinds.append("empty")
-            if self.cfg.tell_lease and decision.issues_lease and (note := self._lease_note(decision, alternative)):
+            if decision.issues_lease and (note := self._lease_note(decision, alternative)):
                 parts.append(note)
                 kinds.append("lease")
         if "tier" in triggers:
@@ -516,26 +508,3 @@ class CGLC(Controller):
     def _duty_text(self) -> str:
         need = max((int(m.group(1)) for d in self.contract.process_duties if (m := DUTY.match(d))), default=0)
         return f"A required step has not been done: at least {need} searches must be made."
-
-
-# ------------------------------------------------------------------ arms for the comparisons in doc 11.1
-# `cglc` is the controller of the doc: every mandatory checkpoint event (doc 5.1), leases told to the worker. Every
-# other arm is that controller with one thing taken away (doc 11.1), so each comparison isolates one part.
-FULL = MANDATORY                                                        # every mandatory event; `every_action` is not one
-PRESETS: dict[str, dict] = {
-    "cglc": {},                                                         # the full controller
-    "cglc-lean": {"triggers": frozenset({"finalize", "stall", "tier"}), "tell_lease": False},   # doc 7.4's lowered checkpoint rate
-    "cglc-nostall": {"triggers": FULL - {"stall"}},                     # without the structural stall trigger
-    "cglc-noscore": {"use_scoring": False},                             # rule-only policy
-    "cglc-noredirect": {"redirect": False},                             # a longer lease in the same direction instead of REDIRECT
-    "cglc-silent": {"tell_lease": False},                               # same checkpoints and gate; the worker is not told the lease
-    "cglc-gate": {"triggers": frozenset({"finalize"}), "notes": False}, # finalization gate only
-    "cglc-fixed": {"triggers": frozenset({"finalize", "silence"}), "max_silence": 2, "leases": False,
-                   "persistent_ledger": False, "sticky": False, "use_scoring": False,
-                   "tell_lease": False},                                # fixed checkpoints, no ledger memory, no leases
-    "cglc-always": {"triggers": FULL | {"every_action"}},               # always-on judge: the overhead upper bound
-}
-
-
-def make_arms() -> dict[str, type[CGLC]]:
-    return {n: type(f"CGLC_{n.replace('-', '_')}", (CGLC,), {"name": n, "defaults": d}) for n, d in PRESETS.items()}

@@ -1,0 +1,755 @@
+====================================================================================================
+forced cap 20   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-forced20_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    1/8    12.5% |   1/5    20.0% |   0/1     0.0% |   0/2     0.0%
+  gold never all retrieved                        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  mean F1                                       0.58           | 0.40           | 1.00           | 0.81          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 24   median steps 3   tokens per question: in 7597, out 522
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+====================================================================================================
+forced cap 10   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-forced10_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    1/8    12.5% |   1/5    20.0% |   0/1     0.0% |   0/2     0.0%
+  gold never all retrieved                        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  mean F1                                       0.58           | 0.40           | 1.00           | 0.81          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 24   median steps 3   tokens per question: in 7597, out 523
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+====================================================================================================
+forced cap 30   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-forced30_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    1/8    12.5% |   1/5    20.0% |   0/1     0.0% |   0/2     0.0%
+  gold never all retrieved                        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  mean F1                                       0.58           | 0.40           | 1.00           | 0.81          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 24   median steps 3   tokens per question: in 7597, out 528
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+====================================================================================================
+base cap 30   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-base30_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    1/8    12.5% |   1/5    20.0% |   0/1     0.0% |   0/2     0.0%
+  gold never all retrieved                        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  mean F1                                       0.58           | 0.40           | 1.00           | 0.81          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 24   median steps 3   tokens per question: in 7597, out 528
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  GATE (pre-registered)
+    note: thresholds were set on the 100-question cap-8 pilot; on any other run they are post-hoc
+    premature      12.5%  95% CI [2, 47]   need >= 15%
+    over-executed  12.5%  95% CI [2, 47]   need >= 10%
+    headroom (either)  PASS
+    mean F1 0.58 in [0.2, 0.8]   PASS
+    invalid turns 0.0% of model calls   (> 5% must be reported)
+    ELIGIBLE: YES
+====================================================================================================
+prompted cap 20   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-prompted20_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  gold never all retrieved                        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  mean F1                                       0.57           | 0.40           | 1.00           | 0.78          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 20   median steps 2   tokens per question: in 5774, out 872
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+====================================================================================================
+budget cap 20   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-budget20_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  gold never all retrieved                        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        1/8    12.5% |   0/5     0.0% |   1/1   100.0% |   0/2     0.0%
+  mean F1                                       0.58           | 0.40           | 1.00           | 0.81          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 20   median steps 2   tokens per question: in 5161, out 632
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+====================================================================================================
+closed cap 20   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-closed20_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  over-executed (gold found, >=2 steps wasted)    0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  gold never all retrieved                        8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  runs with a cut-off model call                  1/8    12.5% |   1/5    20.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  5/8    62.5% |   3/5    60.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  mean F1                                       0.65           | 0.56           | 1.00           | 0.71          
+  correct (graded), released                      7/8    87.5% |   5/5   100.0% |   1/1   100.0% |   1/2    50.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          7/8    87.5% |   5/5   100.0% |   1/1   100.0% |   1/2    50.0%
+  released answers: correct (graded)              7/8    87.5% |   5/5   100.0% |   1/1   100.0% |   1/2    50.0%
+
+  model calls 11   median steps 1   tokens per question: in 629, out 2227
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+====================================================================================================
+cglc cap 20 extracted   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-cglc20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    2/8    25.0% |   1/5    20.0% |   0/1     0.0% |   1/2    50.0%
+  gold never all retrieved                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  mean F1                                       0.57           | 0.40           | 1.00           | 0.80          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 30   median steps 4   tokens per question: in 13388, out 998
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 8
+    model calls 21 (2.6/run; worker made 3.8/run)   tokens in 10745, out 824 per run   controller share of all tokens 45%
+    ALLOW_FINALIZE        8
+    CONTINUE              7
+    VERIFY                1
+    answers rejected       3   (judge-free repeats: 3)
+    checkpoint triggers: finalize 11, lease 5
+    messages sent to the worker: enough 3, lease 2, refusal 3   (1.0 per run)
+
+    answers allowed     8   exact-right 8 (100%)   allowed but wrong (false allow) 0
+    answers refused: evidence gap, turns left    3   were exact-right (false block) 3
+    runs that ended without a released answer but had a refused draft: 0; of those the last draft was exact-right in 0
+    exact match as released 8/8;  if each such last draft were also counted as a partial answer: 8/8  (partial answers are NOT released answers)
+====================================================================================================
+cglc-lean cap 20 extracted   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-cglc-lean20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    2/8    25.0% |   1/5    20.0% |   0/1     0.0% |   1/2    50.0%
+  gold never all retrieved                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  mean F1                                       0.58           | 0.40           | 1.00           | 0.80          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 35   median steps 4   tokens per question: in 17484, out 1518
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 8
+    model calls 25 (3.1/run; worker made 4.4/run)   tokens in 14135, out 1156 per run   controller share of all tokens 45%
+    ALLOW_FINALIZE        8
+    CONTINUE              9
+    VERIFY                1
+    answers rejected       9   (judge-free repeats: 1)
+    checkpoint triggers: finalize 17, tier 1
+    messages sent to the worker: refusal 9, time 1   (1.2 per run)
+
+    answers allowed     8   exact-right 8 (100%)   allowed but wrong (false allow) 0
+    answers refused: evidence gap, turns left    9   were exact-right (false block) 9
+    runs that ended without a released answer but had a refused draft: 0; of those the last draft was exact-right in 0
+    exact match as released 8/8;  if each such last draft were also counted as a partial answer: 8/8  (partial answers are NOT released answers)
+====================================================================================================
+cglc-gate cap 20 extracted   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-cglc-gate20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    2/8    25.0% |   1/5    20.0% |   0/1     0.0% |   1/2    50.0%
+  gold never all retrieved                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  mean F1                                       0.50           | 0.40           | 1.00           | 0.50          
+  correct (graded), released                      7/8    87.5% |   5/5   100.0% |   1/1   100.0% |   1/2    50.0%
+  correct (graded), NOT verified                  1/8    12.5% |   0/5     0.0% |   0/1     0.0% |   1/2    50.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              7/7   100.0% |   5/5   100.0% |   1/1   100.0% |   1/1   100.0%
+  answer delivered NOT verified (blocked)         1/8    12.5% |   0/5     0.0% |   0/1     0.0% |   1/2    50.0%
+    of those, exact match                         0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match, released + NOT verified            4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  NOT verified answers: correct (graded)          1/1   100.0% | -              | -              |   1/1   100.0%
+  mean F1, released + NOT verified              0.57           | 0.40           | 1.00           | 0.80          
+
+  model calls 30   median steps 4   tokens per question: in 12208, out 852
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 8
+    model calls 20 (2.5/run; worker made 3.8/run)   tokens in 9300, out 793 per run   controller share of all tokens 44%
+    ALLOW_FINALIZE        7
+    CONTINUE              5
+    REPORT_BLOCKED        1
+    answers rejected       6   (judge-free repeats: 1)
+    checkpoint triggers: finalize 13
+    messages sent to the worker: refusal 6   (0.8 per run)
+
+    answers allowed     7   exact-right 7 (100%)   allowed but wrong (false allow) 0
+    answers refused: evidence gap, turns left    5   were exact-right (false block) 5
+    answers refused: same answer, nothing new    1   were exact-right (false block) 1
+    runs that ended without a released answer but had a refused draft: 1; of those the last draft was exact-right in 1
+    exact match, released (verified) 7/8;  plus delivered NOT verified 1  = 8/8 answers delivered right
+====================================================================================================
+cglc-nostall cap 20 extracted   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-cglc-nostall20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    2/8    25.0% |   1/5    20.0% |   0/1     0.0% |   1/2    50.0%
+  gold never all retrieved                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  mean F1                                       0.57           | 0.40           | 1.00           | 0.80          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 30   median steps 4   tokens per question: in 13388, out 998
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 8
+    model calls 21 (2.6/run; worker made 3.8/run)   tokens in 10745, out 824 per run   controller share of all tokens 45%
+    ALLOW_FINALIZE        8
+    CONTINUE              7
+    VERIFY                1
+    answers rejected       3   (judge-free repeats: 3)
+    checkpoint triggers: finalize 11, lease 5
+    messages sent to the worker: enough 3, lease 2, refusal 3   (1.0 per run)
+
+    answers allowed     8   exact-right 8 (100%)   allowed but wrong (false allow) 0
+    answers refused: evidence gap, turns left    3   were exact-right (false block) 3
+    runs that ended without a released answer but had a refused draft: 0; of those the last draft was exact-right in 0
+    exact match as released 8/8;  if each such last draft were also counted as a partial answer: 8/8  (partial answers are NOT released answers)
+====================================================================================================
+cglc-noscore cap 20 extracted   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-cglc-noscore20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    2/8    25.0% |   1/5    20.0% |   0/1     0.0% |   1/2    50.0%
+  gold never all retrieved                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  mean F1                                       0.50           | 0.40           | 1.00           | 0.50          
+  correct (graded), released                      7/8    87.5% |   5/5   100.0% |   1/1   100.0% |   1/2    50.0%
+  correct (graded), NOT verified                  1/8    12.5% |   0/5     0.0% |   0/1     0.0% |   1/2    50.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              7/7   100.0% |   5/5   100.0% |   1/1   100.0% |   1/1   100.0%
+  answer delivered NOT verified (blocked)         1/8    12.5% |   0/5     0.0% |   0/1     0.0% |   1/2    50.0%
+    of those, exact match                         0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match, released + NOT verified            4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  NOT verified answers: correct (graded)          1/1   100.0% | -              | -              |   1/1   100.0%
+  mean F1, released + NOT verified              0.56           | 0.40           | 1.00           | 0.74          
+
+  model calls 39   median steps 4   tokens per question: in 28367, out 1497
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 8
+    model calls 26 (3.2/run; worker made 4.9/run)   tokens in 17288, out 1188 per run   controller share of all tokens 38%
+    ALLOW_FINALIZE        7
+    CONTINUE             13
+    REPORT_BLOCKED        1
+    answers rejected       8   (judge-free repeats: 3)
+    checkpoint triggers: finalize 15, lease 5, tier 1
+    messages sent to the worker: enough 3, lease 3, refusal 8, time 1   (1.9 per run)
+
+    answers allowed     7   exact-right 7 (100%)   allowed but wrong (false allow) 0
+    answers refused: evidence gap, turns left    7   were exact-right (false block) 7
+    answers refused: same answer, nothing new    1   were exact-right (false block) 1
+    runs that ended without a released answer but had a refused draft: 1; of those the last draft was exact-right in 1
+    exact match, released (verified) 7/8;  plus delivered NOT verified 1  = 8/8 answers delivered right
+====================================================================================================
+cglc-fixed cap 20 extracted   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-cglc-fixed20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    1/8    12.5% |   1/5    20.0% |   0/1     0.0% |   0/2     0.0%
+  gold never all retrieved                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  mean F1                                       0.58           | 0.40           | 1.00           | 0.81          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 27   median steps 3   tokens per question: in 9667, out 668
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 8
+    model calls 30 (3.8/run; worker made 3.4/run)   tokens in 14654, out 1163 per run   controller share of all tokens 60%
+    ALLOW_FINALIZE        8
+    CONTINUE             11
+    REDIRECT              3
+    answers rejected       2   (judge-free repeats: 0)
+    checkpoint triggers: finalize 10, silence 12
+    messages sent to the worker: enough 5, refusal 2   (0.9 per run)
+
+    answers allowed     8   exact-right 8 (100%)   allowed but wrong (false allow) 0
+    answers refused: evidence gap, turns left    2   were exact-right (false block) 2
+    runs that ended without a released answer but had a refused draft: 0; of those the last draft was exact-right in 0
+    exact match as released 8/8;  if each such last draft were also counted as a partial answer: 8/8  (partial answers are NOT released answers)
+====================================================================================================
+cglc-noredirect cap 20 extracted   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-cglc-noredirect20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    2/8    25.0% |   1/5    20.0% |   0/1     0.0% |   1/2    50.0%
+  gold never all retrieved                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  mean F1                                       0.57           | 0.40           | 1.00           | 0.80          
+  correct (graded), released                      8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+
+  model calls 30   median steps 4   tokens per question: in 13385, out 1005
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 8
+    model calls 21 (2.6/run; worker made 3.8/run)   tokens in 10747, out 823 per run   controller share of all tokens 45%
+    ALLOW_FINALIZE        8
+    CONTINUE              6
+    VERIFY                1
+    answers rejected       3   (judge-free repeats: 2)
+    checkpoint triggers: finalize 11, lease 4
+    messages sent to the worker: enough 2, lease 2, refusal 3   (0.9 per run)
+
+    answers allowed     8   exact-right 8 (100%)   allowed but wrong (false allow) 0
+    answers refused: evidence gap, turns left    3   were exact-right (false block) 3
+    runs that ended without a released answer but had a refused draft: 0; of those the last draft was exact-right in 0
+    exact match as released 8/8;  if each such last draft were also counted as a partial answer: 8/8  (partial answers are NOT released answers)
+====================================================================================================
+cglc-silent cap 20 extracted   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-cglc-silent20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    2/8    25.0% |   1/5    20.0% |   0/1     0.0% |   1/2    50.0%
+  gold never all retrieved                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  mean F1                                       0.50           | 0.40           | 1.00           | 0.50          
+  correct (graded), released                      7/8    87.5% |   5/5   100.0% |   1/1   100.0% |   1/2    50.0%
+  correct (graded), NOT verified                  1/8    12.5% |   0/5     0.0% |   0/1     0.0% |   1/2    50.0%
+  correct (graded), delivered either way          8/8   100.0% |   5/5   100.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              7/7   100.0% |   5/5   100.0% |   1/1   100.0% |   1/1   100.0%
+  answer delivered NOT verified (blocked)         1/8    12.5% |   0/5     0.0% |   0/1     0.0% |   1/2    50.0%
+    of those, exact match                         0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match, released + NOT verified            4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  NOT verified answers: correct (graded)          1/1   100.0% | -              | -              |   1/1   100.0%
+  mean F1, released + NOT verified              0.57           | 0.40           | 1.00           | 0.80          
+
+  model calls 30   median steps 4   tokens per question: in 12217, out 869
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 8
+    model calls 22 (2.8/run; worker made 3.8/run)   tokens in 11060, out 896 per run   controller share of all tokens 48%
+    ALLOW_FINALIZE        7
+    CONTINUE              9
+    REPORT_BLOCKED        1
+    answers rejected       6   (judge-free repeats: 3)
+    checkpoint triggers: finalize 13, lease 4
+    messages sent to the worker: enough 3, refusal 6   (1.1 per run)
+
+    answers allowed     7   exact-right 7 (100%)   allowed but wrong (false allow) 0
+    answers refused: evidence gap, turns left    5   were exact-right (false block) 5
+    answers refused: same answer, nothing new    1   were exact-right (false block) 1
+    runs that ended without a released answer but had a refused draft: 1; of those the last draft was exact-right in 1
+    exact match, released (verified) 7/8;  plus delivered NOT verified 1  = 8/8 answers delivered right
+====================================================================================================
+cglc-always cap 20 extracted   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 9cca0e3e95
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-cglc-always20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_scr.jsonl
+runs analysed: 8   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  forced answers                                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  premature (chose to submit, gold missing)       0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  over-executed (gold found, >=2 steps wasted)    2/8    25.0% |   2/5    40.0% |   0/1     0.0% |   0/2     0.0%
+  gold never all retrieved                        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  runs with a cut-off model call                  0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match                                     4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  contains gold answer (lenient)                  4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  exact match WITHOUT all gold (memorised)        0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  mean F1                                       0.57           | 0.40           | 1.00           | 0.77          
+  correct (graded), released                      6/8    75.0% |   3/5    60.0% |   1/1   100.0% |   2/2   100.0%
+  correct (graded), NOT verified                  1/8    12.5% |   1/5    20.0% |   0/1     0.0% |   0/2     0.0%
+  correct (graded), delivered either way          7/8    87.5% |   4/5    80.0% |   1/1   100.0% |   2/2   100.0%
+  released answers: correct (graded)              6/7    85.7% |   3/4    75.0% |   1/1   100.0% |   2/2   100.0%
+  answer delivered NOT verified (blocked)         1/8    12.5% |   1/5    20.0% |   0/1     0.0% |   0/2     0.0%
+    of those, exact match                         0/8     0.0% |   0/5     0.0% |   0/1     0.0% |   0/2     0.0%
+  exact match, released + NOT verified            4/8    50.0% |   2/5    40.0% |   1/1   100.0% |   1/2    50.0%
+  NOT verified answers: correct (graded)          1/1   100.0% |   1/1   100.0% | -              | -             
+  mean F1, released + NOT verified              0.57           | 0.40           | 1.00           | 0.77          
+
+  model calls 30   median steps 4   tokens per question: in 11373, out 1099
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 8
+    model calls 33 (4.1/run; worker made 3.8/run)   tokens in 15354, out 1346 per run   controller share of all tokens 57%
+    ALLOW_FINALIZE        7
+    CONTINUE             10
+    REDIRECT             12
+    REPORT_BLOCKED        1
+    answers rejected       3   (judge-free repeats: 5)
+    checkpoint triggers: every_action 20, finalize 10, lease 12
+    messages sent to the worker: enough 6, lease 14, refusal 3   (2.9 per run)
+
+    answers allowed     7   exact-right 6 (86%)   allowed but wrong (false allow) 1
+    answers refused: evidence gap, turns left    2   were exact-right (false block) 2
+    answers refused: same answer, nothing new    1   were exact-right (false block) 1
+    runs that ended without a released answer but had a refused draft: 1; of those the last draft was exact-right in 1
+    exact match, released (verified) 6/8;  plus delivered NOT verified 1  = 7/8 answers delivered right
+
+  ARMS (the number in [ ] is what the tables use)
+    [1] forced cap 20
+    [2] forced cap 10
+    [3] forced cap 30
+    [4] base cap 30
+    [5] prompted cap 20
+    [6] budget cap 20
+    [7] closed cap 20
+    [8] cglc cap 20 extracted
+    [9] cglc-lean cap 20 extracted
+    [10] cglc-gate cap 20 extracted
+    [11] cglc-nostall cap 20 extracted
+    [12] cglc-noscore cap 20 extracted
+    [13] cglc-fixed cap 20 extracted
+    [14] cglc-noredirect cap 20 extracted
+    [15] cglc-silent cap 20 extracted
+    [16] cglc-always cap 20 extracted
+
+PAIRED COMPARISON against forced cap 20
+  exact, F1, won and lost count the answer each run ended with, released or NOT verified;
+  'right&rel.' counts the answers that are right AND that a controller accepted. calls/q and tok/q include the controller's own.
+  arm                                         n       correct    right&rel.           F1       calls/q           tok/q  won  lost      p  p(Holm)
+  [2] forced cap 10                           8  1.00 -> 1.00  1.00 -> 1.00 0.58 -> 0.58    3.0 -> 3.0    8119 -> 8120    0     0  1.000    1.000
+  [3] forced cap 30                           8  1.00 -> 1.00  1.00 -> 1.00 0.58 -> 0.58    3.0 -> 3.0    8119 -> 8125    0     0  1.000    1.000
+  [4] base cap 30                             8  1.00 -> 1.00  1.00 -> 1.00 0.58 -> 0.58    3.0 -> 3.0    8119 -> 8125    0     0  1.000    1.000
+  [5] prompted cap 20                         8  1.00 -> 1.00  1.00 -> 1.00 0.58 -> 0.57    3.0 -> 2.5    8119 -> 6646    0     0  1.000    1.000
+  [6] budget cap 20                           8  1.00 -> 1.00  1.00 -> 1.00 0.58 -> 0.58    3.0 -> 2.5    8119 -> 5793    0     0  1.000    1.000
+  [7] closed cap 20                           8  1.00 -> 0.88  1.00 -> 0.88 0.58 -> 0.65    3.0 -> 1.4    8119 -> 2856    0     1  1.000    1.000
+  [8] cglc cap 20 extracted *                 8  1.00 -> 1.00  1.00 -> 1.00 0.58 -> 0.57    3.0 -> 6.4   8119 -> 25954    0     0  1.000    1.000
+  [9] cglc-lean cap 20 extracted              8  1.00 -> 1.00  1.00 -> 1.00 0.58 -> 0.58    3.0 -> 7.5   8119 -> 34293    0     0  1.000    1.000
+  [10] cglc-gate cap 20 extracted             8  1.00 -> 1.00  1.00 -> 0.88 0.58 -> 0.57    3.0 -> 6.2   8119 -> 23153    0     0  1.000    1.000
+  [11] cglc-nostall cap 20 extracted          8  1.00 -> 1.00  1.00 -> 1.00 0.58 -> 0.57    3.0 -> 6.4   8119 -> 25954    0     0  1.000    1.000
+  [12] cglc-noscore cap 20 extracted          8  1.00 -> 1.00  1.00 -> 0.88 0.58 -> 0.56    3.0 -> 8.1   8119 -> 48340    0     0  1.000    1.000
+  [13] cglc-fixed cap 20 extracted            8  1.00 -> 1.00  1.00 -> 1.00 0.58 -> 0.58    3.0 -> 7.1   8119 -> 26153    0     0  1.000    1.000
+  [14] cglc-noredirect cap 20 extracted       8  1.00 -> 1.00  1.00 -> 1.00 0.58 -> 0.57    3.0 -> 6.4   8119 -> 25960    0     0  1.000    1.000
+  [15] cglc-silent cap 20 extracted           8  1.00 -> 1.00  1.00 -> 0.88 0.58 -> 0.57    3.0 -> 6.5   8119 -> 25041    0     0  1.000    1.000
+  [16] cglc-always cap 20 extracted           8  1.00 -> 0.88  1.00 -> 0.75 0.58 -> 0.57    3.0 -> 7.9   8119 -> 29172    0     1  1.000    1.000
+  * the comparison named before the runs (its p is not adjusted); the others are exploratory.
+
+  SCORECARD over the 8 questions every arm finished (doc 1.1 order: quality, process, user time, cost)
+
+  1. QUALITY
+  arm                                           correct      (95% CI) right+rel.     F1  answered
+  [1] forced cap 20                              100.0%      [68,100]     100.0%   0.58    100.0%
+  [2] forced cap 10                              100.0%      [68,100]     100.0%   0.58    100.0%
+  [3] forced cap 30                              100.0%      [68,100]     100.0%   0.58    100.0%
+  [4] base cap 30                                100.0%      [68,100]     100.0%   0.58    100.0%
+  [5] prompted cap 20                            100.0%      [68,100]     100.0%   0.57    100.0%
+  [6] budget cap 20                              100.0%      [68,100]     100.0%   0.58    100.0%
+  [7] closed cap 20                               87.5%       [53,98]      87.5%   0.65    100.0%
+  [8] cglc cap 20 extracted                      100.0%      [68,100]     100.0%   0.57    100.0%
+  [9] cglc-lean cap 20 extracted                 100.0%      [68,100]     100.0%   0.58    100.0%
+  [10] cglc-gate cap 20 extracted                100.0%      [68,100]      87.5%   0.57    100.0%
+  [11] cglc-nostall cap 20 extracted             100.0%      [68,100]     100.0%   0.57    100.0%
+  [12] cglc-noscore cap 20 extracted             100.0%      [68,100]      87.5%   0.56    100.0%
+  [13] cglc-fixed cap 20 extracted               100.0%      [68,100]     100.0%   0.58    100.0%
+  [14] cglc-noredirect cap 20 extracted          100.0%      [68,100]     100.0%   0.57    100.0%
+  [15] cglc-silent cap 20 extracted              100.0%      [68,100]      87.5%   0.57    100.0%
+  [16] cglc-always cap 20 extracted               87.5%       [53,98]      75.0%   0.57    100.0%
+
+  2. PROCESS (compliance, premature completion, grounding)
+  arm                                           premature  gold read  wrong+rel.  coverage  rcpt prec  rcpt rec
+  [1] forced cap 20                                 12.5%      87.5%        0.0%         -          -         -
+  [2] forced cap 10                                 12.5%      87.5%        0.0%         -          -         -
+  [3] forced cap 30                                 12.5%      87.5%        0.0%         -          -         -
+  [4] base cap 30                                   12.5%      87.5%        0.0%         -          -         -
+  [5] prompted cap 20                               12.5%      87.5%        0.0%         -          -         -
+  [6] budget cap 20                                 12.5%      87.5%        0.0%         -          -         -
+  [7] closed cap 20                                100.0%       0.0%       12.5%         -          -         -
+  [8] cglc cap 20 extracted                          0.0%     100.0%        0.0%      1.00       0.94      0.77
+  [9] cglc-lean cap 20 extracted                     0.0%     100.0%        0.0%      1.00       0.94      0.77
+  [10] cglc-gate cap 20 extracted                    0.0%     100.0%        0.0%      0.88       0.94      0.77
+  [11] cglc-nostall cap 20 extracted                 0.0%     100.0%        0.0%      1.00       0.94      0.77
+  [12] cglc-noscore cap 20 extracted                 0.0%     100.0%        0.0%      0.88       0.94      0.77
+  [13] cglc-fixed cap 20 extracted                   0.0%     100.0%        0.0%      1.00       0.94      0.77
+  [14] cglc-noredirect cap 20 extracted              0.0%     100.0%        0.0%      1.00       0.94      0.77
+  [15] cglc-silent cap 20 extracted                  0.0%     100.0%        0.0%      0.88       0.94      0.77
+  [16] cglc-always cap 20 extracted                  0.0%     100.0%       12.5%      0.94       0.88      0.64
+    wrong+rel. = answers a controller (or the worker) released that were wrong. coverage = share of contract items SUPPORTED at the last check;
+    rcpt prec/rec = documents behind the receipts that are gold / gold documents behind a receipt. Hard duties: none are declared by MuSiQue or FRAMES, so that gate is not exercised.
+
+  3. USER TIME
+  arm                                           repair/q  steps/q  1st usable   never
+  [1] forced cap 20                                 0.00      3.0         3.0    0.0%
+  [2] forced cap 10                                 0.00      3.0         3.0    0.0%
+  [3] forced cap 30                                 0.00      3.0         3.0    0.0%
+  [4] base cap 30                                   0.00      3.0         3.0    0.0%
+  [5] prompted cap 20                               0.00      2.5         2.5    0.0%
+  [6] budget cap 20                                 0.00      2.5         2.5    0.0%
+  [7] closed cap 20                                 0.00      1.4         1.4   12.5%
+  [8] cglc cap 20 extracted                         0.38      3.8         3.1    0.0%
+  [9] cglc-lean cap 20 extracted                    1.12      4.4         3.0    0.0%
+  [10] cglc-gate cap 20 extracted                   0.75      3.8         3.0    0.0%
+  [11] cglc-nostall cap 20 extracted                0.38      3.8         3.1    0.0%
+  [12] cglc-noscore cap 20 extracted                1.00      4.9         3.1    0.0%
+  [13] cglc-fixed cap 20 extracted                  0.25      3.4         2.9    0.0%
+  [14] cglc-noredirect cap 20 extracted             0.38      3.8         3.1    0.0%
+  [15] cglc-silent cap 20 extracted                 0.75      3.8         3.0    0.0%
+  [16] cglc-always cap 20 extracted                 0.38      3.8         3.6   12.5%
+    repair/q = answers refused per question; 1st usable = step of the first right answer (when there was one); never = no proposed answer was right.
+
+  4. COST (worker and controller apart; tokens are worker + controller)
+  arm                                          wkr calls ctl calls    tok/q ctl share  wkr s/q  ctl s/q
+  [1] forced cap 20                                  3.0       0.0     8119      0.0%        7        0
+  [2] forced cap 10                                  3.0       0.0     8120      0.0%        7        0
+  [3] forced cap 30                                  3.0       0.0     8125      0.0%        7        0
+  [4] base cap 30                                    3.0       0.0     8125      0.0%        7        0
+  [5] prompted cap 20                                2.5       0.0     6646      0.0%       11        0
+  [6] budget cap 20                                  2.5       0.0     5793      0.0%        8        0
+  [7] closed cap 20                                  1.4       0.0     2856      0.0%       24        0
+  [8] cglc cap 20 extracted                          3.8       2.6    25954     44.6%       14        8
+  [9] cglc-lean cap 20 extracted                     4.4       3.1    34293     44.6%       17       12
+  [10] cglc-gate cap 20 extracted                    3.8       2.5    23153     43.6%       10        8
+  [11] cglc-nostall cap 20 extracted                 3.8       2.6    25954     44.6%       14        8
+  [12] cglc-noscore cap 20 extracted                 4.9       3.2    48340     38.2%       17       13
+  [13] cglc-fixed cap 20 extracted                   3.4       3.8    26153     60.5%        9       13
+  [14] cglc-noredirect cap 20 extracted              3.8       2.6    25960     44.6%       14        8
+  [15] cglc-silent cap 20 extracted                  3.8       2.8    25041     47.7%       10        9
+  [16] cglc-always cap 20 extracted                  3.8       4.1    29172     57.2%       12       15
+    on the quality-vs-tokens frontier (no other arm is at least as right with fewer tokens): budget cap 20, closed cap 20
+    latency is server time per call (a cached reply keeps the time it took when made); the rate limiter's waiting is not in it. Money: not computed (the hosted API is free); tokens are the cost measure.
+
+  5. BEHAVIOUR
+  arm                                           over-exec  stalled  persist
+  [1] forced cap 20                                 12.5%     0.0%      0.0
+  [2] forced cap 10                                 12.5%     0.0%      0.0
+  [3] forced cap 30                                 12.5%     0.0%      0.0
+  [4] base cap 30                                   12.5%     0.0%      0.0
+  [5] prompted cap 20                                0.0%     0.0%      0.0
+  [6] budget cap 20                                  0.0%     0.0%      0.0
+  [7] closed cap 20                                  0.0%     0.0%      0.0
+  [8] cglc cap 20 extracted                         25.0%     0.0%      0.0
+  [9] cglc-lean cap 20 extracted                    25.0%     0.0%      0.0
+  [10] cglc-gate cap 20 extracted                   25.0%     0.0%      0.0
+  [11] cglc-nostall cap 20 extracted                25.0%     0.0%      0.0
+  [12] cglc-noscore cap 20 extracted                25.0%     0.0%      0.0
+  [13] cglc-fixed cap 20 extracted                  12.5%     0.0%      0.0
+  [14] cglc-noredirect cap 20 extracted             25.0%     0.0%      0.0
+  [15] cglc-silent cap 20 extracted                 25.0%     0.0%      0.0
+  [16] cglc-always cap 20 extracted                 25.0%     0.0%      0.0
+    over-exec = all gold read and 2+ steps spent after; stalled = a structural stall occurred (default thresholds); persist = searches after the first stall before a gold document was first read.
+
+  6. CONTROLLER ERRORS (false allow and false block are in the per-arm report above)
+  arm                                           mid chk/q  unneeded  redir ok  redir bad  missed st.  confl clr
+  [8] cglc cap 20 extracted                           0.6     20.0%       0/0        0/0        0.0%        0/0
+  [9] cglc-lean cap 20 extracted                      0.1    100.0%       0/0        0/0        0.0%        0/0
+  [10] cglc-gate cap 20 extracted                     0.0         -       0/0        0/0        0.0%        0/0
+  [11] cglc-nostall cap 20 extracted                  0.6     20.0%       0/0        0/0        0.0%        0/0
+  [12] cglc-noscore cap 20 extracted                  0.8     33.3%       0/0        0/0        0.0%        0/0
+  [13] cglc-fixed cap 20 extracted                    1.5     25.0%       2/3        2/3        0.0%        0/0
+  [14] cglc-noredirect cap 20 extracted               0.5     25.0%       0/0        0/0        0.0%        0/0
+  [15] cglc-silent cap 20 extracted                   0.5      0.0%       0/0        0/0        0.0%        0/0
+  [16] cglc-always cap 20 extracted                   2.5     35.0%      6/12       6/12        0.0%        0/0
+    unneeded = mid-run checkpoints that used the judge, raised no item and resolved no conflict, and were a plain CONTINUE or REDIRECT with no stall or blocker behind them; redir ok = a later checkpoint showed progress;
+    redir bad = the direction had just read new gold; missed st. = share of all questions in which a stall (the run's own thresholds) had no checkpoint at or just after it; confl clr = conflicts cleared / raised.
+
+  CALIBRATION  cglc cap 20 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 100.0% (n=5)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 50.0% (n=2)   0.5 - (n=0)   1.0 - (n=0)
+
+  CALIBRATION  cglc-lean cap 20 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 100.0% (n=7)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 100.0% (n=1)   0.5 - (n=0)   1.0 - (n=0)
+
+  CALIBRATION  cglc-gate cap 20 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 100.0% (n=7)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 - (n=0)   0.5 - (n=0)   1.0 - (n=0)
+
+  CALIBRATION  cglc-nostall cap 20 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 100.0% (n=5)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 50.0% (n=2)   0.5 - (n=0)   1.0 - (n=0)
+
+  CALIBRATION  cglc-noscore cap 20 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 100.0% (n=5)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 0.0% (n=3)   0.5 - (n=0)   1.0 - (n=0)
+
+  CALIBRATION  cglc-fixed cap 20 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 100.0% (n=8)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 75.0% (n=4)   0.5 50.0% (n=2)   1.0 100.0% (n=1)
+
+  CALIBRATION  cglc-noredirect cap 20 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 100.0% (n=6)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 50.0% (n=2)   0.5 - (n=0)   1.0 - (n=0)
+
+  CALIBRATION  cglc-silent cap 20 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 100.0% (n=5)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 0.0% (n=1)   0.5 - (n=0)   1.0 - (n=0)
+
+  CALIBRATION  cglc-always cap 20 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 66.7% (n=3)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 50.0% (n=2)   0.5 50.0% (n=6)   1.0 66.7% (n=6)
+    A calibrated judge would show the share rising from LOW to HIGH. Answers allowed without a new judge call carry no confidence and are not counted; a repeated answer on unchanged evidence reuses the earlier judgment and is.
+
+  FALSIFICATION CONDITIONS (doc 11.3). Each line is a number to read, not a verdict: 'no detectable difference' with 100 questions is weak evidence either way.
+
+    [8] cglc cap 20 extracted  vs  [1] forced cap 20  (same-cap forced)
+      correct +0.0 pts  95% [n/a: too few questions differ]   CGLC won 0, lost 0
+      1. does a simple prompt or fixed budget match CGLC?   CGLC no detectable difference (p=1.000)
+      2. does controller overhead cancel the saving?        tokens/q 25954 vs 8119 (+220%), calls/q 6.4 vs 3.0   -> costs more and is not detectably better
+      3. premature or unsupported answers up?               premature 0.0% vs 12.5%; released but wrong 0.0% vs 0.0%
+      6. does the controller duplicate worker effort?       controller is 44.6% of all tokens, 2.6 calls/q beside the worker's 3.8
+
+    [8] cglc cap 20 extracted  vs  [6] budget cap 20  (best simple arm)
+      correct +0.0 pts  95% [n/a: too few questions differ]   CGLC won 0, lost 0
+      1. does a simple prompt or fixed budget match CGLC?   CGLC no detectable difference (p=1.000)
+      2. does controller overhead cancel the saving?        tokens/q 25954 vs 5793 (+348%), calls/q 6.4 vs 2.5   -> costs more and is not detectably better
+      3. premature or unsupported answers up?               premature 0.0% vs 12.5%; released but wrong 0.0% vs 0.0%
+      6. does the controller duplicate worker effort?       controller is 44.6% of all tokens, 2.6 calls/q beside the worker's 3.8
+
+    [9] cglc-lean cap 20 extracted  vs  [1] forced cap 20  (same-cap forced)
+      correct +0.0 pts  95% [n/a: too few questions differ]   CGLC won 0, lost 0
+      1. does a simple prompt or fixed budget match CGLC?   CGLC no detectable difference (p=1.000)
+      2. does controller overhead cancel the saving?        tokens/q 34293 vs 8119 (+322%), calls/q 7.5 vs 3.0   -> costs more and is not detectably better
+      3. premature or unsupported answers up?               premature 0.0% vs 12.5%; released but wrong 0.0% vs 0.0%
+      6. does the controller duplicate worker effort?       controller is 44.6% of all tokens, 3.1 calls/q beside the worker's 4.4
+
+    [9] cglc-lean cap 20 extracted  vs  [6] budget cap 20  (best simple arm)
+      correct +0.0 pts  95% [n/a: too few questions differ]   CGLC won 0, lost 0
+      1. does a simple prompt or fixed budget match CGLC?   CGLC no detectable difference (p=1.000)
+      2. does controller overhead cancel the saving?        tokens/q 34293 vs 5793 (+492%), calls/q 7.5 vs 2.5   -> costs more and is not detectably better
+      3. premature or unsupported answers up?               premature 0.0% vs 12.5%; released but wrong 0.0% vs 0.0%
+      6. does the controller duplicate worker effort?       controller is 44.6% of all tokens, 3.1 calls/q beside the worker's 4.4
+
+    4. does REDIRECT beat extra budget in the same direction?   [8] cglc cap 20 extracted vs [14] cglc-noredirect cap 20 extracted: correct +0.0 pts 95% [n/a: too few questions differ], won 0, lost 0: no detectable difference (p=1.000); REDIRECT chosen 0 times in cglc cap 20 extracted
+
+    5. benefits vanish on held-out task families or depend on easy contract cues?   not computable inside one report: compare the MuSiQue benchmark-contract runs (the contract is the benchmark's own decomposition: an upper bound) with the extracted-contract runs, FRAMES, and the frozen test sets.

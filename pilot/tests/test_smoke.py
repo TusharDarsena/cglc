@@ -272,7 +272,7 @@ def test_the_test_set_is_refused_until_the_dev_settings_are_frozen_and_then_only
         run_main(monkeypatch, tmp_path, *base, *test_data, "--freeze")
     run_main(monkeypatch, tmp_path, *base, "--freeze")
     assert (tiny_frames / "frozen.json").exists()
-    with pytest.raises(SystemExit, match="max_steps"):
+    with pytest.raises(SystemExit, match="no frozen settings"):     # the cap is part of the arm's key
         run_main(monkeypatch, tmp_path, *[x if x != "6" else "7" for x in base], *test_data)
     import time as _t
     _t.sleep(1.1)

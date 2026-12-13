@@ -127,11 +127,16 @@ def outside_facts(text: str, known: set[str], *, numbers: bool = True) -> list[s
     angle', from carrying the model's own knowledge into the task. numbers=False skips numbers (the constants in
     a calculation, such as 'divide by 2', are not facts)."""
     out = []
+    stem = lambda t: t[:-1] if len(t) > 3 and t.endswith("s") else t        # noqa: E731  "Katahdins" is not new knowledge
+    known_names = {stem(k) for k in known}
     for i, w in enumerate(values.raw_tokens(_REF.sub(" ", text))):
         is_number = w[0] in "-0123456789"
-        if (is_number and numbers) or (not is_number and i > 0 and w[0].isupper()):
-            if values.tokens(w)[0] not in known:
+        t = values.tokens(w)[0]
+        if is_number and numbers:
+            if t not in known:
                 out.append(w)
+        elif not is_number and i > 0 and w[0].isupper() and t not in known and stem(t) not in known_names:
+            out.append(w)
     return out
 
 

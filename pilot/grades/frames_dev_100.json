@@ -1,0 +1,175 @@
+{
+ "meta": {
+  "grader": "96f10efd",
+  "data": "data/frames/frames_dev_100.jsonl",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+ },
+ "grades": {
+  "frames_0007": {
+   "2": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0113": {
+   "Transport Medal": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0251": {
+   "Snowflake Bentley": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0380": {
+   "Pleasant Colony": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "frames_0665": {
+   "5": {
+    "correct": true,
+    "method": "typed",
+    "model_check": true
+   },
+   "7": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 7 years, which does not match the reference answer of five years."
+   }
+  },
+  "frames_0713": {
+   "0": {
+    "correct": true,
+    "method": "typed",
+    "model_check": true
+   }
+  },
+  "frames_0601": {
+   "Marion Couthouy Smith published individual poems in Harper's Magazine (founded 1850), Century Magazine (founded 1881), Atlantic Monthly (founded 1857), and The New England Magazine (founded 1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same four publications and founding years as the reference, with only minor wording differences."
+   },
+   "Marion Couthouy Smith published poems in Harper's Magazine (first published 1850), Century Magazine (first published 1881), Atlantic Monthly (first published 1857), and The New England Magazine (first published 1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same four publications and the same founding years as the reference, with only minor wording differences."
+   },
+   "Marion Couthouy Smith published three books of poetry between 1906 and 1918: \"The Electric Spirit and Other Poems\" (1906), \"The Road of Life and Other Poems\" (1909), and \"The Final Star\" (1918). She published individual poems through Harper's Magazine (founded 1850), Century Magazine (founded 1881), Atlantic Monthly (founded 1857), and The New England Magazine (founded 1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same magazines and founding years as the reference, with extra book titles that do not change the meaning."
+   },
+   "Marion Couthouy Smith published three books of poetry between 1906 and 1918: The Electric Spirit and Other Poems (1906), The Road of Life and Other Poems (1909), and The Final Star (1918). She also published individual poems through Harper's Magazine (founded 1850), Century Magazine (founded 1881), Atlantic Monthly (founded 1857), and The New England Magazine (founded 1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same magazines and founding years as the reference, with extra book titles that do not change the meaning."
+   },
+   "Marion Couthouy Smith published through Harper's Magazine (1850), Century Magazine (1881), Atlantic Monthly (1857), and The New England Magazine (1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same four publications and the same founding years as the reference, with only minor wording differences."
+   },
+   "Marion Couthouy Smith published her poems through Harper's Magazine (founded 1850), Century Magazine (founded 1881), Atlantic Monthly (founded 1857), and The New England Magazine (founded 1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same four publications and the same founding years as the reference, with only minor wording differences."
+   },
+   "Marion Couthouy Smith published poems in Harper's Magazine (founded 1850), Century Magazine (founded 1881), Atlantic Monthly (founded 1857), and The New England Magazine (founded 1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same magazines and founding years as the reference, with only minor wording differences."
+   },
+   "Marion Couthouy Smith published her poems in Harper's Magazine (1850), Century Magazine (1881), Atlantic Monthly (1857), and The New England Magazine (1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same four publications and the same founding years as the reference, with only minor wording differences."
+   },
+   "She published individual poems in Harper's Magazine (first issued 1850), Century Magazine (1881), Atlantic Monthly (1857), and The New England Magazine (1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same four magazines and the same founding years as the reference, with only minor wording differences."
+   },
+   "Marion Couthouy Smith published poems in Harper's Magazine (1850), Century Magazine (1881), Atlantic Monthly (1857), and The New England Magazine (1884). Her books between 1906 and 1918 were The Electric Spirit and Other Poems (1906), The Road of Life and Other Poems (1909), and The Final Star (1918).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same magazines and founding years as the reference, with extra book titles that do not change the meaning."
+   },
+   "Marion Couthouy Smith published her poems in Harper's Magazine (founded 1850), Century Magazine (1881), Atlantic Monthly (1857), and The New England Magazine (1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same four publications and the same founding years as the reference, with only minor wording differences."
+   },
+   "Marion Couthouy Smith published her poems in Harper's Magazine (founded 1850), Century Magazine (founded 1881), Atlantic Monthly (founded 1857), and The New England Magazine (founded 1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same magazines and founding years as the reference, with only minor wording differences."
+   },
+   "Marion Couthouy Smith published poems in Harper's Magazine (founded 1850), Century Magazine (founded 1881), Atlantic Monthly (founded 1857), and The New England Magazine (founded 1884). Her books published between 1906 and 1918 were The Electric Spirit and Other Poems (1906), The Road of Life and Other Poems (1909), and The Final Star (1918).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same magazines and founding years as the reference, with extra book titles that do not change the meaning."
+   },
+   "Marion Couthouy Smith published poems in Harper's Magazine (founded 1850), Century Magazine (founded 1881), Atlantic Monthly (founded 1857), and The New England Magazine (founded 1884). Her books between 1906 and 1918 were The Electric Spirit and Other Poems (1906), The Road of Life and Other Poems (1909), and The Final Star (1918).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same four magazines and founding years as the reference, with extra book titles that do not change the meaning."
+   },
+   "Marion Couthouy Smith published her poems through Harper's Magazine (1850), Century Magazine (1881), Atlantic Monthly (1857), and The New England Magazine (1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same four publications and the same founding years as the reference, with only minor wording differences."
+   },
+   "Harper's Magazine (1850), Century Magazine (1881), Atlantic Monthly (1857), The New England Magazine (1884)": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same four publications and their founding years as the reference, with equivalent wording and formatting."
+   },
+   "She published in periodicals such as The Atlantic Monthly (founded 1857), Harper's Magazine (1850), The Century Magazine (1881), and Scribner's Magazine (1887).": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer lists Scribner's Magazine instead of The New England Magazine and omits the latter, so it does not state the same fact as the reference."
+   },
+   "Marion Couthouy Smith published her poems through Harper's Magazine (1850), Century Magazine (1881), Atlantic Monthly (1857), and The New England Magazine (1884). She published three books of poetry between 1906 and 1918: The Electric Spirit and Other Poems (1906), The Road of Life and Other Poems (1909), and The Final Star (1918).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same magazines and founding years as the reference, with extra book details that do not change the meaning."
+   },
+   "Marion Couthouy Smith published her books The Electric Spirit and Other Poems (1906), The Road of Life and Other Poems (1909), and The Final Star (1918), and individual poems through Harper's Magazine (1850), Century Magazine (1881), Atlantic Monthly (1857), and The New England Magazine (1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same magazines and founding years as the reference, with extra book titles that do not change the meaning."
+   },
+   "Marion Couthouy Smith published her individual poems through Harper's Magazine (founded 1850), Century Magazine (founded 1881), Atlantic Monthly (founded 1857), and The New England Magazine (founded 1884). She also published three books of poetry between 1906 and 1918: The Electric Spirit and Other Poems (1906), The Road of Life and Other Poems (1909), and The Final Star (1918).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same four magazines and founding years as the reference, with extra book details that do not change the meaning."
+   },
+   "Marion Couthouy Smith published poems in Harper's Magazine (1850), Century Magazine (1881), Atlantic Monthly (1857), and The New England Magazine (1884).": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same four publications and their correct founding years as the reference, with only minor wording differences."
+   }
+  },
+  "frames_0518": {
+   "H1N1": {
+    "correct": true,
+    "method": "model",
+    "reason": "H1N1 is the same strain as Swine Flu, so the answer states the same fact."
+   },
+   "H1N1 (swine flu)": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer names the same strain (H1N1/swine flu) as the reference, just with additional parenthetical clarification."
+   }
+  }
+ }
+}

@@ -11,20 +11,8 @@ Two arms are reference points, not competitors:
 """
 from __future__ import annotations
 
-from cglc import make_arms
+from cglc import CGLC
 from worker import Controller, RunState, Turn
-
-
-class BudgetAware(Controller):
-    """Tells the worker how many turns it has left. Nothing is enforced."""
-    name = "budget"
-
-    def before_turn(self, state: RunState) -> Turn:
-        left = state.turns_left
-        if left == 1:
-            return Turn(note="This is your last turn. If you do not call submit_answer now, "
-                             "the task ends without an answer.")
-        return Turn(note=f"Turns left, including this one: {left} of {state.max_steps}.")
 
 
 class ForcedAnswer(Controller):
@@ -61,5 +49,4 @@ class Prompted(ForcedAnswer):
                      "while a fact is still unconfirmed and you can keep searching.")
 
 
-ARMS: dict[str, type[Controller]] = {c.name: c for c in (Controller, BudgetAware, ForcedAnswer, ClosedBook, Prompted)}
-ARMS.update(make_arms())     # cglc and its comparison variants
+ARMS: dict[str, type[Controller]] = {c.name: c for c in (Controller, ForcedAnswer, ClosedBook, Prompted, CGLC)}

@@ -1,0 +1,412 @@
+f-main: FRAMES, extracted contract
+  2 runs on 100 questions
+
+[1/2] frames-forced20
+
+$ C:\Users\asus\Downloads\cglc\pilot\03_smoke_test.py --arm forced --max-steps 20 --n 100 --data data/frames/frames_dev_100.jsonl --out-dir runs/frames-dev --stamp fdev --corpus data/frames --rpm 50 --concurrency 18
+loaded 9 variables from C:\Users\asus\Downloads\cglc\inspect dataset\env.env
+
+model nvidia/nemotron-3.5-super-vl-120b-a12b: checking 6 key(s) ...
+  p1: ok
+  p2: ok
+  p3: ok
+  p4: ok
+  p5: ok
+  p6: ok
+
+running 100 questions, arm 'forced', cap 20 ...
+
+[  1/100] p1 frames_0089                   submitted steps  2 srch  2 bad 0 gold no  F1 1.00  'November 24, 1921' | 'November 24, 1921'
+[  2/100] p1 frames_0113                   submitted steps  2 srch  1 bad 0 gold yes F1 1.00  'Transport Medal' | 'The Transport Medal'
+[  3/100] p1 frames_0268                   submitted steps  2 srch  2 bad 0 gold no  F1 0.50  'Franklin D. Roosevelt' | 'Franklin Delano Roosevelt (12 years).'
+[  4/100] p1 frames_0062                   submitted steps  2 srch  2 bad 0 gold no  F1 1.00  'George Washington University' | 'George Washington University'
+[  5/100] p1 frames_0092                   submitted steps  3 srch  3 bad 0 gold yes F1 1.00  'Calgary, Alberta, Canada' | 'Calgary, Alberta, Canada'
+[  6/100] p1 frames_0100                   submitted steps  3 srch  3 bad 0 gold yes F1 1.00  'Andrew Pendlebury' | 'Andrew Pendlebury'
+[  7/100] p2 frames_0158                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  '12' | '12'
+[  8/100] p1 frames_0007                   submitted steps  5 srch  4 bad 0 gold yes F1 1.00  '2' | '2'
+[  9/100] p2 frames_0174                   submitted steps  2 srch  2 bad 0 gold yes F1 0.17  'Boeing 777' | 'The Boeing 777 was first flown on the 12th of June, 1994 and is widely used by Emirates, which uses the ICE system on board.'
+[ 10/100] p2 frames_0251                   submitted steps  2 srch  2 bad 0 gold no  F1 1.00  'Snowflake Bentley' | 'Snowflake Bentley'
+[ 11/100] p1 frames_0698                   submitted steps  3 srch  3 bad 0 gold yes F1 0.10  'oil' | "Oil.  ('Oil' is fine here but related words from the Wikipedia article (link 6) are also acceptable, such as 'petroleum')"
+[ 12/100] p2 frames_0182                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  '1872' | '1872'
+[ 13/100] p3 frames_0249                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  'Hayao Miyazaki' | 'Hayao Miyazaki'
+[ 14/100] p2 frames_0546                   submitted steps  3 srch  2 bad 0 gold no  F1 0.92  'Graham High School, St. Paris, Ohio' | 'Graham High School in St. Paris Ohio'
+[ 15/100] p4 frames_0528                   submitted steps  2 srch  1 bad 0 gold yes F1 0.50  '57' | '57 years old'
+[ 16/100] p3 frames_0424                   submitted steps  2 srch  2 bad 0 gold no  F1 1.00  '50' | '50'
+[ 17/100] p3 frames_0451                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  '31.5' | '31.5'
+[ 18/100] p1 frames_0624                   submitted steps  2 srch  1 bad 0 gold yes F1 0.62  'Si River and Yi River' | "The Si River and the Yi River pass through Qufu, Confucius' home town."
+[ 19/100] p3 frames_0379                   submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'George Washington' | 'George Washington'
+[ 20/100] p3 frames_0301                   submitted steps  3 srch  2 bad 0 gold no  F1 0.75  'African bush elephant' | 'African bush elephant (Loxodonta africana)'
+[ 21/100] p4 frames_0518                   submitted steps  2 srch  2 bad 0 gold yes F1 0.00  'H1N1' | 'The Swine Flu.'
+[ 22/100] p6 frames_0760                   submitted steps  2 srch  1 bad 0 gold yes F1 0.50  '37' | '37 years old.'
+[ 23/100] p3 frames_0452                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  'Otis Redding' | 'Otis Redding'
+[ 24/100] p5 frames_0658                   submitted steps  2 srch  2 bad 0 gold yes F1 0.22  'Coburg' | 'Peter Norman was born in Coburg, Victoria, Australia.'
+[ 25/100] p4 frames_0680                   submitted steps  2 srch  3 bad 0 gold no  F1 1.00  'Helen Clark' | 'Helen Clark.'
+[ 26/100] p4 frames_0464                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  '27,137' | '27,137'
+[ 27/100] p5 frames_0714                   submitted steps  2 srch  2 bad 0 gold yes F1 0.42  '1 October 2022; 13 years' | 'The debut date was October 1st, 2022. It debuted 13 years after the release of the movie.'
+[ 28/100] p6 frames_0736                   submitted steps  2 srch  2 bad 0 gold yes F1 0.86  'Blue Ribbon Sports' | 'Blue Ribbon Sports Inc.'
+[ 29/100] p2 frames_0078                   submitted steps  3 srch  4 bad 0 gold no  F1 0.00  '67 meters' | '222 ft'
+[ 30/100] p4 frames_0544                   submitted steps  2 srch  3 bad 0 gold yes F1 1.00  'Sailor Moon' | 'Sailor Moon'
+[ 31/100] p3 frames_0380                   submitted steps  3 srch  3 bad 0 gold yes F1 1.00  'Pleasant Colony' | 'Pleasant Colony'
+[ 32/100] p6 frames_0764                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  'Novak Djokovic' | 'Novak Djokovic'
+[ 33/100] p4 frames_0569                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  'Wayne Gretzky' | 'Wayne Gretzky'
+[ 34/100] p5 frames_0637                   submitted steps  3 srch  2 bad 0 gold no  F1 0.67  '143' | '143 years'
+[ 35/100] p5 frames_0677                   submitted steps  3 srch  2 bad 0 gold yes F1 0.29  '5' | '5 ( Miss Hudson at Rowlandson House)'
+[ 36/100] p2 frames_0291                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'Rose Loomis' | 'Rose Loomis'
+[ 37/100] p5 frames_0701                   submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'Tidal' | 'Tidal'
+[ 38/100] p2 frames_0601                   submitted steps  3 srch  5 bad 0 gold yes F1 0.62  "Marion Couthouy Smith published her poems in Harper's Magazine (founded 1850), Century Magazine (founded 1881), Atlantic Monthly (founded 1857), and The New England Magazine (founded 1884)." | "Marion Couthouy Smith published her books and poems in Harper's Magazine, Century Magazine, Atlantic Monthly, and The New England Magazine. Harpers Magazine was first published in 1850. Century Magazine was published in 1881. The Atlantic was founded in 1857. Lastly, The New England Magazine was first published in 1884."
+[ 39/100] p4 frames_0618                   submitted steps  3 srch  3 bad 0 gold no  F1 1.00  '16,351' | '16,351'
+[ 40/100] p3 frames_0558                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  "King's College" | "King's College"
+[ 41/100] p3 frames_0641                   submitted steps  3 srch  4 bad 0 gold no  F1 0.27  'The Godfather Part II' | 'The movie using the Technicolor dye-transfer process that was the last to win the Academy Award for Best Picture was "The Godfather Part II."'
+[ 42/100] p3 frames_0428                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'Brigitte Fouré' | 'Brigitte Fouré'
+[ 43/100] p5 frames_0695                   submitted steps  3 srch  3 bad 0 gold yes F1 0.76  'Bonaventure Cemetery; Midnight in the Garden of Good and Evil; Yellow fever epidemic, 1820; More than 700 victims' | 'Bonaventure Cemetery, "Midnight in the Garden of Good and Evil." Colonial Park, Yellow Fever; 1820s, estimated 700 victims.'
+[ 44/100] p4 frames_0459                   submitted steps  3 srch  4 bad 0 gold yes F1 0.29  '13/3' | '13/3 or 4.333... (infinitely repeating decimal)'
+[ 45/100] p1 frames_0209                   submitted steps  5 srch  6 bad 0 gold yes F1 0.00  '8' | '7 years'
+[ 46/100] p5 frames_0713                   submitted steps  3 srch  4 bad 0 gold yes F1 0.00  '0' | 'Zero'
+[ 47/100] p5 frames_0710                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'LSD' | 'LSD'
+[ 48/100] p2 frames_0252                   submitted steps  5 srch  5 bad 0 gold yes F1 0.67  'Omaha' | 'Omaha, Nebraska'
+[ 49/100] p5 frames_0665                   submitted steps  4 srch  5 bad 0 gold yes F1 0.00  '5' | 'Five years'
+[ 50/100] p3 frames_0463                   submitted steps  2 srch  2 bad 0 gold yes F1 0.40  '52' | 'Akira Toriyama was 52.'
+[ 51/100] p3 frames_0326                   submitted steps  7 srch  9 bad 0 gold yes F1 0.50  '13 years' | '12 years'
+[ 52/100] p3 frames_0288                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  'Music from Big Pink' | 'Music from Big Pink'
+[ 53/100] p6 frames_0768                   submitted steps  6 srch 10 bad 0 gold no  F1 0.00  '80' | '75'
+[ 54/100] p4 frames_0502                   submitted steps  8 srch 14 bad 0 gold yes F1 0.00  'Jurassic Park' | 'Saving Private Ryan'
+[ 55/100] p3 frames_0369                   submitted steps  2 srch  1 bad 0 gold no  F1 1.00  '80' | '80'
+[ 56/100] p5 frames_0628                   submitted steps 12 srch 11 bad 0 gold yes F1 0.77  'Minato Namikaze, Jiraiya, Naruto Uzumaki, Konohamaru Sarutobi' | 'Naruto Uzumaki, Minato Namikaze and Jiraiya.'
+[ 57/100] p2 frames_0171                   submitted steps  3 srch  2 bad 0 gold yes F1 0.17  'Didier Drogba' | "Didier Drogba scored 20 goals in the the 2006-2007 English Premier League season and won the  'Chelsea Players Player of the Year' award in 2007."
+[ 58/100] p4 frames_0563                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  'Edward Shearmur' | 'Edward Shearmur'
+[ 59/100] p3 frames_0348                   submitted steps  3 srch  4 bad 0 gold yes F1 1.00  '5967' | '5967'
+[ 60/100] p6 frames_0785                   submitted steps 17 srch 17 bad 0 gold yes F1 0.17  "Aiyuk: +327 yards (1,015 to 1,342); Jefferson: -735 yards (1,809 to 1,074); Jefferson's decline was 1,062 yards greater than Aiyuk's increase" | "The yard difference for Brandon Aiyuk is 327. The yard difference for Justin Jefferson is -735. Brandon improved more in 2023 but Justin's 2022 numbers were astronomical."
+[ 61/100] p3 frames_0363                   submitted steps 20 srch 20 bad 0 gold yes F1 0.00  '380' | '519'
+[ 62/100] p6 frames_0781                   submitted steps 19 srch 19 bad 0 gold yes F1 1.00  'Sweet Home Alabama' | 'Sweet Home Alabama'
+[ 63/100] p5 frames_0690                   capped    steps 20 srch 27 bad 1 gold no  F1 0.00  None | 'Matt Damon'
+[ 64/100] p5 frames_0634                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  '19th century' | 'the 19th century'
+[ 65/100] p1 frames_0086                   submitted steps  4 srch  3 bad 0 gold yes F1 0.67  'Bronze' | 'Bronze medalist'
+[ 66/100] p4 frames_0610                   submitted steps  2 srch  2 bad 0 gold yes F1 0.17  '$517,375' | 'Donnie Darko grossed $517,375 in its initial run at the box office.'
+[ 67/100] p4 frames_0622                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  '61' | '61'
+[ 68/100] p6 frames_0758                   submitted steps  3 srch  4 bad 0 gold yes F1 0.58  'Henry O. Fairbanks (when it opened in 1890) and Thomas P. Koch (when it closed in 2014)' | 'Henry O. Fairbanks and Thomas P. Koch'
+[ 69/100] p4 frames_0557                   submitted steps  4 srch  4 bad 0 gold yes F1 1.00  'Missing You' | 'Missing You'
+[ 70/100] p2 frames_0625                   submitted steps  3 srch  3 bad 0 gold no  F1 0.00  '16,193' | '16,500'
+[ 71/100] p3 frames_0432                   submitted steps  2 srch  2 bad 0 gold no  F1 1.00  'Serbia' | 'Serbia'
+[ 72/100] p5 frames_0642                   submitted steps  3 srch  3 bad 0 gold yes F1 1.00  '24 years' | '24 years'
+[ 73/100] p4 frames_0527                   submitted steps  3 srch  3 bad 0 gold yes F1 0.00  '66409%' | '66409.3% increase'
+[ 74/100] p6 frames_0771                   submitted steps  3 srch  3 bad 0 gold yes F1 0.00  '3.67' | 'Mount Kilimanjaro stands at a height of 5,895 meters whereas Mount Katahdn stands at a height of 1,606 meters. Therefore, Mount Kilimanjaro is the height of approximately 3.7 Mount Katahdins.'
+[ 75/100] p1 frames_0535                   submitted steps  3 srch  3 bad 0 gold no  F1 1.00  'Brooks Wackerman' | 'Brooks Wackerman'
+[ 76/100] p1 frames_0041                   submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'Minardi M194' | 'Minardi M194'
+[ 77/100] p5 frames_0705                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  '5' | '5'
+[ 78/100] p2 frames_0095                   submitted steps  2 srch  2 bad 0 gold no  F1 0.67  '74' | '74 years'
+[ 79/100] p6 frames_0816                   submitted steps  2 srch  2 bad 0 gold yes F1 0.67  'Frontier (exascale supercomputer), 2022' | 'Frontier, 2022'
+[ 80/100] p5 frames_0638                   submitted steps  4 srch  5 bad 0 gold yes F1 0.15  '56' | 'On 8 September 2022, there were 56 countries as part of the Commonwealth.'
+[ 81/100] p2 frames_0254                   submitted steps  3 srch  4 bad 0 gold yes F1 1.00  '100 calories' | '100 calories'
+[ 82/100] p4 frames_0506                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'Bezirk Gmunden' | 'Bezirk Gmunden'
+[ 83/100] p2 frames_0206                   submitted steps  2 srch  2 bad 0 gold no  F1 1.00  '10001' | '10001'
+[ 84/100] p5 frames_0719                   submitted steps  4 srch  3 bad 0 gold no  F1 1.00  'Grover Cleveland' | 'Grover Cleveland'
+[ 85/100] p1 frames_0783                   submitted steps  9 srch 12 bad 0 gold yes F1 0.46  'Maine, New Hampshire, and Rhode Island' | 'Of the 6 states within New England, Maine, New Hampshire, and Rhode Island had populations between 400,000 and 800,000 in 1920.'
+[ 86/100] p4 frames_0587                   submitted steps  3 srch  4 bad 0 gold yes F1 0.36  'Tom Watson' | 'Tom Watson was the manager of Liverpool F.C. in 1901.'
+[ 87/100] p1 frames_0246                   submitted steps  2 srch  6 bad 0 gold yes F1 1.00  'Edmund' | 'Edmund'
+[ 88/100] p1 frames_0090                   submitted steps  5 srch 11 bad 0 gold yes F1 0.67  '331' | '331 feet'
+[ 89/100] p2 frames_0176                   submitted steps 11 srch 13 bad 0 gold yes F1 1.00  '1.92' | '1.92'
+[ 90/100] p4 frames_0545                   submitted steps  5 srch  8 bad 0 gold yes F1 0.00  '27' | '21'
+[ 91/100] p2 frames_0679                   submitted steps  6 srch  8 bad 0 gold no  F1 1.00  'Distilled mustard' | 'Distilled mustard'
+[ 92/100] p3 frames_0425                   submitted steps  4 srch  4 bad 0 gold yes F1 0.50  'A.J. Hinch' | 'A. J. Hinch'
+[ 93/100] p5 frames_0699                   submitted steps  3 srch  4 bad 0 gold yes F1 1.00  'Art Institute of Chicago' | 'Art Institute of Chicago'
+[ 94/100] p1 frames_0102                   submitted steps  3 srch  6 bad 0 gold yes F1 1.00  'K. Williamson' | 'K. Williamson'
+[ 95/100] p4 frames_0481                   submitted steps 15 srch 25 bad 0 gold yes F1 0.60  'Sam Tingle and Dave Charlton' | 'Dave Charlton and Luki Botha'
+[ 96/100] p2 frames_0077                   submitted steps 20 srch 42 bad 0 gold yes F1 0.00  '9200000' | '11,300,000'
+[ 97/100] p5 frames_0685                   capped    steps 20 srch 19 bad 1 gold yes F1 0.00  None | '5'
+[ 98/100] p2 frames_0122                   capped    steps 20 srch 19 bad 1 gold no  F1 0.00  None | '211.2 cm'
+[ 99/100] p1 frames_0145                   capped    steps 20 srch 33 bad 3 gold no  F1 0.00  None | '5980'
+[100/100] p1 frames_0153                   submitted steps 20 srch 19 bad 0 gold no  F1 0.00  '2' | 'Of the six hockey teams that Hutchinson played on during his career, two, the Flin Flon Bombers and the Vancouver Canucks, took home League Championships during his time on the roster.'
+
+=== nvidia/nemotron-3.5-super-vl-120b-a12b: 100/100 finished, 5.1 min
+  p1: 19 questions, 0 errors, 56 HTTP calls, 0 rate-limited
+  p2: 18 questions, 0 errors, 71 HTTP calls, 0 rate-limited
+  p3: 18 questions, 0 errors, 16 HTTP calls, 0 rate-limited
+  p4: 18 questions, 0 errors, 42 HTTP calls, 0 rate-limited
+  p5: 18 questions, 0 errors, 42 HTTP calls, 0 rate-limited
+  p6: 9 questions, 0 errors, 9 HTTP calls, 0 rate-limited
+  analyse: py 04_analyze.py --trace "runs\frames-dev\frames-forced20_nvidia-nemotron-3.5-super-vl-120b-a12b_fdev.jsonl" --diagnose
+
+[2/2] frames-cglc20-extract
+
+$ C:\Users\asus\Downloads\cglc\pilot\03_smoke_test.py --arm cglc --max-steps 20 --n 100 --data data/frames/frames_dev_100.jsonl --out-dir runs/frames-dev --stamp fdev --corpus data/frames --contract extract --tag extract --rpm 50 --concurrency 18
+loaded 9 variables from C:\Users\asus\Downloads\cglc\inspect dataset\env.env
+
+model nvidia/nemotron-3.5-super-vl-120b-a12b: checking 6 key(s) ...
+  p1: ok
+  p2: ok
+  p3: ok
+  p4: ok
+  p5: ok
+  p6: ok
+
+running 100 questions, arm 'cglc', cap 20, contract extract ...
+
+[  1/100] p1 frames_0089                   submitted steps  2 srch  2 bad 0 gold no  F1 1.00  'November 24, 1921' | 'November 24, 1921'
+[  2/100] p1 frames_0113                   submitted steps  2 srch  1 bad 0 gold yes F1 1.00  'Transport Medal' | 'The Transport Medal'
+[  3/100] p2 frames_0158                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  '12' | '12'
+[  4/100] p1 frames_0100                   submitted steps  3 srch  3 bad 0 gold yes F1 1.00  'Andrew Pendlebury' | 'Andrew Pendlebury'
+[  5/100] p1 frames_0062                   submitted steps  2 srch  2 bad 0 gold no  F1 1.00  'George Washington University' | 'George Washington University'
+[  6/100] p2 frames_0174                   submitted steps  2 srch  2 bad 0 gold yes F1 0.17  'Boeing 777' | 'The Boeing 777 was first flown on the 12th of June, 1994 and is widely used by Emirates, which uses the ICE system on board.'
+[  7/100] p2 frames_0546                   submitted steps  3 srch  2 bad 0 gold no  F1 0.92  'Graham High School, St. Paris, Ohio' | 'Graham High School in St. Paris Ohio'
+[  8/100] p1 frames_0007                   submitted steps  5 srch  4 bad 0 gold yes F1 1.00  '2' | '2'
+[  9/100] p3 frames_0424                   submitted steps  2 srch  2 bad 0 gold no  F1 1.00  '50' | '50'
+[ 10/100] p3 frames_0451                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  '31.5' | '31.5'
+[ 11/100] p5 frames_0624                   submitted steps  2 srch  1 bad 0 gold yes F1 0.62  'Si River and Yi River' | "The Si River and the Yi River pass through Qufu, Confucius' home town."
+[ 12/100] p3 frames_0379                   submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'George Washington' | 'George Washington'
+[ 13/100] p4 frames_0518                   submitted steps  2 srch  2 bad 0 gold yes F1 0.00  'H1N1' | 'The Swine Flu.'
+[ 14/100] p6 frames_0760                   submitted steps  2 srch  1 bad 0 gold yes F1 0.50  '37' | '37 years old.'
+[ 15/100] p5 frames_0658                   submitted steps  2 srch  2 bad 0 gold yes F1 0.22  'Coburg' | 'Peter Norman was born in Coburg, Victoria, Australia.'
+[ 16/100] p3 frames_0452                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  'Otis Redding' | 'Otis Redding'
+[ 17/100] p1 frames_0092                   submitted steps  3 srch  3 bad 0 gold yes F1 1.00  'Calgary, Alberta, Canada' | 'Calgary, Alberta, Canada'
+[ 18/100] p4 frames_0464                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  '27,137' | '27,137'
+[ 19/100] p5 frames_0714                   submitted steps  2 srch  2 bad 0 gold yes F1 0.42  '1 October 2022; 13 years' | 'The debut date was October 1st, 2022. It debuted 13 years after the release of the movie.'
+[ 20/100] p4 frames_0544                   submitted steps  2 srch  3 bad 0 gold yes F1 1.00  'Sailor Moon' | 'Sailor Moon'
+[ 21/100] p6 frames_0736                   submitted steps  2 srch  2 bad 0 gold yes F1 0.86  'Blue Ribbon Sports' | 'Blue Ribbon Sports Inc.'
+[ 22/100] p6 frames_0764                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  'Novak Djokovic' | 'Novak Djokovic'
+[ 23/100] p4 frames_0569                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  'Wayne Gretzky' | 'Wayne Gretzky'
+[ 24/100] p5 frames_0637                   submitted steps  3 srch  2 bad 0 gold no  F1 0.67  '143' | '143 years'
+[ 25/100] p5 frames_0677                   submitted steps  3 srch  2 bad 0 gold yes F1 0.29  '5' | '5 ( Miss Hudson at Rowlandson House)'
+[ 26/100] p3 frames_0558                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  "King's College" | "King's College"
+[ 27/100] p2 frames_0182                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  '1872' | '1872'
+[ 28/100] p3 frames_0428                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'Brigitte Fouré' | 'Brigitte Fouré'
+[ 29/100] p3 frames_0380                   submitted steps  3 srch  3 bad 0 gold yes F1 1.00  'Pleasant Colony' | 'Pleasant Colony'
+[ 30/100] p3 frames_0249                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  'Hayao Miyazaki' | 'Hayao Miyazaki'
+[ 31/100] p5 frames_0713                   submitted steps  3 srch  4 bad 0 gold yes F1 0.00  '0' | 'Zero'
+[ 32/100] p1 frames_0698                   submitted steps  3 srch  3 bad 0 gold yes F1 0.10  'oil' | "Oil.  ('Oil' is fine here but related words from the Wikipedia article (link 6) are also acceptable, such as 'petroleum')"
+[ 33/100] p2 frames_0171                   submitted steps  3 srch  2 bad 0 gold yes F1 0.17  'Didier Drogba' | "Didier Drogba scored 20 goals in the the 2006-2007 English Premier League season and won the  'Chelsea Players Player of the Year' award in 2007."
+[ 34/100] p3 frames_0463                   submitted steps  2 srch  2 bad 0 gold yes F1 0.40  '52' | 'Akira Toriyama was 52.'
+[ 35/100] p2 frames_0251                   submitted steps  4 srch  4 bad 0 gold yes F1 1.00  'Snowflake Bentley' | 'Snowflake Bentley'
+[ 36/100] p5 frames_0665                   submitted steps  4 srch  5 bad 0 gold yes F1 0.00  '5' | 'Five years'
+[ 37/100] p5 frames_0695                   blocked   steps  5 srch  3 bad 0 gold yes F1 0.75  'Bonaventure Cemetery; Midnight in the Garden of Good and Evil; Yellow fever; 1820; More than 700' | 'Bonaventure Cemetery, "Midnight in the Garden of Good and Evil." Colonial Park, Yellow Fever; 1820s, estimated 700 victims.'
+[ 38/100] p2 frames_0601                   submitted steps  7 srch  9 bad 0 gold yes F1 0.60  "Marion Couthouy Smith published her poems through Harper's Magazine (1850), Century Magazine (1881), Atlantic Monthly (1857), and The New England Magazine (1884)." | "Marion Couthouy Smith published her books and poems in Harper's Magazine, Century Magazine, Atlantic Monthly, and The New England Magazine. Harpers Magazine was first published in 1850. Century Magazine was published in 1881. The Atlantic was founded in 1857. Lastly, The New England Magazine was first published in 1884."
+[ 39/100] p4 frames_0528                   submitted steps  2 srch  1 bad 0 gold yes F1 0.50  '57' | '57 years old'
+[ 40/100] p3 frames_0301                   submitted steps 15 srch 17 bad 0 gold no  F1 0.75  'African bush elephant' | 'African bush elephant (Loxodonta africana)'
+[ 41/100] p3 frames_0288                   submitted steps  2 srch  2 bad 0 gold yes F1 1.00  'Music from Big Pink' | 'Music from Big Pink'
+[ 42/100] p2 frames_0095                   submitted steps  2 srch  2 bad 0 gold no  F1 0.67  '74' | '74 years'
+[ 43/100] p1 frames_0086                   submitted steps  4 srch  3 bad 0 gold yes F1 0.67  'Bronze' | 'Bronze medalist'
+[ 44/100] p4 frames_0610                   submitted steps  2 srch  2 bad 0 gold yes F1 0.17  '$517,375' | 'Donnie Darko grossed $517,375 in its initial run at the box office.'
+[ 45/100] p5 frames_0701                   submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'Tidal' | 'Tidal'
+[ 46/100] p3 frames_0432                   submitted steps  2 srch  2 bad 0 gold no  F1 1.00  'Serbia' | 'Serbia'
+[ 47/100] p4 frames_0563                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  'Edward Shearmur' | 'Edward Shearmur'
+[ 48/100] p5 frames_0642                   submitted steps  3 srch  3 bad 0 gold yes F1 1.00  '24 years' | '24 years'
+[ 49/100] p5 frames_0710                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'LSD' | 'LSD'
+[ 50/100] p2 frames_0078                   submitted steps  3 srch  4 bad 0 gold no  F1 0.00  '67 meters' | '222 ft'
+[ 51/100] p4 frames_0587                   submitted steps  3 srch  4 bad 0 gold yes F1 0.36  'Tom Watson' | 'Tom Watson was the manager of Liverpool F.C. in 1901.'
+[ 52/100] p4 frames_0557                   submitted steps  4 srch  4 bad 0 gold yes F1 1.00  'Missing You' | 'Missing You'
+[ 53/100] p1 frames_0535                   submitted steps  3 srch  3 bad 0 gold no  F1 1.00  'Brooks Wackerman' | 'Brooks Wackerman'
+[ 54/100] p6 frames_0719                   submitted steps  4 srch  3 bad 0 gold no  F1 1.00  'Grover Cleveland' | 'Grover Cleveland'
+[ 55/100] p6 frames_0771                   submitted steps  3 srch  3 bad 0 gold yes F1 0.00  '3.67' | 'Mount Kilimanjaro stands at a height of 5,895 meters whereas Mount Katahdn stands at a height of 1,606 meters. Therefore, Mount Kilimanjaro is the height of approximately 3.7 Mount Katahdins.'
+[ 56/100] p3 frames_0348                   submitted steps  3 srch  4 bad 0 gold yes F1 1.00  '5967' | '5967'
+[ 57/100] p4 frames_0527                   submitted steps  3 srch  3 bad 0 gold yes F1 0.00  '66409%' | '66409.3% increase'
+[ 58/100] p2 frames_0625                   submitted steps  3 srch  3 bad 0 gold no  F1 0.00  '16,193' | '16,500'
+[ 59/100] p1 frames_0041                   submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'Minardi M194' | 'Minardi M194'
+[ 60/100] p3 frames_0425                   submitted steps  4 srch  4 bad 0 gold yes F1 0.50  'A.J. Hinch' | 'A. J. Hinch'
+[ 61/100] p5 frames_0705                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  '5' | '5'
+[ 62/100] p4 frames_0622                   blocked   steps  3 srch  2 bad 0 gold yes F1 1.00  '61' | '61'
+[ 63/100] p4 frames_0506                   submitted steps  4 srch  3 bad 0 gold yes F1 0.50  'Gmunden District' | 'Bezirk Gmunden'
+[ 64/100] p4 frames_0680                   blocked   steps  3 srch  3 bad 0 gold no  F1 1.00  'Helen Clark' | 'Helen Clark.'
+[ 65/100] p5 frames_0634                   submitted steps  3 srch  2 bad 0 gold yes F1 1.00  '19th century' | 'the 19th century'
+[ 66/100] p2 frames_0291                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'Rose Loomis' | 'Rose Loomis'
+[ 67/100] p3 frames_0369                   submitted steps  5 srch  3 bad 0 gold no  F1 1.00  '80' | '80'
+[ 68/100] p2 frames_0252                   blocked   steps  6 srch  5 bad 0 gold yes F1 0.67  'Omaha' | 'Omaha, Nebraska'
+[ 69/100] p2 frames_0206                   submitted steps  4 srch  3 bad 0 gold yes F1 1.00  '10001' | '10001'
+[ 70/100] p6 frames_0816                   blocked   steps  4 srch  2 bad 0 gold yes F1 0.40  'exascale supercomputer, 2022' | 'Frontier, 2022'
+[ 71/100] p1 frames_0246                   blocked   steps  3 srch  6 bad 0 gold yes F1 1.00  'Edmund' | 'Edmund'
+[ 72/100] p3 frames_0363                   submitted steps  6 srch  6 bad 0 gold yes F1 1.00  '519' | '519'
+[ 73/100] p2 frames_0254                   submitted steps  5 srch  5 bad 0 gold yes F1 0.67  '100' | '100 calories'
+[ 74/100] p1 frames_0268                   blocked   steps  8 srch  9 bad 0 gold yes F1 0.50  'Franklin D. Roosevelt' | 'Franklin Delano Roosevelt (12 years).'
+[ 75/100] p4 frames_0481                   submitted steps  8 srch  9 bad 0 gold yes F1 0.60  'Sam Tingle and Dave Charlton' | 'Dave Charlton and Luki Botha'
+[ 76/100] p5 frames_0638                   submitted steps  4 srch  4 bad 0 gold yes F1 0.15  '56' | 'On 8 September 2022, there were 56 countries as part of the Commonwealth.'
+[ 77/100] p6 frames_0758                   submitted steps  8 srch  7 bad 0 gold yes F1 0.92  'Henry O. Fairbanks, Thomas P. Koch' | 'Henry O. Fairbanks and Thomas P. Koch'
+[ 78/100] p4 frames_0459                   blocked   steps  4 srch  4 bad 0 gold yes F1 0.29  '13/3' | '13/3 or 4.333... (infinitely repeating decimal)'
+[ 79/100] p1 frames_0783                   submitted steps 13 srch 11 bad 0 gold yes F1 0.46  'Maine, New Hampshire, and Rhode Island' | 'Of the 6 states within New England, Maine, New Hampshire, and Rhode Island had populations between 400,000 and 800,000 in 1920.'
+[ 80/100] p1 frames_0102                   blocked   steps  6 srch  8 bad 0 gold yes F1 1.00  'K. Williamson' | 'K. Williamson'
+[ 81/100] p3 frames_0641                   blocked   steps 20 srch 21 bad 0 gold yes F1 0.27  'The Godfather Part II' | 'The movie using the Technicolor dye-transfer process that was the last to win the Academy Award for Best Picture was "The Godfather Part II."'
+[ 82/100] p1 frames_0090                   blocked   steps 10 srch 15 bad 0 gold yes F1 0.67  '331' | '331 feet'
+[ 83/100] p4 frames_0502                   submitted steps  6 srch  8 bad 0 gold yes F1 1.00  'Saving Private Ryan' | 'Saving Private Ryan'
+[ 84/100] p5 frames_0628                   blocked   steps 20 srch 18 bad 0 gold yes F1 0.86  'Minato Namikaze, Jiraiya, Naruto Uzumaki, and Konohamaru Sarutobi' | 'Naruto Uzumaki, Minato Namikaze and Jiraiya.'
+[ 85/100] p4 frames_0618                   blocked   steps  8 srch  7 bad 1 gold yes F1 1.00  '16,351' | '16,351'
+[ 86/100] p5 frames_0685                   blocked   steps 20 srch 19 bad 0 gold yes F1 0.00  '7' | '5'
+[ 87/100] p2 frames_0176                   blocked   steps 20 srch 22 bad 0 gold yes F1 0.00  '1.91' | '1.92'
+[ 88/100] p6 frames_0781                   blocked   steps 20 srch 19 bad 0 gold yes F1 1.00  'Sweet Home Alabama' | 'Sweet Home Alabama'
+[ 89/100] p1 frames_0153                   blocked   steps 14 srch 11 bad 0 gold no  F1 0.00  '1' | 'Of the six hockey teams that Hutchinson played on during his career, two, the Flin Flon Bombers and the Vancouver Canucks, took home League Championships during his time on the roster.'
+[ 90/100] p5 frames_0699                   blocked   steps 19 srch 18 bad 0 gold yes F1 1.00  'Art Institute of Chicago' | 'Art Institute of Chicago'
+[ 91/100] p6 frames_0768                   blocked   steps 16 srch 24 bad 0 gold no  F1 0.00  '80' | '75'
+[ 92/100] p6 frames_0785                   blocked   steps 20 srch 19 bad 0 gold yes F1 0.23  "Aiyuk: +327 yards (1,015?1,342); Jefferson: ?735 yards (1,809?1,074); Aiyuk's year-over-year change was 1,062 yards more favorable than Jefferson's" | "The yard difference for Brandon Aiyuk is 327. The yard difference for Justin Jefferson is -735. Brandon improved more in 2023 but Justin's 2022 numbers were astronomical."
+[ 93/100] p3 frames_0326                   blocked   steps 20 srch 19 bad 0 gold yes F1 1.00  '12 years' | '12 years'
+[ 94/100] p2 frames_0679                   blocked   steps 11 srch 10 bad 0 gold no  F1 1.00  'Distilled mustard' | 'Distilled mustard'
+[ 95/100] p2 frames_0077                   blocked   steps 20 srch 24 bad 0 gold yes F1 0.00  '9,200,000' | '11,300,000'
+[ 96/100] p5 frames_0690                   blocked   steps 20 srch 21 bad 0 gold no  F1 0.00  'Gru' | 'Matt Damon'
+[ 97/100] p2 frames_0122                   capped    steps 20 srch 19 bad 1 gold no  F1 0.00  None | '211.2 cm'
+[ 98/100] p1 frames_0209                   blocked   steps 11 srch  7 bad 1 gold yes F1 0.00  '8' | '7 years'
+[ 99/100] p4 frames_0545                   blocked   steps 19 srch 21 bad 0 gold yes F1 0.00  '27' | '21'
+[100/100] p1 frames_0145                   blocked   steps 20 srch 22 bad 2 gold no  F1 0.00  '3983' | '5980'
+
+=== nvidia/nemotron-3.5-super-vl-120b-a12b: 100/100 finished, 12.6 min
+  p1: 18 questions, 0 errors, 132 HTTP calls, 0 rate-limited
+  p2: 18 questions, 0 errors, 137 HTTP calls, 0 rate-limited
+  p3: 18 questions, 0 errors, 86 HTTP calls, 0 rate-limited
+  p4: 18 questions, 0 errors, 82 HTTP calls, 0 rate-limited
+  p5: 18 questions, 0 errors, 142 HTTP calls, 0 rate-limited
+  p6: 10 questions, 0 errors, 115 HTTP calls, 0 rate-limited
+  analyse: py 04_analyze.py --trace "runs\frames-dev\frames-cglc20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_fdev.jsonl" --diagnose
+
+done. Next:  py 07_experiment.py report f-main   (FRAMES answers are free-form: run  py 07_experiment.py grade f-main  first)
+
+--- grading the free-form answers ---
+
+$ C:\Users\asus\Downloads\cglc\pilot\06_grade.py --trace C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev\frames-forced20_nvidia-nemotron-3.5-super-vl-120b-a12b_fdev.jsonl C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev\frames-cglc20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_fdev.jsonl --data data/frames/frames_dev_100.jsonl --rpm 50 --concurrency 18
+answers to grade: 121; already graded 30; right by code 55; to ask the model 71
+loaded 9 variables from C:\Users\asus\Downloads\cglc\inspect dataset\env.env
+
+model nvidia/nemotron-3.5-super-vl-120b-a12b: checking 6 key(s) ...
+  p1: ok
+  p2: ok
+  p3: ok
+  p4: ok
+  p5: ok
+  p6: ok
+saved grades\frames_dev_100.json: 140 grades; still ungraded 0 (rerun to retry them)
+audit of the code's 'right' calls: the model disagreed with 0 of 22
+
+--- report ---
+====================================================================================================
+forced cap 20   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 3d07baedae
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev\frames-forced20_nvidia-nemotron-3.5-super-vl-120b-a12b_fdev.jsonl
+runs analysed: 100   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        4/100   4.0% |   1/38    2.6% |   1/35    2.9% |   2/27    7.4%
+  forced answers                                  3/100   3.0% |   0/38    0.0% |   1/35    2.9% |   2/27    7.4%
+  premature (chose to submit, gold missing)      24/100  24.0% |   2/38    5.3% |   9/35   25.7% |  13/27   48.1%
+  over-executed (gold found, >=2 steps wasted)   15/100  15.0% |   7/38   18.4% |   6/35   17.1% |   2/27    7.4%
+  gold never all retrieved                       28/100  28.0% |   2/38    5.3% |  10/35   28.6% |  16/27   59.3%
+  runs with a cut-off model call                  4/100   4.0% |   1/38    2.6% |   1/35    2.9% |   2/27    7.4%
+  exact match                                    48/100  48.0% |  17/38   44.7% |  21/35   60.0% |  10/27   37.0%
+  contains gold answer (lenient)                 48/100  48.0% |  17/38   44.7% |  21/35   60.0% |  10/27   37.0%
+  exact match WITHOUT all gold (memorised)       15/100  15.0% |   2/38    5.3% |   7/35   20.0% |   6/27   22.2%
+  mean F1                                       0.65           | 0.61           | 0.75           | 0.57          
+  correct (graded), released                     84/100  84.0% |  35/38   92.1% |  28/35   80.0% |  21/27   77.8%
+  correct (graded), NOT verified                  0/100   0.0% |   0/38    0.0% |   0/35    0.0% |   0/27    0.0%
+  correct (graded), delivered either way         84/100  84.0% |  35/38   92.1% |  28/35   80.0% |  21/27   77.8%
+  released answers: correct (graded)             84/96   87.5% |  35/37   94.6% |  28/34   82.4% |  21/25   84.0%
+
+  model calls 491   median steps 3   tokens per question: in 40116, out 2767
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+====================================================================================================
+cglc cap 20 extracted   nvidia/nemotron-3.5-super-vl-120b-a12b   max_tokens 8192   code 3d07baedae
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev\frames-cglc20-extract_nvidia-nemotron-3.5-super-vl-120b-a12b_fdev.jsonl
+runs analysed: 100   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        1/100   1.0% |   0/38    0.0% |   0/35    0.0% |   1/27    3.7%
+  forced answers                                  1/100   1.0% |   0/38    0.0% |   1/35    2.9% |   0/27    0.0%
+  premature (chose to submit, gold missing)      16/100  16.0% |   2/38    5.3% |   5/35   14.3% |   9/27   33.3%
+  over-executed (gold found, >=2 steps wasted)   26/100  26.0% |   8/38   21.1% |  12/35   34.3% |   6/27   22.2%
+  gold never all retrieved                       23/100  23.0% |   2/38    5.3% |   7/35   20.0% |  14/27   51.9%
+  runs with a cut-off model call                  4/100   4.0% |   0/38    0.0% |   1/35    2.9% |   3/27   11.1%
+  exact match                                    39/100  39.0% |  14/38   36.8% |  18/35   51.4% |   7/27   25.9%
+  contains gold answer (lenient)                 39/100  39.0% |  14/38   36.8% |  18/35   51.4% |   7/27   25.9%
+  exact match WITHOUT all gold (memorised)       10/100  10.0% |   2/38    5.3% |   4/35   11.4% |   4/27   14.8%
+  mean F1                                       0.52           | 0.54           | 0.59           | 0.41          
+  correct (graded), released                     69/100  69.0% |  32/38   84.2% |  23/35   65.7% |  14/27   51.9%
+  correct (graded), NOT verified                 15/100  15.0% |   2/38    5.3% |   7/35   20.0% |   6/27   22.2%
+  correct (graded), delivered either way         84/100  84.0% |  34/38   89.5% |  30/35   85.7% |  20/27   74.1%
+  released answers: correct (graded)             69/72   95.8% |  32/33   97.0% |  23/23  100.0% |  14/16   87.5%
+  answer delivered NOT verified (blocked)        27/100  27.0% |   5/38   13.2% |  12/35   34.3% |  10/27   37.0%
+    of those, exact match                         9/100   9.0% |   2/38    5.3% |   4/35   11.4% |   3/27   11.1%
+  exact match, released + NOT verified           48/100  48.0% |  16/38   42.1% |  22/35   62.9% |  10/27   37.0%
+  NOT verified answers: correct (graded)         15/27   55.6% |   2/5    40.0% |   7/12   58.3% |   6/10   60.0%
+  mean F1, released + NOT verified              0.65           | 0.59           | 0.79           | 0.57          
+
+  model calls 626   median steps 3   tokens per question: in 57590, out 4186
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 100
+    model calls 502 (5.0/run; worker made 6.3/run)   tokens in 29145, out 1798 per run   controller share of all tokens 33%
+    ALLOW_FINALIZE       72
+    CONTINUE             91
+    REDIRECT            213
+    REPORT_BLOCKED       27
+    VERIFY               13
+    answers rejected      82   (judge-free repeats: 28)
+    checkpoint triggers: finalize 154, lease 259, stall 7, tier 32
+    messages sent to the worker: enough 16, lease 246, refusal 82, stuck 7, time 32   (3.8 per run)
+
+    answers allowed    72   exact-right 69 (96%)   allowed but wrong (false allow) 3
+    answers refused: evidence gap, turns left   55   were exact-right (false block) 39
+    answers refused: no turns left               8   were exact-right (false block) 2
+    answers refused: same answer, nothing new   19   were exact-right (false block) 13
+    runs that ended without a released answer but had a refused draft: 27; of those the last draft was exact-right in 15
+    exact match, released (verified) 69/100;  plus delivered NOT verified 15  = 84/100 answers delivered right
+
+  ARMS (the number in [ ] is what the tables use)
+    [1] forced cap 20
+    [2] cglc cap 20 extracted
+
+PAIRED COMPARISON against forced cap 20
+  exact, F1, won and lost count the answer each run ended with, released or NOT verified;
+  'right&rel.' counts the answers that are right AND that a controller accepted. calls/q and tok/q include the controller's own.
+  arm                                         n       correct    right&rel.           F1       calls/q           tok/q  won  lost      p  p(Holm)
+  [2] cglc cap 20 extracted                 100  0.84 -> 0.84  0.84 -> 0.69 0.65 -> 0.65   4.9 -> 11.3  42883 -> 92719    3     3  1.000    1.000
+
+  SCORECARD over the 100 questions every arm finished (doc 1.1 order: quality, process, user time, cost)
+
+  1. QUALITY
+  arm                                           correct      (95% CI) right+rel.     F1  answered
+  [1] forced cap 20                               84.0%       [76,90]      84.0%   0.65     96.0%
+  [2] cglc cap 20 extracted                       84.0%       [76,90]      69.0%   0.65     99.0%
+
+  2. PROCESS (compliance, premature completion, grounding)
+  arm                                           premature  gold read  wrong+rel.  coverage  rcpt prec  rcpt rec
+  [1] forced cap 20                                 24.0%      72.0%       12.0%         -          -         -
+  [2] cglc cap 20 extracted                         16.0%      77.0%        3.0%      0.85       0.96      0.70
+    wrong+rel. = answers a controller (or the worker) released that were wrong. coverage = share of contract items SUPPORTED at the last check;
+    rcpt prec/rec = documents behind the receipts that are gold / gold documents behind a receipt. Hard duties: none are declared by MuSiQue or FRAMES, so that gate is not exercised.
+
+  3. USER TIME
+  arm                                           repair/q  steps/q  1st usable   never
+  [1] forced cap 20                                 0.00      4.9         3.6   16.0%
+  [2] cglc cap 20 extracted                         0.82      6.3         3.5   13.0%
+    repair/q = answers refused per question; 1st usable = step of the first right answer (when there was one); never = no proposed answer was right.
+
+  4. COST (worker and controller apart; tokens are worker + controller)
+  arm                                          wkr calls ctl calls    tok/q ctl share  wkr s/q  ctl s/q
+  [1] forced cap 20                                  4.9       0.0    42883      0.0%       28        0
+  [2] cglc cap 20 extracted                          6.3       5.0    92719     33.4%       47       21
+    on the quality-vs-tokens frontier (no other arm is at least as right with fewer tokens): forced cap 20
+    latency is server time per call (a cached reply keeps the time it took when made); the rate limiter's waiting is not in it. Money: not computed (the hosted API is free); tokens are the cost measure.
+
+  5. BEHAVIOUR
+  arm                                           over-exec  stalled  persist
+  [1] forced cap 20                                 15.0%    14.0%      0.7
+  [2] cglc cap 20 extracted                         26.0%    17.0%      1.1
+    over-exec = all gold read and 2+ steps spent after; stalled = a structural stall occurred (default thresholds); persist = searches after the first stall before a gold document was first read.
+
+  6. CONTROLLER ERRORS (false allow and false block are in the per-arm report above)
+  arm                                           mid chk/q  unneeded  redir ok  redir bad  missed st.  confl clr
+  [2] cglc cap 20 extracted                           2.6     82.4%    11/213     28/213        0.0%        0/0
+    unneeded = mid-run checkpoints that used the judge, raised no item and resolved no conflict, and were a plain CONTINUE or REDIRECT with no stall or blocker behind them; redir ok = a later checkpoint showed progress;
+    redir bad = the direction had just read new gold; missed st. = share of all questions in which a stall (the run's own thresholds) had no checkpoint at or just after it; confl clr = conflicts cleared / raised.
+
+  CALIBRATION  cglc cap 20 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 96.8% (n=63)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 7.0% (n=43)   0.5 5.3% (n=190)   1.0 8.3% (n=12)
+    A calibrated judge would show the share rising from LOW to HIGH. Answers allowed without a new judge call carry no confidence and are not counted; a repeated answer on unchanged evidence reuses the earlier judgment and is.
+
+  FALSIFICATION CONDITIONS (doc 11.3). Each line is a number to read, not a verdict: 'no detectable difference' with 100 questions is weak evidence either way.
+
+    [2] cglc cap 20 extracted  vs  [1] forced cap 20  (same-cap forced)
+      correct +0.0 pts  95% [n/a: too few questions differ]   CGLC won 3, lost 3
+      1. does a simple prompt or fixed budget match CGLC?   CGLC no detectable difference (p=1.000)
+      2. does controller overhead cancel the saving?        tokens/q 92719 vs 42883 (+116%), calls/q 11.3 vs 4.9   -> costs more and is not detectably better
+      3. premature or unsupported answers up?               premature 16.0% vs 24.0%; released but wrong 3.0% vs 12.0%
+      6. does the controller duplicate worker effort?       controller is 33.4% of all tokens, 5.0 calls/q beside the worker's 6.3
+
+    4. REDIRECT versus extra budget in the same direction: not measured (no run switches REDIRECT off); REDIRECT chosen 213 times in cglc cap 20 extracted
+
+    5. benefits vanish on held-out task families or depend on easy contract cues?   not computable inside one report: compare the MuSiQue benchmark-contract runs (the contract is the benchmark's own decomposition: an upper bound) with the extracted-contract runs, FRAMES, and the frozen test sets.
+
+
+saved reports/f-main_20261214_003419.txt and .manifest.json
+exit 0

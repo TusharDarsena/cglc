@@ -20,7 +20,6 @@ from statistics import fmean, median
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import musique as mq  # noqa: E402
 import scorecard  # noqa: E402
-from arms import ARMS  # noqa: E402
 from diagnose import diagnose  # noqa: E402
 from metrics import is_right, load_runs, run_metrics, sign_test, wilson  # noqa: E402
 from policy import Config  # noqa: E402
@@ -186,10 +185,7 @@ def overrides(first) -> list[str]:
     """Every setting of this run that differs from its arm's own preset (a replicate's salt is not a setting)."""
     if not first.config:
         return []
-    try:
-        preset = Config.make(getattr(ARMS.get(first.arm), "defaults", {})).to_json()
-    except ValueError:
-        preset = {}
+    preset = Config.make({}).to_json()
     return [f"{k}={_show(v)}" for k, v in first.config.items() if k != "salt" and k in preset and not _same(preset[k], v)]
 
 

@@ -1,5 +1,22 @@
 # Rules for agents working on CGLC
 
+## Read first (project files, all in the root)
+- `CGLC.md`: the design and what the code does, code map, where code differs from the design doc.
+- `PROJECT.md`: setup, datasets, how contracts are made, how to run, results so far, open items.
+- `REASONING.md`: why it is built this way, the literature (unverified), ideas to try after.
+- Old docs are in `old archive stale/`. They are out of date. Do not use them as facts.
+- If a doc and the code disagree, the code is right. Fix the doc.
+
+## Things agents keep getting wrong
+- The runs compared are `forced` (without CGLC) and `cglc`. Never compare against `base` alone.
+- On FRAMES the contract source is **not decided** by the user. Extraction is a test, not a decision. Do not describe it as settled.
+- Keys are in `inspect dataset/env.env`. Never print a key value.
+- Use `py` for Python on this machine. Run commands from the `pilot` folder.
+- Do not edit top-level `pilot/*.py` files without need. `tracelog.code_version()` hashes them, so an edit makes older traces count as a different code version.
+- The ablation arms (`cglc-lean`, `-gate`, `-nostall`, `-noscore`, `-fixed`, `-noredirect`, `-silent`, `-always`, `budget`) were deleted on purpose. They are in git commit `0f91b11`. Do not bring them back unasked.
+- Do not claim code replays arithmetic. It does not. A compute item only needs a non-empty value.
+- Do not call a result a finding from one run per arm.
+
 ## About me
 - I know CGLC well. Do not explain it back to me.
 - I am not a coding expert. Use plain words. If you need a technical word,
@@ -49,6 +66,9 @@ files.
   texts of the benchmark's decomposition (the "obligations") with every
   answer removed. Check each time that no sub-question contains an answer
   string (last check: 0 of 299). Gold is still used for scoring only.
+- This exception is MuSiQue only. FRAMES has no sub-questions. Its contracts
+  are written by the model from the question text and are checked the same way
+  (last check: 0 of 127 items on 40 questions held a gold answer).
 
 
 ## When you finish

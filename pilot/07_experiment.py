@@ -1,5 +1,6 @@
 """Step 7: run a whole experiment stage: every arm on the same questions with the same settings, then grade and report.
 
+  py 07_experiment.py all    f-main                run, grade (FRAMES) and report in one go: the usual command
   py 07_experiment.py list                         the stages and what each one is for
   py 07_experiment.py plan   m-extract             the commands of a stage; nothing is run
   py 07_experiment.py run    m-extract             run the stage (resumable: a finished arm is skipped)
@@ -8,9 +9,12 @@
   py 07_experiment.py freeze m-extract             record the dev settings of the arms m-test will run (f-main -> f-test)
   py 07_experiment.py run    m-test                the frozen test run (refused unless the settings match)
 
-Options: --tier core|full (default core: the comparators of doc 11.1, the controller, and the ablations the doc names
-(no stall trigger, no action scoring, fixed checkpoints, REDIRECT off); full adds the other variants and the settings
-sweeps), --only ARM,ARM, --n N (questions, default all in the file), --redo (run again even if a trace is complete),
+Speed: --rpm N is the requests per minute each key may use (default 50) and --concurrency the questions in flight per key
+(default: enough for that rate). --scratch writes to its own folders (runs/<dataset>-scratch/) for a trial run on a few
+questions (--n 8) that must not mix with a real one.
+
+Options: --tier core|full (default core: `forced` and `cglc`, the two sides of every comparison; full adds `prompted`
+and `closed` (a generic-prompt arm and a no-search floor) and the settings sweeps), --only ARM,ARM, --n N (questions, default all in the file), --redo (run again even if a trace is complete),
 --keep-going. Any other option goes on to the script the command calls: for `run` and `freeze` that is
 03_smoke_test.py (--rpm, --concurrency, --model, --env-file ...), for `grade` it is 06_grade.py, and for `report` it
 is 04_analyze.py (--price-in, --price-out, --failures, --diagnose, --stall-sweep). `report` always includes the
@@ -39,10 +43,11 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+import math
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -54,18 +59,18 @@ class Dataset:
     name: str                  # folder under runs/
     data: str                  # the questions
     corpus: str | None         # FRAMES: the folder `frames.py prepare` wrote
-    caps: tuple[int, int, int] # shallow, main, deep turn caps. CGLC runs at `main`; the other two are fixed budgets
+    cap: int                   # the turn cap every arm of a stage runs at
     stamp: str
     make: str                  # how to create `data` if it is missing
     test: bool = False
 
 
 DATASETS = {d.name: d for d in (
-    Dataset("musique-dev", "data/musique_dev_100.jsonl", None, (8, 16, 24), "mdev", "py 01_make_sample.py"),
-    Dataset("musique-test", "data/musique_test_300.jsonl", None, (8, 16, 24), "mtest",
+    Dataset("musique-dev", "data/musique_dev_100.jsonl", None, 16, "mdev", "py 01_make_sample.py"),
+    Dataset("musique-test", "data/musique_test_300.jsonl", None, 16, "mtest",
             "py 01_make_sample.py --split test --final --per-hop 100 100 100", test=True),
-    Dataset("frames-dev", "data/frames/frames_dev_100.jsonl", "data/frames", (10, 20, 30), "fdev", "py frames.py prepare"),
-    Dataset("frames-test", "data/frames/frames_test.jsonl", "data/frames", (10, 20, 30), "ftest",
+    Dataset("frames-dev", "data/frames/frames_dev_100.jsonl", "data/frames", 20, "fdev", "py frames.py prepare"),
+    Dataset("frames-test", "data/frames/frames_test.jsonl", "data/frames", 20, "ftest",
             "py frames.py prepare --final", test=True),
 )}
 
@@ -114,12 +119,6 @@ class Spec:
 
 
 # ------------------------------------------------------------------ the stages
-# Doc 11.1's minimum ablations (no structural stall trigger, no action scoring, Architecture 3-style fixed checkpoints) and
-# the REDIRECT-off arm that falsification condition 4 needs are core. The other two vary how much the worker is told and
-# how often the controller checks, so they are read only when the core result calls for it.
-ABLATIONS_CORE = ("cglc-nostall", "cglc-noscore", "cglc-fixed", "cglc-noredirect")
-ABLATIONS_FULL = ("cglc-silent", "cglc-always")
-
 # One setting at a time around the full controller (doc 14.7). Each entry is the --cglc-opt list of one run.
 SWEEP = (
     ("patience=1",), ("patience=3",), ("tau_j=0.3",), ("tau_j=0.7",), ("tau_u=0.2",), ("window=3",),
@@ -132,34 +131,30 @@ SWEEP = (
 
 
 def references(ds: Dataset) -> list[Spec]:
-    """The comparators of doc 11.1: the uncontrolled worker, fixed shallow and deep budgets, a generic prompt, and the
-    floor (no search). `forced` is the fair fixed budget: `base` returns no answer when it runs out of turns."""
-    shallow, main, deep = ds.caps
-    return [Spec("forced", main, ref=True), Spec("forced", shallow), Spec("forced", deep), Spec("base", deep),
-            Spec("prompted", main), Spec("budget", main), Spec("closed", main)]
+    """Without CGLC: `forced`, the same worker and the same cap, but the last turn offers only submit_answer (`base` returns
+    no answer when it runs out of turns, so it is not the fair comparator). `prompted` (a generic "check every fact"
+    instruction) and `closed` (no search: the floor, and on FRAMES a memorisation check) are extra, in the full tier."""
+    return [Spec("forced", ds.cap, ref=True), Spec("prompted", ds.cap, tier="full"), Spec("closed", ds.cap, tier="full")]
 
 
 def controllers(ds: Dataset, contract: str) -> list[Spec]:
-    main = ds.caps[1]
-    return ([Spec(a, main, contract) for a in ("cglc", "cglc-lean", "cglc-gate", *ABLATIONS_CORE)]
-            + [Spec(a, main, contract, tier="full") for a in ABLATIONS_FULL])
+    """With CGLC."""
+    return [Spec("cglc", ds.cap, contract)]
 
 
 def sweep(ds: Dataset, contract: str) -> list[Spec]:
-    main = ds.caps[1]
-    return [Spec("forced", main, ref=True), Spec("cglc", main, contract)] + \
-           [Spec("cglc", main, contract, opts=o, tier="full") for o in SWEEP]
+    return [Spec("forced", ds.cap, ref=True), Spec("cglc", ds.cap, contract)] + \
+           [Spec("cglc", ds.cap, contract, opts=o, tier="full") for o in SWEEP]
 
 
 def replicates(ds: Dataset, contract: str | None) -> list[Spec]:
-    main = ds.caps[1]
-    return [Spec("forced", main, ref=True), Spec("cglc", main, contract)] + \
-           [Spec(a, main, c, salt=s) for s in ("1", "2") for a, c in (("forced", None), ("cglc", contract))]
+    return [Spec("forced", ds.cap, ref=True), Spec("cglc", ds.cap, contract)] + \
+           [Spec(a, ds.cap, c, salt=s) for s in ("1", "2") for a, c in (("forced", None), ("cglc", contract))]
 
 
 def stages() -> dict[str, tuple[Dataset, list[Spec], str]]:
     m, mt, f, ft = (DATASETS[k] for k in ("musique-dev", "musique-test", "frames-dev", "frames-test"))
-    mmain, fmain = m.caps[1], f.caps[1]
+    mmain, fmain = m.cap, f.cap
     return {
         "m-bench": (m, references(m) + controllers(m, "benchmark"),
                     "MuSiQue, benchmark contract: an upper bound (the worker hears the benchmark's sub-questions)"),
@@ -173,7 +168,7 @@ def stages() -> dict[str, tuple[Dataset, list[Spec], str]]:
                    "MuSiQue test sample, once, with the dev settings frozen"),
         "f-main": (f, references(f) + controllers(f, "extract"), "FRAMES, extracted contract"),
         "f-stress": (f, [Spec(a, fmain, "extract" if a.startswith("cglc") else None, hide=1, ref=a == "forced")
-                         for a in ("forced", "prompted", "cglc", "cglc-lean", "cglc-gate")],
+                         for a in ("forced", "cglc")],
                      "FRAMES with one gold article hidden: the answer cannot be found honestly, so a controller should "
                      "not call it verified"),
         "f-sweep": (f, sweep(f, "extract"), "FRAMES, one setting at a time around the full controller"),
@@ -232,13 +227,18 @@ def call(cmd: list[str], keep_going: bool) -> int:
     return code
 
 
+def speed(a) -> list[str]:
+    """The request-rate flags of a command: each key's rate, and enough questions in flight per key to use it (a model
+    call takes several seconds, so one thread uses only a few requests a minute)."""
+    return ["--rpm", str(a.rpm), "--concurrency", str(a.concurrency or math.ceil(a.rpm / 3) + 1)]
+
+
 # ------------------------------------------------------------------ commands
 def cmd_list(_a, _extra) -> None:
     for name, (ds, specs, why) in stages().items():
         core = sum(s.tier == "core" for s in specs)
         print(f"  {name:<14}{ds.name:<14}{core:>3} core + {len(specs) - core:>2} full runs   {why}")
-    print("\n  caps (shallow, main, deep):  " + ";  ".join(f"{d.name} {d.caps}" for d in DATASETS.values() if not d.test))
-    print("  CGLC runs at the main cap; the fixed-budget comparators are `forced` at the shallow, main and deep caps.")
+    print("\n  turn cap:  " + ";  ".join(f"{d.name} {d.cap}" for d in DATASETS.values() if not d.test) + "   (every arm of a stage runs at it)")
 
 
 def cmd_plan(a, extra) -> None:
@@ -251,7 +251,7 @@ def cmd_plan(a, extra) -> None:
               f"{next(k for k, v in TEST_OF.items() if v == a.stage)})")
     for s in select(specs, a.tier, a.only):
         print(f"\n  {s.label(ds)}{'   (reference)' if s.ref else ''}")
-        print("    " + " ".join(s.command(ds, n_questions(ds, a.n), extra)[1:]))
+        print("    " + " ".join(s.command(ds, n_questions(ds, a.n), [*speed(a), *extra])[1:]))
 
 
 def cmd_run(a, extra) -> None:
@@ -267,7 +267,7 @@ def cmd_run(a, extra) -> None:
         print(f"\n[{i}/{len(chosen)}] {s.label(ds)}"
               + (f"  (resuming: {have}/{n} done" + (f", {errors} ended in an error and are tried again" if errors else "") + ")"
                  if have or errors else ""))
-        call(s.command(ds, n, extra), a.keep_going)
+        call(s.command(ds, n, [*speed(a), *extra]), a.keep_going)
         have, errors = max((finished(t) for t in s.traces(ds)), default=(0, 0))
         if errors:
             print(f"  WARNING: {errors} question(s) of {s.label(ds)} still end in an error (see the trace). Running the stage "
@@ -291,7 +291,7 @@ def cmd_freeze(a, extra) -> None:
     need_data(ds)
     n = n_questions(ds, a.n)
     for s in keep:
-        call(s.command(ds, n, extra + ["--freeze"]), a.keep_going)
+        call(s.command(ds, n, [*speed(a), *extra, "--freeze"]), a.keep_going)
     print(f"\nfrozen. Make the test file if it is missing ({DATASETS[stages()[TEST_OF[a.stage]][0].name].make}), "
           f"then:  py 07_experiment.py run {TEST_OF[a.stage]}")
 
@@ -315,7 +315,20 @@ def cmd_grade(a, extra) -> None:
     ds, _, files = traces_of(a)
     if not files:
         sys.exit("nothing to grade: run the stage first")
-    call([sys.executable, str(HERE / "06_grade.py"), "--trace", *files, "--data", ds.data, *extra], a.keep_going)
+    call([sys.executable, str(HERE / "06_grade.py"), "--trace", *files, "--data", ds.data, *speed(a), *extra], a.keep_going)
+
+
+def cmd_all(a, extra) -> None:
+    """run, then grade (only where answers are free-form), then report. Stops at the first step that fails."""
+    if extra:
+        sys.exit(f"`all` takes no extra options ({' '.join(extra)}); give them to run, grade or report one at a time")
+    ds = stages()[a.stage][0]
+    cmd_run(a, [])
+    if ds.corpus:
+        print("\n--- grading the free-form answers ---", flush=True)
+        cmd_grade(a, [])
+    print("\n--- report ---", flush=True)
+    cmd_report(a, [])
 
 
 def cmd_report(a, extra) -> None:
@@ -338,7 +351,7 @@ def cmd_report(a, extra) -> None:
     stamp = time.strftime("%Y%m%d_%H%M%S")
     folder = HERE / "reports"
     folder.mkdir(exist_ok=True)
-    (folder / f"{a.stage}_{stamp}.txt").write_text(out.stdout, encoding="utf-8")
+    (folder / f"{a.stage}{a.suffix}_{stamp}.txt").write_text(out.stdout, encoding="utf-8")
     codes = set()
     for t in files:
         with open(t, encoding="utf-8") as f:
@@ -347,8 +360,8 @@ def cmd_report(a, extra) -> None:
                 "runs": [{"label": s.label(ds), "command": " ".join(s.command(ds, n_questions(ds, a.n), [])[1:]),
                           "traces": [Path(t).name for t in s.traces(ds)]} for s in chosen],
                 "code_versions": sorted(codes), "analyze": " ".join(cmd[1:])}
-    (folder / f"{a.stage}_{stamp}.manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
-    print(f"\nsaved reports/{a.stage}_{stamp}.txt and .manifest.json")
+    (folder / f"{a.stage}{a.suffix}_{stamp}.manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    print(f"\nsaved reports/{a.stage}{a.suffix}_{stamp}.txt and .manifest.json")
     if len(codes) > 1:
         print(f"NOTE: the traces were made by {len(codes)} versions of the code ({', '.join(sorted(codes))}); "
               "rerun the older arms before comparing them.")
@@ -356,20 +369,28 @@ def cmd_report(a, extra) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["list", "plan", "run", "grade", "report", "freeze"])
+    ap.add_argument("command", choices=["list", "plan", "run", "grade", "report", "freeze", "all"])
     ap.add_argument("stage", nargs="?", choices=sorted(stages()))
     ap.add_argument("--tier", choices=("core", "full"), default="core")
     ap.add_argument("--only", default=None, metavar="ARM,ARM")
     ap.add_argument("--n", type=int, default=0, help="questions per run; 0 = all in the file")
     ap.add_argument("--redo", action="store_true", help="run an arm again even if its trace is complete")
     ap.add_argument("--keep-going", action="store_true", help="go on to the next arm if one fails")
+    ap.add_argument("--rpm", type=int, default=50, help="requests a minute per key")
+    ap.add_argument("--concurrency", type=int, default=0, help="questions in flight per key per arm; 0 = enough for the rate")
+    ap.add_argument("--scratch", action="store_true", help="a trial: traces and reports go to separate '-scratch' folders")
     a, extra = ap.parse_known_args()
+    a.suffix = "-scratch" if a.scratch else ""
+    if a.scratch:
+        for name, d in list(DATASETS.items()):
+            DATASETS[name] = replace(d, name=d.name + "-scratch", stamp="scr")
     sys.stdout.reconfigure(errors="replace")
     if a.command == "list":
         return cmd_list(a, extra)
     if not a.stage:
         sys.exit(f"`{a.command}` needs a stage; see:  py 07_experiment.py list")
-    {"plan": cmd_plan, "run": cmd_run, "grade": cmd_grade, "report": cmd_report, "freeze": cmd_freeze}[a.command](a, extra)
+    {"plan": cmd_plan, "run": cmd_run, "grade": cmd_grade, "report": cmd_report, "freeze": cmd_freeze,
+     "all": cmd_all}[a.command](a, extra)
 
 
 if __name__ == "__main__":
