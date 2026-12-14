@@ -61,8 +61,8 @@ Three sources:
 - **One item**: the whole question. Used when extraction fails.
 
 How extraction works (`contract.py::extract_contract`):
-1. At the first turn of a CGLC run, one call. The model sees only the question. It is told to list the facts to establish in order, as short questions, using `#1`, `#2` for earlier items, to mark each item evidence, compute or constraint, to use no names or numbers from its own knowledge, and to make the last item the answer.
-2. Code refuses a reply if an item has a capitalised word or a number (outside a calculation) that the question does not contain. A plural is tolerated.
+1. At the first turn of a CGLC run, one call. The model sees only the question. It is told to list the facts to establish in order, as short questions, using `#1`, `#2` for earlier items, to mark each item evidence, compute, constraint or given (a fact the question itself states), to use no names or numbers from its own knowledge, and to make the last item the answer.
+2. Code refuses a reply if an item has a capitalised word or a number (outside a calculation) that the question does not contain. A plural is tolerated, and so are the spelled-out forms of what the question abbreviates ("WWII" and "World War II", "U.S." and "United States", "90's" and "1990s"; a short table in `contract.py::known_words`).
 3. A refused reply gets one retry with the reason. A second failure gives the one-item contract.
 4. Replies are cached, so every CGLC arm gets the same contract for a question.
 
@@ -112,7 +112,7 @@ Options: `--n 20` fewer questions, `--only cglc` one arm, `--tier full`, `--redo
 - Test sets: first `py 07_experiment.py freeze f-main`, which records the dev settings. A test run is refused unless its settings match.
 - Reports go to `pilot/reports/`, grades to `pilot/grades/`.
 - One arm by hand: `py 03_smoke_test.py --corpus data/frames --n 10 --arm cglc --contract extract --max-steps 20`.
-- Tests: `py -m pytest -q` in `pilot` (250 pass, 1 skipped).
+- Tests: `py -m pytest -q` in `pilot` (256 pass, 1 skipped).
 
 Reading a FRAMES run: `py tools/trace_view.py timeline RUN... --task frames_0090 --text 150` (also `check`, `find`, `rank`, `shown`, `chunk`, `replay` for the repeated-query paging test; details at the top of `tools/trace_view.py`). It shows the chunk text, gold flags, controller verdicts, redirect notes and the BM25 rank of any chunk for every query. Read-only, FRAMES only, caches its index in `pilot/cache/`.
 

@@ -1,42 +1,26 @@
-"""Step 7: run a whole experiment stage: every arm on the same questions with the same settings, then grade and report.
+"""Step 7: run one experiment stage: every arm on the same questions with the same settings, then grade and report.
 
-  py 07_experiment.py all    f-main                run, grade (FRAMES) and report in one go: the usual command
-  py 07_experiment.py list                         the stages and what each one is for
-  py 07_experiment.py plan   m-extract             the commands of a stage; nothing is run
-  py 07_experiment.py run    m-extract             run the stage (resumable: a finished arm is skipped)
-  py 07_experiment.py grade  f-main                grade the free-form answers (FRAMES; needs a model)
-  py 07_experiment.py report f-main                the paired comparison and the doc-11 scorecard (no model calls)
-  py 07_experiment.py freeze m-extract             record the dev settings of the arms m-test will run (f-main -> f-test)
-  py 07_experiment.py run    m-test                the frozen test run (refused unless the settings match)
+  py 07_experiment.py all    f-main      run, grade (FRAMES) and report: the usual command
+  py 07_experiment.py list               the stages and what each is for
+  py 07_experiment.py plan   m-extract   print the commands of a stage; runs nothing
+  py 07_experiment.py run    m-extract   run the arms (resumable: finished arms are skipped)
+  py 07_experiment.py grade  f-main      grade the free-form answers (FRAMES; needs a model)
+  py 07_experiment.py report f-main      paired comparison and scorecard (no model calls)
+  py 07_experiment.py freeze m-extract   record the dev settings for the test run (f-main -> f-test)
+  py 07_experiment.py run    m-test      the frozen test run (refused unless the settings match)
 
-Speed: --rpm N is the requests per minute each key may use (default 50) and --concurrency the questions in flight per key
-(default: enough for that rate). --scratch writes to its own folders (runs/<dataset>-scratch/) for a trial run on a few
-questions (--n 8) that must not mix with a real one.
+Options: --tier core|full (default core: `forced` and `cglc`; full adds `prompted`, `closed` and the sweeps),
+--only ARM,ARM (`report` still adds the reference arm), --n N (default: all questions), --redo, --keep-going,
+--rpm N (per key, default 50), --concurrency N (questions in flight per key),
+--scratch (write to runs/<dataset>-scratch/ so a trial run such as --n 8 never mixes with a real one).
+Any other option goes to the script the command calls: 03_smoke_test.py (run, freeze), 06_grade.py (grade),
+04_analyze.py (report).
 
-Options: --tier core|full (default core: `forced` and `cglc`, the two sides of every comparison; full adds `prompted`
-and `closed` (a generic-prompt arm and a no-search floor) and the settings sweeps), --only ARM,ARM, --n N (questions, default all in the file), --redo (run again even if a trace is complete),
---keep-going. Any other option goes on to the script the command calls: for `run` and `freeze` that is
-03_smoke_test.py (--rpm, --concurrency, --model, --env-file ...), for `grade` it is 06_grade.py, and for `report` it
-is 04_analyze.py (--price-in, --price-out, --failures, --diagnose, --stall-sweep). `report` always includes the
-stage's reference arm, whatever --only says.
+Why: with one hand-typed command per arm, arms can differ in cap, contract or question list without anyone
+noticing. A stage fixes all of it, and traces go to runs/<dataset>/ so a stopped stage resumes where it stopped.
 
-Why this file exists: one arm per hand-typed command lets two arms differ in cap, contract or question list without
-anyone noticing (04_analyze refuses only a different model, prompt, top_k, max_tokens or search setup). Here a stage fixes
-all of it. Traces go to runs/<dataset>/, named by arm, cap, contract and tag with one fixed stamp per dataset, so the same
-arm in two stages is one file and a stopped stage continues where it stopped. Each `report` writes the output and a
-manifest (specs, trace files, code hashes) to reports/.
-
-How the stages are meant to be read (the ladder; nothing here is a result):
-  m-bench    MuSiQue with the benchmark's own sub-questions as the contract. The worker hears those items, so this is an
-             UPPER BOUND on what a contract can give; it shows whether the controller works when the contract is right.
-  m-extract  MuSiQue with a contract the model writes from the question alone: the real test on a dataset the controller
-             was built against. The simple arms are the same files as in m-bench.
-  m-stress   damaged benchmark contracts (vague / one item that can never be supported / one step missing).
-  m-sweep    one setting at a time around the full controller (doc 14.7: results across reasonable variations).
-  m-replicates   the same questions again with other salts: how much of a gap is noise.
-  m-test     the frozen MuSiQue test sample, once, with the settings frozen on dev.
-  f-main, f-stress (evidence hidden), f-sweep, f-replicates, f-test: the same ladder on FRAMES, whose contract is always
-             extracted and whose corpus is 2,500 Wikipedia articles instead of 20 paragraphs.
+Stages: m-* is MuSiQue, f-* is FRAMES. m-bench gives the worker the benchmark's own sub-questions, so read it as
+an upper bound, not a realistic result.
 """
 from __future__ import annotations
 

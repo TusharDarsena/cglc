@@ -1,8 +1,7 @@
 {
  "meta": {
   "grader": "96f10efd",
-  "data": "data/frames/frames_dev_100.jsonl",
-  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+  "data": "data/frames/frames_dev_100.jsonl"
  },
  "grades": {
   "frames_0007": {

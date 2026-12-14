@@ -36,6 +36,13 @@ def _consistent(draft: str, value: str) -> bool:
     return bool(d) and bool(v) and (d <= v or v <= d) and len(d & v) / max(len(d), len(v)) >= 0.5
 
 
+_PARTS = re.compile(r"\s*(?:;|&|\band\b|,(?!\d{3}\b))\s*", re.I)      # a list answer: "A, B and C" (not "1,200")
+
+
+def _parts(text: str) -> list[str]:
+    return [p for p in _PARTS.split(text) if toks(p)]
+
+
 class CGLC(Controller):
     name = "cglc"
 
@@ -204,8 +211,23 @@ class CGLC(Controller):
             return False
         if any(contains_seq(d, toks(t)) or values.in_text(draft, t) for t in texts.values()):
             return True
-        e = self.ledger.entries[final.id]
-        return e.status == "SUPPORTED" and _consistent(draft, e.value)
+        return self._says_verified(draft)
+
+    def _says_verified(self, draft: str) -> bool:
+        """The answer agrees with what the ledger has verified. One part: it agrees with the final item's value.
+        A list answer ("A and B"): every part is the value of some supported item, and at least one part is the
+        final item's own value, so a list that leaves out the final answer, or adds something no item states, fails."""
+        led, final = self.ledger, self.contract.final
+        if led.entries[final.id].status != "SUPPORTED":
+            return False
+        want = led.entries[final.id].value
+        parts = _parts(draft)
+        if len(parts) <= 1 or set(toks(draft)) == set(toks(want)):
+            return _consistent(draft, want)
+        known = [p for o in self.contract.obligations if led.entries[o.id].status == "SUPPORTED"
+                 for p in _parts(led.entries[o.id].value)]
+        return (all(any(_consistent(p, k) for k in known) for p in parts)
+                and any(_consistent(p, w) for p in parts for w in _parts(want)))
 
     def _fast_allow(self, draft: str, ids: frozenset, read: list) -> bool:
         """Evidence unchanged since a judge call that already found every item supported, and the
@@ -215,7 +237,7 @@ class CGLC(Controller):
         led, final = self.ledger, self.contract.final
         if led.unresolved() or led.contradictions() or not self._process_ok(read) or final.kind == "compute":
             return False
-        return _consistent(draft, led.entries[final.id].value)
+        return self._says_verified(draft)
 
     # ------------------------------------------------------------------ checkpoint plane
     def _select(self, paras: dict) -> list:

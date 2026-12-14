@@ -117,12 +117,13 @@ def controller_report(ms, runs, tasks, grades=None):
 
     # Controller quality (doc 11.2): was each allow or refusal right? Exact match, scored on the draft the worker proposed.
     right = lambda r, d: is_right(grades, r.task_id, d, tasks[r.task_id][1])  # noqa: E731
+    word = "correct (graded)" if grades is not None else "exact-right"      # with grades, is_right is the grader's verdict
     drafts = [(r, c) for r in rs for c in r.checkpoints if c["draft"] is not None]
     allowed = [(r, c) for r, c in drafts                  # an answer let through because the judge failed is not a verified allow
                if c["decision"] == "ALLOW_FINALIZE" and "JUDGE_UNUSABLE_ALLOWED_UNVERIFIED" not in c["reasons"]]
     refused = [(r, c) for r, c in drafts if c["decision"] != "ALLOW_FINALIZE"]
     ok = sum(right(r, c["draft"]) for r, c in allowed)
-    print(f"\n    answers allowed   {len(allowed):>3}   exact-right {ok} ({100 * ok / max(1, len(allowed)):.0f}%)   "
+    print(f"\n    answers allowed   {len(allowed):>3}   {word} {ok} ({100 * ok / max(1, len(allowed)):.0f}%)   "
           f"allowed but wrong (false allow) {len(allowed) - ok}")
     why = lambda c: ("no turns left" if "NO_BUDGET_LEFT" in c["reasons"]            # noqa: E731
                      else "refusal limit reached" if "REFUSAL_LIMIT" in c["reasons"]
@@ -133,18 +134,19 @@ def controller_report(ms, runs, tasks, grades=None):
         grp = [(r, c) for r, c in refused if why(c) == label]
         if grp:
             k = sum(right(r, c["draft"]) for r, c in grp)
-            print(f"    answers refused: {label:<26}{len(grp):>3}   were exact-right (false block) {k}")
+            print(f"    answers refused: {label:<26}{len(grp):>3}   were {word} (false block) {k}")
     partial = [(r, [c for c in r.checkpoints if c["draft"] is not None][-1]) for r in rs
                if r.end["outcome"] != "submitted" and any(c["draft"] is not None for c in r.checkpoints)]
     print(f"    runs that ended without a released answer but had a refused draft: {len(partial)}; "
-          f"of those the last draft was exact-right in {sum(right(r, c['draft']) for r, c in partial)}")
+          f"of those the last draft was {word} in {sum(right(r, c['draft']) for r, c in partial)}")
     own = sum(1 for m in ms if m.correct and m.released)
+    match = "correct (graded)" if grades is not None else "exact match"
     if any(m.unverified for m in ms):          # new traces: those drafts were passed on, marked NOT VERIFIED
         kept = sum(1 for m in ms if m.correct and m.unverified)
-        print(f"    exact match, released (verified) {own}/{len(ms)};  plus delivered NOT verified {kept}  "
+        print(f"    {match}, released (verified) {own}/{len(ms)};  plus delivered NOT verified {kept}  "
               f"= {own + kept}/{len(ms)} answers delivered right")
     else:                                      # older traces: the refused drafts were dropped
-        print(f"    exact match as released {own}/{len(ms)};  if each such last draft were also counted as a "
+        print(f"    {match} as released {own}/{len(ms)};  if each such last draft were also counted as a "
               f"partial answer: {own + sum(right(r, c['draft']) for r, c in partial)}/{len(ms)}  (partial answers are NOT released answers)")
 
 

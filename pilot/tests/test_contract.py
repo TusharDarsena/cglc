@@ -5,7 +5,7 @@ import pytest
 
 import fakes as F
 from contract import (ContractError, _parse_extraction, check_no_answers, extract_contract, from_texts,
-                      outside_facts, toks)
+                      outside_facts, toks, known_words)
 from llm import LLMError
 from task import load_jsonl
 
@@ -226,3 +226,13 @@ def test_the_guard_leaves_almost_all_benchmark_items_alone():
             n += 1
             flagged += bool(outside_facts(d["question"], known))
     assert n >= 250 and flagged / n < 0.05
+
+
+@pytest.mark.parametrize("question, item", [
+    ("Which WWII general later became envoy?", "Which general of World War II later became envoy?"),
+    ("Who won the Cup in the 90's?", "Who won the Cup in 1990s?"),
+    ("Which U.S. state is largest?", "Which state of the United States is largest?"),
+])
+def test_the_guard_accepts_a_spelled_out_form_of_what_the_question_says(question, item):
+    assert outside_facts(item, known_words(question)) == []
+    assert outside_facts("Which general of the Korean War?", known_words(question)) != []

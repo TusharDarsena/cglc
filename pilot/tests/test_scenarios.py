@@ -172,3 +172,19 @@ def test_a_report_with_a_chain_field_is_read_like_any_other():
         return {**rep, "chain": "draft <- [id=1] states the label for the duo <- item o1"} if "DRAFT ANSWER" in packet else rep
     res, _, _ = F.run([[S(Q1)], [A(F.GOLD_ANSWER)]], judge, 6, backward_check=True)
     assert (res.outcome, res.answer, res.unverified) == ("submitted", F.GOLD_ANSWER, "")
+
+
+def test_a_list_answer_must_be_made_of_verified_values_and_include_the_final_one():
+    import cglc as C
+    from contract import from_texts
+    from ledger import Ledger
+    c = C.CGLC(None, contract=from_texts("Who were the mayors?", ["First mayor?", "Second mayor?"], source="benchmark"))
+    c.ledger = Ledger(c.contract)
+    for oid, name in (("o1", "Henry O. Fairbanks"), ("o2", "Thomas P. Koch")):
+        c.ledger.entries[oid].status, c.ledger.entries[oid].value = "SUPPORTED", name
+    ok = c._says_verified
+    assert ok("Thomas P. Koch") and ok("Henry O. Fairbanks and Thomas P. Koch") and ok("Henry O. Fairbanks, Thomas P. Koch")
+    assert not ok("Thomas P. Koch, wrong Name")                        # a part no item states
+    assert not ok("Henry O. Fairbanks and Henry O. Fairbanks")         # the final item's value is missing
+    c.ledger.entries["o2"].status = "PARTIAL"
+    assert not ok("Thomas P. Koch")

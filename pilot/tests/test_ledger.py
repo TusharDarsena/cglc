@@ -102,3 +102,25 @@ def test_the_ledger_on_319_saved_judge_reports():
 
 def test_toks_keeps_numbers_whole():
     assert toks("506,000 people, 3.5 percent, -5 degrees") == ["506000", "people", "3.5", "percent", "-5", "degrees"]
+
+
+def test_a_list_value_is_supported_by_one_quote_per_part():
+    led = L.Ledger(CONTRACT)
+    item = rep("o1", "SUPPORTED", "Orwell; Paris; nice", 3, Q)["o1"]
+    led.update({"o1": item}, PARAS, 1, {})
+    assert led.status("o1") == "PARTIAL"                          # one quote cannot back all three parts
+    led = L.Ledger(CONTRACT)
+    item["more_evidence"] = [{"paragraph_id": 9, "quote": "Paris is nice"}, "junk"]
+    led.update({"o1": item}, PARAS, 1, {})
+    assert led.status("o1") == "SUPPORTED" and {r.paragraph_id for r in led.entries["o1"].receipts} == {3, 9}
+
+
+def test_a_given_item_is_supported_by_the_question_and_only_when_the_value_is_in_it():
+    given = from_texts("If Alice is 36 when it happens, how old is she?", ["How old is Alice?", "Her age plus #1?"],
+                       source="extracted", kinds=["given", "compute"])
+    led = L.Ledger(given)
+    led.update(rep("o1", "SUPPORTED", "36", -1, ""), {}, 1, {})
+    assert led.status("o1") == "SUPPORTED"
+    led = L.Ledger(given)
+    led.update(rep("o1", "SUPPORTED", "41", -1, ""), {}, 1, {})
+    assert led.status("o1") == "PARTIAL"

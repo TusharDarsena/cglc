@@ -93,6 +93,10 @@ class Entry:
     note: str = ""
 
 
+def _dicts(x) -> list[dict]:
+    return [d for d in x if isinstance(d, dict)] if isinstance(x, list) else []
+
+
 def _as_int(x) -> int | None:
     try:
         return int(x)
@@ -150,6 +154,19 @@ class Ledger:
                 best, best_score = i, score
         return best
 
+    def _receipt(self, oid: str, pid: int | None, quote: str, value: str, paragraphs: dict[int, str], checkpoint: int,
+                 notes: list[str]) -> Receipt | None:
+        """The receipt for one quote the judge gave, or None (with the reason in `notes`) if it is not in a paragraph
+        the worker read. A quote filed under the wrong paragraph number is moved to the paragraph that holds it."""
+        if pid in paragraphs and quote_in(quote, paragraphs[pid], self.min_overlap):
+            return Receipt(oid, pid, quote, checkpoint, value, "supports", quote_strength(quote, paragraphs[pid], value))
+        if (moved := self._find_quote(quote, paragraphs, skip=pid)) is not None:
+            notes.append(f"{oid}: quote is in paragraph {moved}, not {pid}; filed under {moved}")
+            return Receipt(oid, moved, quote, checkpoint, value, "supports", quote_strength(quote, paragraphs[moved], value))
+        notes.append(f"{oid}: quote not found in paragraph {pid}" if pid in paragraphs
+                     else f"{oid}: paragraph {pid} has not been read")
+        return None
+
     @staticmethod
     def _value_in(value: str, receipts: list[Receipt], paragraphs: dict[int, str]) -> bool:
         """The whole value appears, as written, in a paragraph one of the receipts cites; or it is a number
@@ -197,28 +214,27 @@ class Ledger:
             raw_c = item.get("contradiction")
             contradiction = raw_c is True or (isinstance(raw_c, str) and raw_c.strip().lower() == "true")
 
-            receipt = None
-            if quote:
-                if pid in paragraphs and quote_in(quote, paragraphs[pid], self.min_overlap):
-                    receipt = Receipt(o.id, pid, quote, checkpoint, value, "supports",
-                                      quote_strength(quote, paragraphs[pid], value))
-                elif (moved := self._find_quote(quote, paragraphs, skip=pid)) is not None:
-                    receipt = Receipt(o.id, moved, quote, checkpoint, value, "supports",
-                                      quote_strength(quote, paragraphs[moved], value))
-                    notes.append(f"{o.id}: quote is in paragraph {moved}, not {pid}; filed under {moved}")
-                elif pid in paragraphs:
-                    notes.append(f"{o.id}: quote not found in paragraph {pid}")
-                else:
-                    notes.append(f"{o.id}: paragraph {pid} has not been read")
-            kept = self._merge(e.receipts, receipt, self.max_receipts)
-            # The value is checked against the receipts kept AND this checkpoint's own quote: a new quote that is weaker
-            # than the three already kept is not stored, but it is still what the judge's claim rests on.
-            checked = kept if receipt is None or receipt in kept else [*kept, receipt]
+            # The main quote, then (for a value that lists facts from several paragraphs) one more quote per other part.
+            claims = [(pid, quote)] + [(_as_int(x.get("paragraph_id")), str(x.get("quote") or "").strip())
+                                       for x in _dicts(item.get("more_evidence"))]
+            filed = [r for p, q in claims if q
+                     if (r := self._receipt(o.id, p, q, value, paragraphs, checkpoint, notes)) is not None]
+            kept = e.receipts
+            for r in filed:
+                kept = self._merge(kept, r, self.max_receipts)
+            # The value is checked against the receipts kept AND this checkpoint's own quotes: a new quote that is weaker
+            # than the ones already kept is not stored, but it is still what the judge's claim rests on.
+            checked = [*kept, *(r for r in filed if r not in kept)]
+            receipt = filed[0] if filed else None
 
             if status == "SUPPORTED":
                 if o.kind == "compute":
                     if not value:
                         status = "PARTIAL"; notes.append(f"{o.id}: no value given")
+                elif o.kind == "given":      # the question states it: no paragraph needed, but the value must be in the question
+                    if not value or not (value_share(value, self.contract.goal) >= max(self.value_min_share, 1e-9)
+                                         or values.in_text(value, self.contract.goal)):
+                        status = "PARTIAL"; notes.append(f"{o.id}: value is not in the question")
                 else:
                     carried = e.status == "SUPPORTED" and toks(value) == toks(e.value)
                     in_text = value_share(value, " ".join(f"{r.quote} {titles.get(r.paragraph_id, '')}" for r in checked))

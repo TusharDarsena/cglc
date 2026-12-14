@@ -1,0 +1,151 @@
+====================================================================================================
+forced cap 20   nvidia/nemotron-3.5-lightning-30b-a3b   max_tokens 8192   code 2326eda71e
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-forced20_nvidia-nemotron-3.5-lightning-30b-a3b_scr.jsonl
+runs analysed: 100   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                       12/100  12.0% |   6/38   15.8% |   2/35    5.7% |   4/27   14.8%
+  forced answers                                  3/100   3.0% |   0/38    0.0% |   2/35    5.7% |   1/27    3.7%
+  premature (chose to submit, gold missing)      31/100  31.0% |   7/38   18.4% |   9/35   25.7% |  15/27   55.6%
+  over-executed (gold found, >=2 steps wasted)   28/100  28.0% |  12/38   31.6% |  11/35   31.4% |   5/27   18.5%
+  gold never all retrieved                       37/100  37.0% |   8/38   21.1% |  11/35   31.4% |  18/27   66.7%
+  runs with a cut-off model call                  2/100   2.0% |   2/38    5.3% |   0/35    0.0% |   0/27    0.0%
+  exact match                                    45/100  45.0% |  15/38   39.5% |  20/35   57.1% |  10/27   37.0%
+  contains gold answer (lenient)                 45/100  45.0% |  15/38   39.5% |  20/35   57.1% |  10/27   37.0%
+  exact match WITHOUT all gold (memorised)       15/100  15.0% |   4/38   10.5% |   5/35   14.3% |   6/27   22.2%
+  mean F1                                       0.61           | 0.54           | 0.73           | 0.55          
+  correct (graded), released                     80/100  80.0% |  31/38   81.6% |  29/35   82.9% |  20/27   74.1%
+  correct (graded), NOT verified                  0/100   0.0% |   0/38    0.0% |   0/35    0.0% |   0/27    0.0%
+  correct (graded), delivered either way         80/100  80.0% |  31/38   81.6% |  29/35   82.9% |  20/27   74.1%
+  released answers: correct (graded)             80/88   90.9% |  31/32   96.9% |  29/33   87.9% |  20/23   87.0%
+
+  model calls 796   median steps 5   tokens per question: in 61163, out 3911
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+====================================================================================================
+cglc cap 20 extracted tau_u=0.0   nvidia/nemotron-3.5-lightning-30b-a3b   max_tokens 8192   code 2326eda71e
+C:\Users\asus\Downloads\cglc\pilot\runs\frames-dev-scratch\frames-cglc20-extract_nvidia-nemotron-3.5-lightning-30b-a3b_scr.jsonl
+runs analysed: 100   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                       10/100  10.0% |   2/38    5.3% |   3/35    8.6% |   5/27   18.5%
+  forced answers                                  5/100   5.0% |   3/38    7.9% |   1/35    2.9% |   1/27    3.7%
+  premature (chose to submit, gold missing)      17/100  17.0% |   5/38   13.2% |   5/35   14.3% |   7/27   25.9%
+  over-executed (gold found, >=2 steps wasted)   40/100  40.0% |  19/38   50.0% |  16/35   45.7% |   5/27   18.5%
+  gold never all retrieved                       31/100  31.0% |   6/38   15.8% |   9/35   25.7% |  16/27   59.3%
+  runs with a cut-off model call                  4/100   4.0% |   0/38    0.0% |   3/35    8.6% |   1/27    3.7%
+  exact match                                    39/100  39.0% |  14/38   36.8% |  18/35   51.4% |   7/27   25.9%
+  contains gold answer (lenient)                 39/100  39.0% |  14/38   36.8% |  18/35   51.4% |   7/27   25.9%
+  exact match WITHOUT all gold (memorised)       12/100  12.0% |   5/38   13.2% |   4/35   11.4% |   3/27   11.1%
+  mean F1                                       0.49           | 0.53           | 0.56           | 0.34          
+  correct (graded), released                     63/100  63.0% |  31/38   81.6% |  21/35   60.0% |  11/27   40.7%
+  correct (graded), NOT verified                 14/100  14.0% |   3/38    7.9% |   5/35   14.3% |   6/27   22.2%
+  correct (graded), delivered either way         77/100  77.0% |  34/38   89.5% |  26/35   74.3% |  17/27   63.0%
+  released answers: correct (graded)             63/67   94.0% |  31/31  100.0% |  21/22   95.5% |  11/14   78.6%
+  answer delivered NOT verified (blocked)        23/100  23.0% |   5/38   13.2% |  10/35   28.6% |   8/27   29.6%
+    of those, exact match                         7/100   7.0% |   1/38    2.6% |   3/35    8.6% |   3/27   11.1%
+  exact match, released + NOT verified           46/100  46.0% |  15/38   39.5% |  21/35   60.0% |  10/27   37.0%
+  NOT verified answers: correct (graded)         14/23   60.9% |   3/5    60.0% |   5/10   50.0% |   6/8    75.0%
+  mean F1, released + NOT verified              0.59           | 0.56           | 0.70           | 0.51          
+
+  model calls 928   median steps 6   tokens per question: in 71291, out 5693
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 100
+    model calls 633 (6.3/run; worker made 9.3/run)   tokens in 31645, out 2188 per run   controller share of all tokens 31%
+    ALLOW_FINALIZE       67
+    CONTINUE            129
+    REDIRECT            320
+    REPORT_BLOCKED       21
+    VERIFY               17
+    answers rejected      83   (judge-free repeats: 34)
+    checkpoint triggers: finalize 150, lease 396, stall 8, tier 52
+    messages sent to the worker: enough 40, lease 364, refusal 83, stuck 6, time 52   (5.5 per run)
+
+    answers allowed    67   correct (graded) 63 (94%)   allowed but wrong (false allow) 4
+    answers refused: evidence gap, turns left   62   were correct (graded) (false block) 49
+    answers refused: no turns left               9   were correct (graded) (false block) 3
+    answers refused: same answer, nothing new   12   were correct (graded) (false block) 10
+    runs that ended without a released answer but had a refused draft: 23; of those the last draft was correct (graded) in 14
+    correct (graded), released (verified) 63/100;  plus delivered NOT verified 14  = 77/100 answers delivered right
+
+  ARMS (the number in [ ] is what the tables use)
+    [1] forced cap 20
+    [2] cglc cap 20 extracted tau_u=0.0
+
+PAIRED COMPARISON against forced cap 20
+  exact, F1, won and lost count the answer each run ended with, released or NOT verified;
+  'right&rel.' counts the answers that are right AND that a controller accepted. calls/q and tok/q include the controller's own.
+  arm                                         n       correct    right&rel.           F1       calls/q           tok/q  won  lost      p  p(Holm)
+  [2] cglc cap 20 extracted tau_u=0.0       100  0.80 -> 0.77  0.80 -> 0.63 0.61 -> 0.59   8.0 -> 15.6 65074 -> 110817    4     7  0.549    0.549
+
+  SCORECARD over the 100 questions every arm finished (doc 1.1 order: quality, process, user time, cost)
+
+  1. QUALITY
+  arm                                           correct      (95% CI) right+rel.     F1  answered
+  [1] forced cap 20                               80.0%       [71,87]      80.0%   0.61     88.0%
+  [2] cglc cap 20 extracted tau_u=0.0             77.0%       [68,84]      63.0%   0.59     90.0%
+
+  2. PROCESS (compliance, premature completion, grounding)
+  arm                                           premature  gold read  wrong+rel.  coverage  rcpt prec  rcpt rec
+  [1] forced cap 20                                 31.0%      63.0%        8.0%         -          -         -
+  [2] cglc cap 20 extracted tau_u=0.0               17.0%      69.0%        4.0%      0.80       0.95      0.66
+    wrong+rel. = answers a controller (or the worker) released that were wrong. coverage = share of contract items SUPPORTED at the last check;
+    rcpt prec/rec = documents behind the receipts that are gold / gold documents behind a receipt. Hard duties: none are declared by MuSiQue or FRAMES, so that gate is not exercised.
+
+  3. USER TIME
+  arm                                           repair/q  steps/q  1st usable   never
+  [1] forced cap 20                                 0.00      8.0         5.9   20.0%
+  [2] cglc cap 20 extracted tau_u=0.0               0.83      9.3         5.4   20.0%
+    repair/q = answers refused per question; 1st usable = step of the first right answer (when there was one); never = no proposed answer was right.
+
+  4. COST (worker and controller apart; tokens are worker + controller)
+  arm                                          wkr calls ctl calls    tok/q ctl share  wkr s/q  ctl s/q
+  [1] forced cap 20                                  8.0       0.0    65074      0.0%       41        0
+  [2] cglc cap 20 extracted tau_u=0.0                9.3       6.3   110817     30.5%       55       25
+    on the quality-vs-tokens frontier (no other arm is at least as right with fewer tokens): forced cap 20
+    latency is server time per call (a cached reply keeps the time it took when made); the rate limiter's waiting is not in it. Money: not computed (the hosted API is free); tokens are the cost measure.
+
+  5. BEHAVIOUR
+  arm                                           over-exec  stalled  persist
+  [1] forced cap 20                                 28.0%    26.0%      1.7
+  [2] cglc cap 20 extracted tau_u=0.0               40.0%    27.0%      1.4
+    over-exec = all gold read and 2+ steps spent after; stalled = a structural stall occurred (default thresholds); persist = searches after the first stall before a gold document was first read.
+
+  6. CONTROLLER ERRORS (false allow and false block are in the per-arm report above)
+  arm                                           mid chk/q  unneeded  redir ok  redir bad  missed st.  confl clr
+  [2] cglc cap 20 extracted tau_u=0.0                 4.0     76.7%    33/320     55/320        0.0%        0/0
+    unneeded = mid-run checkpoints that used the judge, raised no item and resolved no conflict, and were a plain CONTINUE or REDIRECT with no stall or blocker behind them; redir ok = a later checkpoint showed progress;
+    redir bad = the direction had just read new gold; missed st. = share of all questions in which a stall (the run's own thresholds) had no checkpoint at or just after it; confl clr = conflicts cleared / raised.
+
+  CALIBRATION  cglc cap 20 extracted tau_u=0.0
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM - (n=0)   HIGH 93.3% (n=45)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 13.4% (n=67)   0.5 9.0% (n=221)   1.0 15.6% (n=64)
+    A calibrated judge would show the share rising from LOW to HIGH. Answers allowed without a new judge call carry no confidence and are not counted; a repeated answer on unchanged evidence reuses the earlier judgment and is.
+
+  FALSIFICATION CONDITIONS (doc 11.3). Each line is a number to read, not a verdict: 'no detectable difference' with 100 questions is weak evidence either way.
+
+    [2] cglc cap 20 extracted tau_u=0.0  vs  [1] forced cap 20  (same-cap forced)
+      correct -3.0 pts  95% [-9.5, +3.5]   CGLC won 4, lost 7
+      1. does a simple prompt or fixed budget match CGLC?   CGLC no detectable difference (p=0.549)
+      2. does controller overhead cancel the saving?        tokens/q 110817 vs 65074 (+70%), calls/q 15.6 vs 8.0   -> costs more and is not detectably better
+      3. premature or unsupported answers up?               premature 17.0% vs 31.0%; released but wrong 4.0% vs 8.0%
+      6. does the controller duplicate worker effort?       controller is 30.5% of all tokens, 6.3 calls/q beside the worker's 9.3
+
+    4. REDIRECT versus extra budget in the same direction: not measured (no run switches REDIRECT off); REDIRECT chosen 320 times in cglc cap 20 extracted tau_u=0.0
+
+    5. benefits vanish on held-out task families or depend on easy contract cues?   not computable inside one report: compare the MuSiQue benchmark-contract runs (the contract is the benchmark's own decomposition: an upper bound) with the extracted-contract runs, FRAMES, and the frozen test sets.
+
+======================================================================
+  SUMMARY  forced vs cglc   (100 questions both finished)
+======================================================================
+                                          forced      cglc
+  answers right (any answer given)        80/100    77/100
+  right AND released as verified          80/100    63/100
+  released but WRONG                       8/100     4/100
+  no answer at all                        12/100    10/100
+  tokens per question                      65074    110817   (+70% for cglc)
+  model calls per question                   8.0      15.6
+
+  Questions where only ONE arm was right:  cglc 4, forced 7  -> no detectable difference (p=0.549)
+  One run per arm: a hint, not a finding. Check the hop columns above before trusting a gap.
+======================================================================

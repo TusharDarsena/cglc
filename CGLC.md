@@ -51,9 +51,9 @@ CGLC = Contract-Gated Lease Controller. It wraps a worker model that researches 
 
 Code checks:
 - the quote really appears in a paragraph the worker read
-- the item's value is made of words in the quote or the paragraph title
+- the item's value is made of words in the quote or the paragraph title (a value that lists facts from several paragraphs may come with one extra quote per part, `more_evidence`; a `given` item is checked against the question text instead)
 - an item is SUPPORTED only if the items it depends on are
-- the final answer is stated in a paragraph read, or equals the verified value of the last item (not required when the last item is a calculation)
+- the final answer is stated in a paragraph read, or agrees with the verified value of the last item (not required when the last item is a calculation). A list answer ("A and B", "A, B") passes when every part is the value of some supported item and one part is the last item's value. A single-part answer still needs at least half of its words to match the last item's value
 - a supported item is not lowered unless the judge reports a contradiction
 - the ledger keeps at most 3 quotes per item
 
@@ -84,7 +84,7 @@ Six decisions exist: ALLOW_FINALIZE, CONTINUE, VERIFY, REDIRECT, ASK_USER, REPOR
 |---|---|
 | Contract comes from the benchmark or the user. Automatic extraction is a later, separately measured step. | Both exist. MuSiQue can use its own sub-questions. FRAMES uses a model-written contract (no other source exists there). |
 | Contract has 7 parts. | Used: goal, evidence items, answer form. Duties: only `min_searches=N` is supported, and no dataset declares any, so the duty gate is never tested. Blockers: none declared. Soft preferences: stored, never used. Budget policy: lives in `Config`, not in the contract. |
-| Items are evidence obligations. | Three kinds: evidence, compute, constraint. The document has no compute kind. |
+| Items are evidence obligations. | Four kinds: evidence, compute, constraint, given (a fact the question itself states; supported by the question text, no paragraph). The document has no compute or given kind. |
 | A broken contract: stop and ask for a revision. | A failed extraction falls back to one item, the whole question, and the run goes on. It is logged as `fallback`. |
 | ASK_USER when only the user can help. | The decision exists but is switched off (`ask_user=False`). No user in a benchmark, so REPORT_BLOCKED is used. |
 | A blocker or contradiction triggers a checkpoint at once. | No separate trigger. Contradictions are found by the judge, so they only appear at a checkpoint. The code's blocker trigger is only "2 empty searches in a row". |

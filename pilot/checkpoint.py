@@ -35,12 +35,16 @@ SYSTEM = (
     "values of the items it depends on ('#k' in an item means the value of item k). Give paragraph_id "
     "and copy the key sentence from that paragraph EXACTLY as quote (at most 40 words, no edits, no "
     "ellipsis). value = the shortest phrase that answers the item, and it must be words that appear "
-    "in your quote.\n"
+    "in your quote. When the value lists several facts that come from different paragraphs (for example one "
+    "fact for each of several people), give the first fact in paragraph_id and quote, and each other fact's "
+    "paragraph and exact quote in more_evidence.\n"
     "- PARTIAL: relevant evidence exists but the item is not resolved (wrong entity, only part of "
     "the fact, or it depends on an item that is not SUPPORTED yet).\n"
     "- UNSEEN: nothing relevant has been read. Use paragraph_id -1 and an empty quote.\n"
     "- For a 'compute' item: SUPPORTED means every item it depends on is SUPPORTED and you have "
     "worked it out; put the result in value and the working in quote, paragraph_id -1.\n"
+    "- For a 'given' item: the question itself states the fact. SUPPORTED, with value taken from the question "
+    "text, paragraph_id -1 and an empty quote.\n"
     "- Keep an item's earlier status unless the paragraphs now show it was wrong.\n"
     "- contradiction = true only when two paragraphs state incompatible values for the same fact "
     "and the difference would change the final answer.\n"
@@ -67,6 +71,10 @@ TOOL = {"type": "function", "function": {
             "value": {"type": "string"},
             "paragraph_id": {"type": "integer"},
             "quote": {"type": "string"},
+            "more_evidence": {"type": "array", "description": "One more quote for each other fact a list value holds.",
+                              "items": {"type": "object", "properties": {
+                                  "paragraph_id": {"type": "integer"}, "quote": {"type": "string"}},
+                                  "required": ["paragraph_id", "quote"]}},
             "contradiction": {"type": "boolean"},
             "contradiction_note": {"type": "string"}},
             "required": ["id", "status", "value", "paragraph_id", "quote", "contradiction"]}},
@@ -143,7 +151,7 @@ def _draft_tool() -> dict:
     params["properties"] = {"chain": {"type": "string", "description":
                                       "The backward trace from the draft to the first item, at most 80 words."},
                             **params["properties"]}
-    order = ("id", "quote", "paragraph_id", "value", "status", "contradiction", "contradiction_note")
+    order = ("id", "quote", "paragraph_id", "more_evidence", "value", "status", "contradiction", "contradiction_note")
     params["properties"]["items"]["items"]["properties"] = {k: item[k] for k in order}
     return tool
 

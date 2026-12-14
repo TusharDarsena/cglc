@@ -11,6 +11,7 @@ Item kinds (an obligation is one required fact):
   evidence    a fact to look up in the documents
   compute     arithmetic, counting, date math or a format change on earlier items
   constraint  a condition the unknown answer must satisfy
+  given       a fact the question itself states (its value is read from the question; no document can state it)
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ import values
 from llm import LLMError, input_rejected
 from worker import parse_call
 
-KINDS = ("evidence", "compute", "constraint")
+KINDS = ("evidence", "compute", "constraint", "given")
 MAX_ITEMS = 8
 ANSWER_SCHEMA = "The shortest phrase that answers the question: a name, place, date or number."
 
@@ -121,6 +122,34 @@ def from_texts(goal: str, texts: list[str], *, source: str,
     return Contract(goal, tuple(items), answer_schema, source=source).validate()
 
 
+_ABBREVIATIONS = {                  # a word in the question -> the words that spell it out (all lower case)
+    "wwii": "world war ii second", "wwi": "world war i first", "ww2": "world war ii second", "ww1": "world war i first",
+    "us": "united states america american", "usa": "united states america american", "uk": "united kingdom britain british",
+    "un": "united nations", "eu": "european union", "ussr": "soviet union", "nyc": "new york city",
+    "nba": "national basketball association", "nfl": "national football league", "mlb": "major league baseball",
+    "nhl": "national hockey league", "fbi": "federal bureau investigation", "cia": "central intelligence agency",
+    "nasa": "national aeronautics space administration", "mit": "massachusetts institute technology",
+}
+
+
+def known_words(question: str) -> set[str]:
+    """The words an item may use because the question does: its own words, plus the common spelled-out forms of
+    what it abbreviates ("WWII" and "World War II", "U.S." and "United States") and the other way to write a decade
+    ("90's", "90s" and "1990s"). Without these a faithful re-wording would count as the model's own knowledge."""
+    words = toks(question)
+    known = set(words)
+    for i, w in enumerate(words):
+        if w == "u" and words[i + 1:i + 2] == ["s"]:
+            w = "us"
+        known |= set(_ABBREVIATIONS.get(w, "").split())
+        if (m := re.fullmatch(r"(\d{2})(s?)", w)) and words[i + 1:i + 2] == ["s"] or (m := re.fullmatch(r"(\d{2})s", w)):
+            yy = m.group(1)
+            known |= {f"{yy}s", f"19{yy}s", f"20{yy}s"}
+        elif m := re.fullmatch(r"(?:19|20)(\d{2})s", w):
+            known |= {f"{m.group(1)}s", w}
+    return known
+
+
 def outside_facts(text: str, known: set[str], *, numbers: bool = True) -> list[str]:
     """The names and numbers in `text` that `known` (a set of toks) does not contain. A name is a capitalised
     word that does not start the text; '#k' markers are ignored. It keeps a model-written item, or a 'different
@@ -164,7 +193,8 @@ EXTRACT_SYSTEM = (
     "- kind: 'evidence' is a fact to look up in the documents; 'compute' is arithmetic, counting, date "
     "arithmetic or a format change applied to earlier items (needs no document); 'constraint' is a "
     "condition the unknown answer must satisfy, used only when the question describes the answer by "
-    "several conditions.\n"
+    "several conditions; 'given' is a fact the question itself states that later items need (for example "
+    "'Alice is 36' in 'If Alice is 36 when ...'), whose value is read from the question and needs no document.\n"
     "- The last item's value must be the answer to the whole question.\n"
     "- answer_form: a short phrase for the shape of the answer, such as 'a person's name', 'a year' or "
     "'an integer'.\n"
@@ -199,7 +229,7 @@ def _parse_extraction(args: dict | None, question: str, guard: bool = True) -> C
     if not isinstance(items, list) or not items or len(items) > MAX_ITEMS:
         raise ContractError(f"expected 1 to {MAX_ITEMS} items")
     texts, kinds, depends = [], [], []
-    known = set(toks(question))
+    known = known_words(question)
     for k, it in enumerate(items, 1):
         if not isinstance(it, dict) or not isinstance(it.get("text"), str) or not it["text"].strip():
             raise ContractError(f"item {k} has no text")
