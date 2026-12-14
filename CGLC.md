@@ -1,8 +1,5 @@
 # CGLC: the design, and what the code does
 
-Checked against the code in `pilot/` and the design document on 2026-12-14.
-Design document: `docx/Adaptive_Research_Depth_Final_Architecture_Corrected.docx` (27 Aug 2026). It is AI-written and calls itself a hypothesis. Its numbers are design choices, not facts.
-Other files: `PROJECT.md` (setup, data, how to run, results), `REASONING.md` (why it is built this way, literature, ideas).
 
 ## 1. The idea
 
@@ -40,11 +37,11 @@ CGLC = Contract-Gated Lease Controller. It wraps a worker model that researches 
    - blocker: 2 searches in a row that matched nothing
    - budget tier: half and three quarters of the turns used
    - silence: 8 searches since the last checkpoint
-   - A checkpoint that is not an answer check, and where the worker has read no paragraph the last real judge call had not seen, makes no judge call. It reuses that report (marked "not productive") and works the decision out again. The trace gets a `cglc_judge_skipped` line with the tokens saved. The REDIRECT angle in the reused report is the old one, so the worker can hear the same angle twice. In the first FRAMES review this was 48% of mid-run judge calls; with unseen-only search it was 2% (7 of 360).
-4. The judge reports each item as UNSEEN, PARTIAL or SUPPORTED, with a paragraph id and an exact quote.
+   - A checkpoint that is not an answer check, and where the worker has read no paragraph the last real judge call had not seen, makes no judge call. It reuses that report (marked "not productive"). If the decision would be a new lease, the lease in force is renewed instead (same items, same size; decision CONTINUE, reason `NOTHING_NEW_READ`) and the note says only what the controller counted (a stall, turns left), not the items or the old angle again. Before 2026-12-14 the stale report was decided afresh, which made 191 of 309 REDIRECTs on the MuSiQue dev run. The trace gets a `cglc_judge_skipped` line with the tokens saved. In the first FRAMES review this was 48% of mid-run judge calls; with unseen-only search it was 2% (7 of 360).
+4. The judge reports each item as UNSEEN, PARTIAL or SUPPORTED, with a paragraph id and an exact quote. In the judge's packet, an item that is not SUPPORTED yet is shown as OPEN, without its old status, value or quote (since 2026-12-14). Shown the old UNSEEN, the judge tended to repeat it even after the evidence was read (offline test `tools/judge_bench.py`, variant C).
 5. Code checks the claim (section 4). The ledger keeps what survives.
 6. The decision rules pick one decision (section 5) and, if work continues, a lease of 1, 3 or 5 searches.
-7. The decision becomes a note to the worker. It names the missing item. It never gives a query.
+7. The decision becomes a note to the worker. It names the missing item. It never gives a query. A REDIRECT note (also one that comes with a refused answer) carries the judge's coarse angle, filtered for outside facts.
 8. On the last turn only `submit_answer` is offered.
 9. An answer is never thrown away. A refused answer that ends the run is still returned, marked NOT VERIFIED, with the reason.
 
@@ -74,7 +71,7 @@ Six decisions exist: ALLOW_FINALIZE, CONTINUE, VERIFY, REDIRECT, ASK_USER, REPOR
 - If every item is supported but no answer was proposed yet: a one-search lease that tells the worker the paragraphs cover everything.
 - If no search can still be read: REPORT_BLOCKED.
 - Otherwise the three work decisions are ranked by value per cost, `r = max(0, u) / (d + 0.05)`.
-  - `u` = judge's progress level (LOW/MEDIUM/HIGH = 0/0.5/1) + 0.3 for each structural point (a weak claim to verify, moving off a stalled or unproductive direction, a gap that is ready to work on) minus 0.3 for repeating a stalled path, minus a budget penalty.
+  - `u` = judge's progress level (LOW/MEDIUM/HIGH = 0/0.5/1) + 0.3 for each structural point (a weak claim to verify, moving off a stalled or unproductive direction, a gap that is ready to work on) minus 0.3 for repeating a stalled path (CONTINUE while stalled only; until 2026-12-14 it also fired when the last lease raised no item), minus a budget penalty.
   - If nothing scores above zero: VERIFY if something is weak, else REDIRECT if stalled, else the shortest lease. It never finalizes just because the score is low.
 - The score only ranks work decisions. It can never allow an answer.
 - If the same answer comes back on the same evidence and was already refused, the answer is passed on marked NOT VERIFIED.
