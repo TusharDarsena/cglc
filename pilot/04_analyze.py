@@ -105,6 +105,11 @@ def controller_report(ms, runs, tasks, grades=None):
     rejected = sum(1 for r in rs for c in r.checkpoints if c["draft"] is not None and c["decision"] != "ALLOW_FINALIZE")
     print(f"    answers rejected   {rejected:>5}   (judge-free repeats: "
           f"{sum(1 for r in rs for c in r.checkpoints if c['reused'])})")
+    skips = [x for r in rs for x in r.judge_skips]
+    if skips:
+        saved = sum(x.get("prompt", 0) + x.get("completion", 0) for x in skips)
+        print(f"    mid-run judge calls skipped (no new paragraph since the last one): {len(skips)}   "
+              f"about {saved} tokens saved ({100 * saved / max(1, pt + ct + saved):.0f}% of what the judge would have used)")
     trig = [t for r in rs for c in r.checkpoints for t in c["triggers"]]
     print("    checkpoint triggers: " + ", ".join(f"{t} {trig.count(t)}" for t in sorted(set(trig))))
     unverified = sum(1 for r in rs for c in r.checkpoints if "JUDGE_UNUSABLE_ALLOWED_UNVERIFIED" in c["reasons"])

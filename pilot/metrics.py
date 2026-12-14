@@ -78,6 +78,7 @@ class Run:
     end: dict | None = None
     controller_cost: dict | None = None    # CGLC only: cumulative controller model calls, tokens and latency
     checkpoints: list[dict] = field(default_factory=list)    # CGLC only: step, triggers, decision per checkpoint
+    judge_skips: list[dict] = field(default_factory=list)    # CGLC only: mid-run checks that reused the last judge report (tokens saved)
     code: str | None = None                # hash of the code that made the run (tracelog.code_version)
     config: dict | None = None             # CGLC only: the policy.Config the run used
     contract_source: str | None = None     # CGLC only: benchmark, extracted, fallback, benchmark-vague, ...
@@ -195,6 +196,8 @@ def load_runs(path: str | Path) -> dict[str, Run]:
             run.drafts.append((e.get("step", 0), e.get("answer") or "", False))
         elif kind == "run_end":
             run.end = e
+        elif kind == "cglc_judge_skipped":
+            run.judge_skips.append(e.get("saved") or {})
         elif kind in ("cglc_start", "cglc_checkpoint"):
             run.controller_cost = e.get("cost") or run.controller_cost
             if kind == "cglc_start":

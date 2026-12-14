@@ -12,7 +12,9 @@ What it does, and nothing more:
   * looks up paragraph text by id in the same FRAMES corpus the run searched (frames.build), so the text shown is the
     text the worker received; the page warns when the trace names another corpus version;
   * gives the gold answer and the grade only on Reveal. The run itself never sees them (03 passes only the Task);
-  * exports one question as a standalone HTML file that opens with no server and no API.
+  * exports one question as a standalone HTML file that opens with no server and no API;
+  * reports on two whole run files, forced against cglc (the Report tab): right or wrong for every question, with a
+    link from each question to its step-by-step view. Shown only when asked.
 
 It writes only under runs/demo/ and demo/pinned.json. It lives in a subfolder so it is not part of
 tracelog.code_version(): editing it cannot change the code version of an experiment. It listens on 127.0.0.1 only,
@@ -22,7 +24,10 @@ list and a cap from a fixed list.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import hashlib
 import importlib
+import io
 import json
 import os
 import re
@@ -31,6 +36,7 @@ import sys
 import threading
 import time
 from collections import Counter
+from statistics import fmean
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -43,12 +49,15 @@ import checkpoint  # noqa: E402
 import contract  # noqa: E402
 import frames  # noqa: E402
 import runner  # noqa: E402
+import scorecard  # noqa: E402
 from arms import ARMS, Prompted  # noqa: E402
+from metrics import load_runs, run_metrics  # noqa: E402
 from task import load_jsonl  # noqa: E402
 from tracelog import code_version  # noqa: E402
 from worker import REMINDER, TOOLS, prompt_id_of  # noqa: E402
 
 grading = importlib.import_module("06_grade")          # its `mechanical` is the code-only grade; the file has a main guard
+analyze = importlib.import_module("04_analyze")        # the text report: the Report tab uses its line definitions, not copies
 
 RUNS = PILOT / "runs"
 DEMO_RUNS = RUNS / "demo"
@@ -249,6 +258,73 @@ def reveal(task: str, paths: list[str]):
             "docs": [{"doc": d, "title": CORPUS.titles.get(d, "")} for d in docs], "lanes": lanes}
 
 
+# ------------------------------------------------------------------ report on a whole run: forced against cglc
+# Right or wrong for every question, so the page asks before it fetches this. Right or wrong is metrics.run_metrics's
+# verdict (the grades file, else exact match), the same as the text report. No gold answer text is sent.
+REPORT_LOCK = threading.Lock()          # 04_analyze.compare prints; its output is swallowed, so one report at a time
+
+
+def result_of(m):
+    return "no answer" if not (m.released or m.unverified) else "right" if m.correct else "wrong"
+
+
+def run_report(paths: list[str]):
+    if len(paths) != 2:
+        raise ValueError("give two run files: forced first, then cglc")
+    grades = grades_file() or None          # no grades file: right means exact match, as in 04 without --grades
+    notes, sides, results, taken = [], [], [], {}
+    for p in paths:
+        runs = load_runs(trace_file(p))
+        if unknown := set(runs) - set(DEV):
+            notes.append(f"{p}: {len(unknown)} questions are not in {DEV_FILE.name} and are left out.")
+        runs = {t: r for t, r in runs.items() if t in DEV}
+        ms = {t: m for t, r in runs.items() if (m := run_metrics(r, DEV[t][1], grades))}
+        if not ms:
+            raise ValueError(f"{p}: no finished questions from {DEV_FILE.name}")
+        first = next(iter(runs.values()))
+        label = analyze.run_label(runs, taken)
+        if len(runs) > len(ms):
+            notes.append(f"{label}: {len(runs) - len(ms)} questions did not finish (crash or model error) and are left out.")
+        if grades and (ungraded := sum(1 for m in ms.values() if m.answer and m.answer not in (grades.get(m.task_id) or {}))):
+            notes.append(f"{label}: {ungraded} answers are not graded yet, so they count as right only on an exact match. "
+                         "Run 06_grade.py on this file.")
+        settings = {"model": first.model, "prompt_id": first.prompt_id, "top_k": first.top_k,
+                    "max_tokens": first.max_tokens, "salt": first.salt, "code": first.code,
+                    "search_version": first.search_version or analyze.LEGACY_SEARCH}
+        results.append((scorecard.Arm(label, first.arm, first.max_steps, ms, runs), settings))
+        sides.append({"path": p, "label": label, "arm": first.arm, "code": first.code, "ms": ms})
+    with REPORT_LOCK, contextlib.redirect_stdout(io.StringIO()):
+        comparable = len(analyze.compare(results)) == 2      # its check: same model, prompt, search and token limit
+
+    if not grades:
+        notes.append(f"No grades file ({GRADES.name}): right means an exact match, so answers in other words count as wrong.")
+    if sides[0]["arm"] != "forced" or not is_cglc(sides[1]["arm"]):
+        notes.append(f"This compares {sides[0]['arm']} with {sides[1]['arm']}, not forced with cglc.")
+    if len({s["code"] for s in sides if s["code"]}) > 1:
+        notes.append("The two files were made by different versions of the code, so a difference may come from the code "
+                     "change, not from CGLC.")
+    if not comparable:
+        notes.append("These two files used a different model, prompt, search or token limit: they cannot be compared.")
+
+    rows, pairs = [], Counter()
+    for t in sorted(set(sides[0]["ms"]) | set(sides[1]["ms"])):
+        cells = [None if (m := s["ms"].get(t)) is None else {"result": result_of(m), "unverified": m.unverified}
+                 for s in sides]
+        pair = None
+        if comparable and all(cells):
+            a, b = (s["ms"][t].correct for s in sides)
+            pair = "both right" if a and b else "both wrong" if not (a or b) else "cglc won" if b else "cglc lost"
+            pairs[pair] += 1
+        rows.append({"task": t, "question": DEV[t][0].question, "sides": cells, "pair": pair})
+    out = [{"path": s["path"], "label": s["label"], "n": len(s["ms"]), "right": sum(m.correct for m in s["ms"].values()),
+            "tokens": fmean(m.tokens for m in s["ms"].values())} for s in sides]
+    return {"sides": out, "rows": rows, "notes": notes, "pairs": dict(pairs) if comparable else None}
+
+
+def is_cglc(arm):
+    return str(arm or "").startswith("cglc")
+
+
 # ------------------------------------------------------------------ live runs of 03_smoke_test.py
 def env_summary(env_file: Path | None):
     """How many keys and which models the keys file names. Never returns a key."""
@@ -410,6 +486,19 @@ def meta():
             "draft_rules": checkpoint.DRAFT_RULES, "code_version": code_version(), "run_arms": RUN_ARMS, "caps": CAPS}
 
 
+# ------------------------------------------------------------------ is this server's code still the code on disk?
+def own_code() -> str:
+    """A hash of this file and the pilot modules it imports. The page files are read from disk on every request, but
+    the Python code only when the server starts: after an edit the page and the server can disagree."""
+    h = hashlib.sha1()
+    for p in [HERE / "server.py", *sorted(PILOT.glob("*.py"))]:
+        h.update(p.read_bytes())
+    return h.hexdigest()[:10]
+
+
+CODE_AT_START = own_code()
+
+
 # ------------------------------------------------------------------ HTTP
 STATIC = {"/": ("index.html", "text/html"), "/static/app.js": ("app.js", "text/javascript"),
           "/static/style.css": ("style.css", "text/css")}
@@ -465,6 +554,10 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/paragraphs":
                 ids = [int(x) for x in q.get("ids", "").split(",") if x.strip().isdigit()][:500]
                 return self._json({"paras": CORPUS.get(ids), "version": CORPUS.version, "state": CORPUS.state})
+            if u.path == "/api/report":
+                if own_code() != CODE_AT_START:
+                    raise RuntimeError("STALE")
+                return self._json(run_report([p for p in q.get("paths", "").split(",") if p]))
             if u.path == "/api/pinned":
                 pin = json.loads(PIN.read_text(encoding="utf-8")) if PIN.exists() else None
                 ok = pin and all((PILOT / p).is_file() for p in pin.get("paths", []))
@@ -557,7 +650,8 @@ def health():
     return {"corpus": {"state": CORPUS.state, "seconds": CORPUS.seconds, "version": CORPUS.version,
                        "chunks": len(CORPUS.chunks), "error": CORPUS.error, "sidecar": len(CORPUS.sidecar)},
             "env": env_summary(ARGS.env_file), "cache_files": n_cache, "runs_writable": writable,
-            "code_version": code_version(), "questions": len(DEV), "busy": busy}
+            "code_version": code_version(), "questions": len(DEV), "busy": busy,
+            "stale": own_code() != CODE_AT_START}
 
 
 ARGS = None
@@ -571,8 +665,15 @@ def main():
     ARGS = ap.parse_args()
     sys.stdout.reconfigure(errors="replace")
     DEV, DEV_LINES = load_dev()
+    # On Windows, port reuse lets a second server share a port that an old one still holds: the browser then reaches
+    # either, and the old one lacks newer pages. So refuse a taken port there (elsewhere it only allows a quick restart).
+    ThreadingHTTPServer.allow_reuse_address = os.name != "nt"
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", ARGS.port), Handler)
+    except OSError:
+        sys.exit(f"Port {ARGS.port} is in use, probably by an older demo server. Stop it (Ctrl-C in its window, or "
+                 f"Task Manager: python.exe demo/server.py), or start this one with --port {ARGS.port + 1}.")
     CORPUS = CorpusText()
-    server = ThreadingHTTPServer(("127.0.0.1", ARGS.port), Handler)
     server.daemon_threads = True
     print(f"CGLC demo on http://127.0.0.1:{ARGS.port}   (the FRAMES corpus loads in the background, about 25 s; Ctrl-C stops)",
           flush=True)

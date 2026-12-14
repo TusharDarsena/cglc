@@ -111,7 +111,9 @@ function codeNote(raw) {
   return `${it}: ${t}`;
 }
 const num = (n) => Number(n || 0).toLocaleString("en");
-const plural = (n, word) => `${n} ${n === 1 ? word : word.endsWith("h") ? word + "es" : word.endsWith("y") ? word.slice(0, -1) + "ies" : word + "s"}`;
+const plural = (n, word) => `${n} ${n === 1 ? word : /(ch|sh|s|x)$/.test(word) ? word + "es" : /[^aeiou]y$/.test(word) ? word.slice(0, -1) + "ies" : word + "s"}`;
+const ratio = (a, b) => (b ? (a / b).toFixed(1).replace(/\.0$/, "") : "?");
+const kTok = (n) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
 const isCglc = (arm) => String(arm || "").startsWith("cglc");
 
 function leaseSize(cap, cfg) {
@@ -134,6 +136,7 @@ function newLane(info) {
     name: info.name, path: info.path, arm: null, meta: null, attempts: 0, lastError: null, contract: null, config: null,
     items: [], ledger: {}, receipts: [], lease: null, step: 0, maxSteps: null, seen: {}, pendingCall: null,
     workerCalls: 0, cachedCalls: 0, workerIn: 0, workerOut: 0, ctrlCost: null, contractCost: null, end: null, firstSpoke: null,
+    seenChanges: new Set(),   // code_changes already shown at an earlier check, so each check shows only what is new
   };
 }
 
@@ -213,7 +216,12 @@ function reduce(lane, e, qpos) {
       const before = lane.items.filter((i) => i.kind === "search" && i.row < e.step);
       const read = new Set();
       before.forEach((s) => s.e.hits.forEach((h) => read.add(h.idx)));
-      push(lane, { kind: "check", row: e.step, actor: "controller", e, prev, fin, nSearches: before.length, nRead: read.size }, qpos);
+      const changes = e.code_changes || [];
+      const newChanges = changes.filter((c) => !lane.seenChanges.has(c));
+      const oldChanges = changes.filter((c) => lane.seenChanges.has(c));
+      changes.forEach((c) => lane.seenChanges.add(c));
+      push(lane, { kind: "check", row: e.step, actor: "controller", e, prev, fin, nSearches: before.length, nRead: read.size,
+        newChanges, oldChanges, receiptsAt: lane.receipts }, qpos);
       break;
     }
     case "answer_rejected":
@@ -294,7 +302,8 @@ function mergedRows(lanes, sp) {
 // ============================================================================ headlines (one plain sentence per card)
 function checkHeadline(it) {
   const e = it.e, r = e.reasons || [], d = e.decision;
-  const open = e.ledger ? Object.keys(e.ledger).filter((k) => e.ledger[k].status !== "SUPPORTED") : [];
+  const led = e.ledger || it.prev || null;   // a reused verdict has no ledger of its own: the one before it still holds
+  const open = led ? Object.keys(led).filter((k) => led[k].status !== "SUPPORTED") : [];
   const conflict = e.ledger ? Object.keys(e.ledger).filter((k) => e.ledger[k].contradiction) : [];
   if (it.fin) {
     if (d === "ALLOW_FINALIZE") {
@@ -303,16 +312,18 @@ function checkHeadline(it) {
       return "Answer allowed: every item has a quote that code found in a paragraph the worker read";
     }
     if (d === "VERIFY" && r.includes("JUDGE_UNUSABLE")) return "Answer not accepted yet: the evidence check could not be completed";
-    const why = [];
-    if (r.includes("EVIDENCE_GAP") && open.length) why.push(`no checked quote yet for ${itemsText(open)}`);
+    const why = [], g = e.gate || {};
+    if ((r.includes("EVIDENCE_GAP") || g.evidence === false) && open.length) why.push(`no checked quote yet for ${itemsText(open)}`);
     if (r.includes("CONTRADICTION")) why.push(`paragraphs conflict on ${itemsText(conflict)}`);
     if (r.includes("ANSWER_MISMATCH")) why.push("the answer does not match what the paragraphs say for the final item");
     if (r.includes("ANSWER_UNGROUNDED")) why.push("the answer is not stated in any paragraph read");
-    if (r.includes("PROCESS_DUTY")) why.push("a required step has not been done");
+    else if (g.answer === false && !r.includes("ANSWER_MISMATCH")) why.push("the answer does not match the evidence");
+    if (r.includes("PROCESS_DUTY") || g.process === false) why.push("a required step has not been done");
+    if (g.blocker === true) why.push("a blocking condition applies");
     const because = why.join("; ") || (REASONS[r[0]] || "the gate did not pass");
     if (d === "REPORT_BLOCKED") {
       const tail = r.includes("NO_BUDGET_LEFT") ? ", and no turn is left to fix it" : r.includes("REFUSAL_LIMIT") ? ", after too many refusals"
-        : r.includes("NO_NEW_EVIDENCE") ? ": the same answer again, nothing new read" : "";
+        : r.includes("NO_NEW_EVIDENCE") && why.length ? ": the same answer again, nothing new read" : "";
       return `Answer passed on as NOT VERIFIED: ${because}${tail}`;
     }
     return `Answer refused: ${because}`;
@@ -332,7 +343,7 @@ const S = {
   offline: null, meta: null, health: null, questions: [], traces: [], paras: {}, pending: new Set(),
   infos: [], queue: [], pos: 0, lanes: [], full: [], task: null, question: "", experiments: [], visibleQ: [], mergeTo: new Map(),
   reveal: null, live: null, playing: false, timer: null, mode: "saved",
-  ui: { open: new Set(), details: new Set(), tab: "console", side: false, follow: true },
+  ui: { open: new Set(), details: new Set(), tab: "console", side: false, follow: true, presenter: false, log: false },
 };
 
 function recompute() {
@@ -352,6 +363,7 @@ function who(kind) {
     worker: ["w", "the worker saw this"], sent: ["s", "sent to the worker, word for word"], ctrl: ["c", "controller only"],
     rule: ["r", "a fixed rule of the arm, not a controller"], harness: ["h", "the loop's standard reminder, not the controller"],
     audience: ["a", "audience only: never shown to the worker or the controller"],
+    end: ["c", "written for the worker; the run ends here"],
   }[kind];
   return `<span class="who who-${t[0]}">${t[1]}</span>`;
 }
@@ -394,7 +406,7 @@ function hitHTML(h, it, lane, L, opts = {}) {
     tags.push(`<span class="tag t-cited">${opts.citePrefix ? esc(opts.citePrefix) + " " : ""}cited → ${items.length ? itemsText(items) : "evidence"}</span>`);
   }
   if (neverRead) tags.push('<span class="tag t-unread">never read: made on the last turn</span>');
-  if (gold && gold.has(h.doc ?? h.idx)) tags.push('<span class="tag t-gold">★ needed article (benchmark)</span>');
+  if (gold && gold.has(h.doc ?? h.idx)) tags.push('<span class="tag t-gold" title="the benchmark lists this article as needed; audience only">★ needed</span>');
   const p = S.paras[h.idx];
   let body = "";
   if (open) {
@@ -418,6 +430,19 @@ function statusChip(st, prevSt) {
   return `<span class="chip ${s.cls}" title="${esc(s.gloss)}">${rose}${s.icon} ${st}</span>`;
 }
 
+/** An item's value, drawn by how much it is worth: a checked value plainly, the judge's word alone as a dashed claim,
+ *  and a calculation as the judge's, since code does not replay arithmetic. */
+function valueHTML(o, st, recs) {
+  if (!st || !st.value) return "";
+  if (o.kind === "compute") return `<span class="lval claim" title="The judge wrote this result; code checks only that a value is present">judge calculated “${esc(st.value)}”</span><span class="muted small"> · not replayed by code</span>`;
+  if (st.status === "SUPPORTED" && recs.length) return `<span class="lval">“${esc(st.value)}”</span>`;
+  return `<span class="lval claim" title="The judge's word: no quote checked by code covers it yet">judge says “${esc(st.value)}”</span>`;
+}
+
+function receiptHTML(r) {
+  return `<div class="receipt">“${esc(r.quote)}” <span class="muted">· paragraph ${r.paragraph} · strength ${r.strength} · checked by code</span></div>`;
+}
+
 function ledgerHTML(it, lane) {
   const e = it.e, c = lane.contract;
   if (!e.ledger || !c) return e.reused ? `<div class="muted">No new judge call: ${esc(e.reused)}.</div>` : "";
@@ -425,9 +450,9 @@ function ledgerHTML(it, lane) {
     const now = e.ledger[o.id] || {}, was = it.prev && it.prev[o.id] ? it.prev[o.id].status : "UNSEEN";
     const rec = (e.receipts || []).filter((r) => r.item === o.id);
     return `<div class="lrow"><div class="lhead"><b>Item ${itemNo(o.id)}</b> ${statusChip(now.status || "UNSEEN", was)}
-      ${now.contradiction ? '<span class="chip s-conflict">⚡ conflict</span>' : ""}
-      ${now.value ? `<span class="lval">“${esc(now.value)}”</span>` : ""}</div>
-      ${rec.map((r) => `<div class="receipt">“${esc(r.quote)}” <span class="muted">· paragraph ${r.paragraph} · strength ${r.strength}</span></div>`).join("")}
+      ${now.contradiction ? '<span class="chip s-conflict">⚡ conflict</span>' : ""}</div>
+      ${now.value ? `<div class="lvalrow">${valueHTML(o, now, rec)}</div>` : ""}
+      ${rec.map(receiptHTML).join("")}
       ${o.kind === "compute" && !rec.length && now.status === "SUPPORTED" ? `<div class="muted small">A compute item needs no quote: code accepts it when it has a value and ${o.depends.length ? `${itemsText(o.depends)} ${o.depends.length === 1 ? "is" : "are"}` : "the items it needs are"} supported.</div>` : ""}</div>`;
   });
   return `<div class="ledger">${rows.join("")}</div>`;
@@ -438,7 +463,7 @@ function scoresHTML(e) {
   const rows = Object.entries(e.scores).map(([a, s]) => `<tr class="${a === e.decision ? "chosen" : ""}">
     <td>${a}</td><td>${s.feasible ? "yes" : "no"}</td><td>${s.delta}</td><td>${s.psi} <span class="muted">(V ${s.V}, R ${s.R}, G ${s.G}, L ${s.L})</span></td>
     <td>${s.pi}</td><td>${s.u}</td><td><b>${s.r}</b></td><td>${s.cap}</td></tr>`).join("");
-  return `<table class="scores"><tr><th>action</th><th>allowed</th><th>progress Δ̂</th><th>adjust Ψ</th><th>budget Π</th><th>u</th><th>r = value / cost</th><th>lease</th></tr>${rows}</table>
+  return `<div class="scroll-x"><table class="scores"><tr><th>action</th><th>allowed</th><th>progress (judge)</th><th>adjustment <span class="muted">(verify, redirect, gap, loop)</span></th><th>budget penalty</th><th>value</th><th>value per cost</th><th>lease</th></tr>${rows}</table></div>
     <div class="muted small">${e.rejected && e.rejected.length ? `Not chosen: ${e.rejected.join(", ")}. ` : ""}This score only ranks the allowed next actions; it can never allow an answer.</div>`;
 }
 
@@ -447,16 +472,34 @@ function details(key, summary, inner) {
   return `<details data-key="${key}"${S.ui.details.has(key) ? " open" : ""}><summary>${summary}</summary><div class="det">${inner}</div></details>`;
 }
 
-function checkHTML(it, lane, L) {
+/** The badge of a check card says what happened to the worker. A refused answer is a refusal, whatever work decision
+ *  (Continue, Verify, Redirect) came with it; that decision is still shown in the body. */
+function checkBadge(it) {
   const e = it.e, d = DECISIONS[e.decision] || { label: e.decision, icon: "•", cls: "", gloss: "" };
+  if (it.fin && !["ALLOW_FINALIZE", "REPORT_BLOCKED", "JUDGE_FAILED", "ASK_USER"].includes(e.decision))
+    return { label: "Refused", icon: "✗", cls: "d-refusal", gloss: "The proposed answer did not pass the gate.", work: d };
+  return { ...d, work: null };
+}
+
+function checkHTML(it, lane, L) {
+  const e = it.e, d = checkBadge(it);
   const trig = (e.triggers || []).map((t) => `<b>${(TRIGGERS[t] || [t])[0]}</b>: ${(TRIGGERS[t] || [t, ""])[1]}`).join("; ");
   const gate = it.fin && e.gate ? `<div class="gate">${GATE.map(([k, label, bad]) => {
     const ok = bad ? !e.gate[k] : !!e.gate[k];
     return `<span class="gchip ${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} ${label}</span>`;
   }).join("")}</div>` : "";
-  const changes = (e.code_changes || []).length
-    ? `<div class="codefix"><b>Code checked the judge's claims and overruled these:</b><ul>${e.code_changes.map((c) => `<li title="as logged: ${esc(c)}">${esc(codeNote(c))}</li>`).join("")}</ul></div>`
-    : (e.receipts && e.receipts.length && e.judge && e.judge.calls ? '<div class="codeok">✓ Code checked every quote the judge gave: each is in a paragraph the worker read.</div>' : "");
+  const li = (c) => `<li title="as logged: ${esc(c)}">${esc(codeNote(c))}</li>`;
+  const nNew = (it.newChanges || []).length, nOld = (it.oldChanges || []).length;
+  const changes = nNew
+    ? `<div class="codefix"><b>Code checked the judge's claims and overruled these${nOld ? " (new at this check)" : ""}:</b><ul>${it.newChanges.map(li).join("")}</ul></div>`
+    : nOld ? "" : (e.receipts && e.receipts.length && e.judge && e.judge.calls ? '<div class="codeok">✓ Code checked every quote the judge gave: each is in a paragraph the worker read.</div>' : "");
+  const repeated = nOld ? details(`${L}:${it.id}:old`, `${plural(nOld, "overrule")} repeated from earlier checks`, `<ul class="saw">${it.oldChanges.map(li).join("")}</ul>`) : "";
+  const workLine = d.work ? `<div class="why">Next: <b>${d.work.icon} ${d.work.label}</b>. ${esc(d.work.gloss)}</div>` : "";
+  // The proposed answer next to the value the judge holds for the last item, so a disagreement is visible.
+  const last = lane.contract && lane.contract.items[lane.contract.items.length - 1];
+  const lastVal = last && e.ledger && e.ledger[last.id] && e.ledger[last.id].value;
+  const compare = it.fin && e.draft != null && lastVal
+    ? `<div class="compare">Proposed <b>“${esc(e.draft)}”</b> · ${last.kind === "compute" ? "judge's calculation" : "judge's value"} for item ${itemNo(last.id)}: <b>“${esc(lastVal)}”</b></div>` : "";
   const lease = e.lease ? `<div class="lease-new">New lease ${esc(leaseLine(e.lease, lane.config))}</div>` : "";
   const stall = (e.triggers || []).includes("stall") || e.stalled
     ? '<div class="caveat">This says the current searches are stuck. It does not say that nothing useful exists elsewhere.</div>' : "";
@@ -473,8 +516,8 @@ function checkHTML(it, lane, L) {
   const reasons = (e.reasons || []).map((r) => `<span class="rchip" title="${esc(REASONS[r] || "")}">${esc(REASONS[r] || r)}</span>`).join("");
   return `<div class="card k-check ${d.cls}" id="c-${L}-${it.id}">
     <div class="card-head"><span class="badge ${d.cls}">${d.icon} ${d.label}</span><span class="title">${esc(checkHeadline(it))}</span>${who("ctrl")}</div>
-    <div class="card-body"><div class="why">Why the check ran: ${trig}</div>${gate}${ledgerHTML(it, lane)}${changes}
-      <div class="decision">${reasons}</div>${lease}${stall}${alt}
+    <div class="card-body"><div class="why">Why the check ran: ${trig}</div>${compare}${gate}${ledgerHTML(it, lane)}${changes}${repeated}
+      ${workLine}<div class="decision">${reasons}</div>${lease}${stall}${alt}
       ${details(`${L}:${it.id}:saw`, "What the judge saw", saw)}
       ${details(`${L}:${it.id}:score`, "How the next action was ranked", scoresHTML(e))}
       <div class="meta-line">${judge} ${cost}</div></div></div>`;
@@ -484,8 +527,9 @@ function contractCardHTML(it, lane, L) {
   const c = it.e.contract, cost = it.e.cost || {};
   const refused = it.e.contract_refused_replies || [];
   return `<div class="card k-contract" id="c-${L}-${it.id}">
-    <div class="card-head"><span class="badge d-contract">▤ Contract</span><span class="title">The controller wrote the contract from the question alone</span>${who("ctrl")}</div>
-    <div class="card-body"><ol class="items">${c.items.map((o) => `<li><span class="kind">${o.kind}</span> ${esc(o.text)}${o.depends.length ? ` <span class="muted">(needs ${itemsText(o.depends)})</span>` : ""}</li>`).join("")}</ol>
+    <div class="card-head"><span class="badge d-contract">▤ Contract</span><span class="title">The controller wrote ${plural(c.items.length, "item")} from the question alone</span>${who("ctrl")}</div>
+    <div class="card-body"><div class="muted small">The items are in the contract panel, where their status is tracked at every check.</div>
+    ${details(`${L}:${it.id}:items`, "The items as written", `<ol class="items">${c.items.map((o) => `<li><span class="kind">${o.kind}</span> ${esc(o.text)}${o.depends.length ? ` <span class="muted">(needs ${itemsText(o.depends)})</span>` : ""}</li>`).join("")}</ol>`)}
     ${refused.map((p) => `<div class="codefix"><b>Code refused a first draft:</b> ${esc(fixIds(p))}</div>`).join("")}
     <div class="lease-new">First lease ${esc(leaseLine(it.e.lease, lane.config))}</div>
     <div class="meta-line">${plural(cost.calls || 0, "model call")}, ${num((cost.prompt || 0) + (cost.completion || 0))} tokens. The worker is not shown the contract; it hears an item only when a note or a refusal names it.</div></div></div>`;
@@ -494,29 +538,44 @@ function contractCardHTML(it, lane, L) {
 /** A search card. With opts.both (the other arm's card id) it stands for the same search in both arms: one card, the
  *  other id kept on an anchor so the strip and "follow" still find it. Hits and citations come from `lane`. */
 function searchCardHTML(it, lane, L, opts = {}) {
-  const e = it.e, id = `c-${L}-${it.id}`;
-  const both = opts.both ? `<span class="tag t-both">both arms · identical</span>` : "";
+  const e = it.e, id = `c-${L}-${it.id}`, key = `s:${L}:${it.id}`;
+  const open = opts.latest || S.ui.open.has(key);
+  const both = opts.both ? `<span class="tag t-both">both arms</span>` : "";
   const anchor = opts.both ? `<span class="anchor" id="${opts.both}"></span>` : "";
-  return `<div class="card k-search${opts.both ? " merged" : ""}" id="${id}">${anchor}<div class="card-head"><span class="badge d-search">⌕ Search</span><span class="title">“${esc(e.query)}”</span>${both}${who("worker")}</div>
-      <div class="card-body"><div class="hits">${it.hits.map((h) => hitHTML(h, it, lane, L, opts)).join("") || '<div class="muted">No paragraph matched this query.</div>'}</div>
-      <div class="muted small">Click a result to read the full text the worker received.</div>${callLine(it.call)}</div></div>`;
+  const fresh = it.hits.filter((h) => h.seenAt === undefined).length, seen = it.hits.length - fresh;
+  const cited = it.hits.some((h) => lane.receipts.some((r) => r.paragraph === h.idx));
+  const gold = goldDocs(), nGold = gold ? it.hits.filter((h) => gold.has(h.doc ?? h.idx)).length : null;
+  const facts = [it.hits.length ? `${fresh} new, ${seen} seen before` : "nothing matched"];
+  const tags = `${cited ? '<span class="tag t-cited">cited</span>' : ""}${nGold !== null ? `<span class="tag t-gold">★ ${nGold} of ${it.hits.length} needed</span>` : ""}`;
+  return `<div class="card k-search${opts.both ? " merged" : ""}${open ? " open" : " shut"}" id="${id}">${anchor}
+      <button class="search-toggle" data-toggle="${key}" aria-expanded="${open}"><span class="badge d-search">⌕ Search</span><span class="title">“${esc(e.query)}”</span>
+      <span class="sfacts${fresh === 0 && it.hits.length ? " stale" : ""}">${facts.join(" · ")}</span>${both}${tags}</button>
+      ${open ? `<div class="card-body"><div class="hits">${it.hits.map((h) => hitHTML(h, it, lane, L, opts)).join("") || '<div class="muted">No paragraph matched this query.</div>'}</div>
+      <div class="muted small">Click a result to read the full text the worker received.</div>${callLine(it.call)}</div>` : ""}</div>`;
 }
 
-function itemHTML(it, lane, L) {
+function itemHTML(it, lane, L, opts = {}) {
   const e = it.e || {}, id = `c-${L}-${it.id}`;
   switch (it.kind) {
     case "contract": return contractCardHTML(it, lane, L);
     case "check": return checkHTML(it, lane, L);
     case "fallback": return `<div class="card k-warn" id="${id}"><div class="card-head"><span class="badge d-failed">⚠ Contract</span><span class="title">Writing the contract failed, so the whole question is the only item</span>${who("ctrl")}</div><div class="card-body muted">${esc(e.reason)}</div></div>`;
-    case "search": return searchCardHTML(it, lane, L);
+    case "search": return searchCardHTML(it, lane, L, opts);
     case "proposal": return `<div class="card k-proposal" id="${id}"><div class="card-head"><span class="badge d-proposal">✎ Answer</span><span class="title">Proposes: <span class="answer">“${esc(it.answer)}”</span></span>${who("worker")}</div>
       <div class="card-body muted small">Every proposed answer is checked by the controller before it is accepted.${callLine(it.call)}</div></div>`;
     case "final": return `<div class="card k-proposal" id="${id}"><div class="card-head"><span class="badge d-proposal">✎ Answer</span><span class="title">Submits: <span class="answer">“${esc(it.answer)}”</span></span>${who("worker")}</div>
       <div class="card-body muted small">No controller in this arm: the answer is final as given.${callLine(it.call)}</div></div>`;
     case "note": return `<div class="card k-note ${it.actor === "rule" ? "rule" : ""}" id="${id}"><div class="card-head"><span class="badge d-note">✉ Note</span><span class="title">${it.actor === "rule" ? `Fixed rule of the ${esc(lane.arm)} arm` : "Note sent to the worker"}</span>${who(it.actor === "rule" ? "rule" : "sent")}</div>
       <div class="card-body"><div class="bubble">${esc(e.text)}</div></div></div>`;
-    case "refusal": return `<div class="card k-refusal" id="${id}"><div class="card-head"><span class="badge d-refusal">✗ Refused</span><span class="title">The answer “${esc(e.answer)}” is sent back</span>${who("sent")}</div>
+    case "refusal": {
+      // A refusal that comes with a Not verified check ends the run: the answer goes on, marked, and is not sent back.
+      const ends = lane.items.some((i) => i.kind === "check" && i.row === it.row && i.id < it.id && i.e.decision === "REPORT_BLOCKED");
+      return ends
+        ? `<div class="card k-refusal ends" id="${id}"><div class="card-head"><span class="badge d-blocked">⛔ Not verified</span><span class="title">“${esc(e.answer)}” is passed on, marked NOT VERIFIED</span>${who("end")}</div>
+      <div class="card-body"><div class="bubble">${esc(e.feedback)}</div></div></div>`
+        : `<div class="card k-refusal" id="${id}"><div class="card-head"><span class="badge d-refusal">✗ Refused</span><span class="title">The answer “${esc(e.answer)}” is sent back</span>${who("sent")}</div>
       <div class="card-body"><div class="bubble">${esc(e.feedback)}</div></div></div>`;
+    }
     case "accept": return `<div class="card k-accept" id="${id}"><div class="card-head"><span class="badge d-allow">✓ Accepted</span><span class="title">The controller accepts “${esc(e.answer)}”: the run ends</span>${who("ctrl")}</div></div>`;
     case "invalid": return `<div class="card k-warn" id="${id}"><div class="card-head"><span class="badge d-failed">⚠ No tool call</span><span class="title">The reply called no tool</span>${who("harness")}</div>
       <div class="card-body">${e.text ? `<div class="muted">“${esc(e.text)}”</div>` : ""}<div class="bubble">${esc(S.meta ? S.meta.reminder : "")}</div>${callLine(it.call)}</div></div>`;
@@ -530,7 +589,7 @@ function itemHTML(it, lane, L) {
 
 function outcomeOf(lane) {
   const e = lane.end;
-  if (!e) return { cls: "o-running", label: lane.meta ? `step ${lane.step} of ${lane.maxSteps}` : "starting", text: "" };
+  if (!e) return { cls: "o-running", label: lane.meta ? `turn ${lane.step} of ${lane.maxSteps}` : "starting", text: "" };
   if (e.outcome === "submitted") return isCglc(lane.arm)
     ? { cls: "o-accepted", label: "✓ Accepted", text: "The answer passed the gate." }
     : { cls: "o-submitted", label: "✎ Submitted · unchecked", text: e.forced ? "Submitted on the last turn, when only submit_answer was offered." : "The worker chose to submit." };
@@ -556,7 +615,7 @@ function endHTML(it, lane, L) {
   const stats = [`${e.steps} of ${lane.maxSteps} turns`, plural(e.searches, "search"), `worker ${num(e.prompt_tokens + e.completion_tokens)} tokens`];
   if (cost) stats.push(`controller ${plural(cost.calls, "model call")}, ${num(cost.prompt + cost.completion)} tokens (counted apart)`);
   if (e.invalid_turns) stats.push(plural(e.invalid_turns, "reply") + " without a tool call");
-  const honesty = isCglc(lane.arm)
+  const honesty = isCglc(lane.arm) && !(e.outcome === "submitted" && S.lanes.length === 2)   // the verdict above says it once
     ? (e.outcome === "submitted"
       ? "Accepted means: every contract item has a quote that code found in a paragraph the worker read. It does not prove the answer is right."
       : "Not verified is never counted as a success; the worker's best answer is still shown.")
@@ -628,6 +687,7 @@ function timelineHTML() {
   if (!lanes.length) return '<div class="empty">Nothing open yet.</div>';
   const rows = rowsOf(lanes), latest = latestKey();
   const mark = (html, L, it) => (latest === `${L}:${it.id}` ? html.replace('class="card ', 'class="card latest ') : html);
+  const card = (it, lane, L) => mark(itemHTML(it, lane, L, { latest: latest === `${L}:${it.id}` }), L, it);
   if (lanes.length === 1) {
     // One grid row per card, in time order: worker cards on the left, controller cards on the right.
     const lane = lanes[0];
@@ -638,7 +698,7 @@ function timelineHTML() {
       out += `<div class="rowhead" style="grid-row:${r++}">${rowLabel(row, lane)}</div>`;
       for (const it of lane.items.filter((i) => i.row === row)) {
         const col = it.actor === "worker" ? "w" : it.actor === "all" ? "all" : "c";
-        out += `<div class="cell ${col}" style="grid-row:${r++}">${mark(itemHTML(it, lane, 0), 0, it)}</div>`;
+        out += `<div class="cell ${col}" style="grid-row:${r++}">${card(it, lane, 0)}</div>`;
       }
     }
     return out + "</div>";
@@ -654,21 +714,23 @@ function timelineHTML() {
       const c = sp.ctrl, o = 1 - c;
       for (const pr of pairs) {
         const it = pr[c], other = pr[o];
-        const html = searchCardHTML(it, lanes[c], c, { both: `c-${o}-${other.id}`, citePrefix: lanes[c].arm });
         const isLatest = latest === `${c}:${it.id}` || latest === `${o}:${other.id}`;
+        const html = searchCardHTML(it, lanes[c], c, { both: `c-${o}-${other.id}`, citePrefix: lanes[c].arm, latest: isLatest });
         out += `<div class="cell span2">${isLatest ? html.replace('class="card ', 'class="card latest ') : html}</div>`;
       }
       // Anything else in this turn belongs to one arm only (the controller's checks): full width, labelled.
       lanes.forEach((lane, L) => lane.items.filter((i) => i.row === row && i.actor !== "worker").forEach((it) => {
-        out += `<div class="cell span2 solo"><div class="solo-arm">${esc(lane.arm || lane.name)} only</div>${mark(itemHTML(it, lane, L), L, it)}</div>`;
+        out += `<div class="cell span2 solo"><div class="solo-arm">${esc(lane.arm || lane.name)} only</div>${card(it, lane, L)}</div>`;
       }));
       continue;
     }
+    // Each column says whose it is on every turn: the arm headers have scrolled away by then.
     lanes.forEach((lane, L) => {
-      out += `<div class="cell">${lane.items.filter((i) => i.row === row).map((it) => mark(itemHTML(it, lane, L), L, it)).join("")}</div>`;
+      const its = lane.items.filter((i) => i.row === row);
+      const label = its.length && row !== "end" ? `<div class="cell-arm${isCglc(lane.arm) ? " c" : ""}">${esc(lane.arm || lane.name)}</div>` : "";
+      out += `<div class="cell">${label}${its.map((it) => card(it, lane, L)).join("")}</div>`;
     });
   }
-  if (sp && sp.step === null && S.full.every((l) => l.end) && S.lanes.every((l) => l.end)) out += splitHTML(sp, lanes);
   return out + "</div>";
 }
 
@@ -706,12 +768,16 @@ function verdictHTML() {
     head = `No divergence: both arms made the same ${plural(sp.searches, "search")} and ${answers}.`;
     sub = `The ${esc(c.arm)} controller never spoke to the worker: it wrote the contract and checked the answer.${sameAns ? " This question cannot tell the two arms apart." : ""}`;
   } else {
-    head = `The arms split at turn ${sp.step}, when the ${esc(c.arm)} controller first spoke to the worker.`;
-    sub = `${sp.step > 1 ? `Up to turn ${sp.step - 1} both made the same ${plural(sp.searches, "search")}. ` : ""}In the end ${answers}.`;
+    const how = c.end.outcome === "submitted" ? "accepted" : c.end.outcome === "blocked" ? "passed on as NOT VERIFIED" : "ended with no answer";
+    const nRef = c.items.filter((i) => i.kind === "refusal").length;
+    head = `${sameAns ? "Same answer from both. " : ""}The ${esc(c.arm)} answer was ${how}${nRef ? ` after ${plural(nRef, "refusal")}` : ""}.`;
+    sub = `The arms split at turn ${sp.step}, when the ${esc(c.arm)} controller first spoke to the worker${sp.step > 1 ? `; up to turn ${sp.step - 1} both made the same ${plural(sp.searches, "search")}` : ""}. ${sameAns ? "" : `In the end ${answers}.`}`;
   }
+  const tok = (l) => l.workerIn + l.workerOut + (l.ctrlCost ? l.ctrlCost.prompt + l.ctrlCost.completion : 0);
+  const cost = `<div class="vcost">Turns: ${esc(b.arm)} ${b.end.steps}, ${esc(c.arm)} ${c.end.steps}. Tokens: ${esc(b.arm)} ${kTok(tok(b))}, ${esc(c.arm)} ${kTok(tok(c))}${c.ctrlCost ? ` (controller ${kTok(c.ctrlCost.prompt + c.ctrlCost.completion)})` : ""}, so ${ratio(tok(c), tok(b))}×.</div>`;
   const caveat = c.end.outcome === "submitted"
     ? `<div class="vcaveat"><b>Accepted ≠ correct.</b> Accepted means every contract item has a quote that code found in a paragraph the worker read. It does not prove the answer is right.</div>` : "";
-  return `<div class="verdict"><div class="vhead">${head}</div><div class="vsub">${sub}</div>${caveat}</div>`;
+  return `<div class="verdict"><div class="vhead">${head}</div><div class="vsub">${sub}</div>${cost}${caveat}</div>`;
 }
 
 function summaryHTML() {
@@ -721,46 +787,15 @@ function summaryHTML() {
     return `<div class="sum ${o.cls}"><div class="sum-arm">${esc(lane.arm || lane.name)}</div><div class="badge ${o.cls}">${o.label}</div>
       <div class="sum-ans">${ans}</div>
       <div class="muted small">${lane.end ? `${lane.end.steps} turns · ${plural(lane.end.searches ?? lane.items.filter((i) => i.kind === "search").length, "search")} · worker ${num(lane.workerIn + lane.workerOut)} tokens` : ""}${cost ? ` · controller ${plural(cost.calls, "call")}, ${num(cost.prompt + cost.completion)} tokens` : ""}</div>
-      ${rl ? `<div>${gradeHTML(rl.grade)}</div>` : ""}</div>`;
+      ${rl && lane.end ? `<div>${gradeHTML(rl.grade)}</div>` : ""}</div>`;   // no grade before the arm has answered
   }).join("") + (S.reveal ? `<div class="sum reveal-sum"><div class="sum-arm">reference answer</div><div class="sum-ans">“${esc(S.reveal.answer)}”</div><div class="muted small">used for scoring only; neither run saw it</div></div>` : "");
-}
-
-function contractPanelHTML() {
-  const lanes = S.lanes, lane = lanes.find((l) => isCglc(l.arm)) || null;
-  if (!lane) {
-    const arms = lanes.map((l) => l.arm || l.name).join(" and ");
-    return `<h3>No contract</h3><p class="muted">${esc(arms || "This run")} has no controller, so there is no contract, no check and no gate.
-      ${lanes.some((l) => (l.arm || l.name) === "forced") ? "The forced arm has one fixed rule: on the last turn only submit_answer is offered." : ""}</p>`;
-  }
-  if (!lane.contract) return `<h3>The contract</h3><p class="muted">Not written yet: the controller writes it before the first turn.</p>`;
-  const c = lane.contract, cfg = lane.config || {}, led = lane.ledger, cost = lane.ctrlCost;
-  const src = c.source === "extracted" ? "Written by a model from the question alone, before any search (one model call that sees only the question)."
-    : c.source === "fallback" ? "Writing the contract failed, so the whole question is the only item." : `Source: ${esc(c.source)}.`;
-  const items = c.items.map((o, n) => {
-    const e = led[o.id] || {};
-    return `<li class="${n === c.items.length - 1 ? "final" : ""}">${statusChip(e.status || "UNSEEN")}${e.contradiction ? ' <span class="chip s-conflict">⚡ conflict</span>' : ""}
-      <div>${esc(o.text)}</div><div class="muted small">${o.kind}${o.depends.length ? ` · needs ${itemsText(o.depends)}` : ""}${n === c.items.length - 1 ? " · its value is the answer" : ""}</div>
-      ${e.value ? `<div class="lval">“${esc(e.value)}”</div>` : ""}</li>`;
-  }).join("");
-  return `<h3>The contract${lanes.length > 1 ? ` <span class="muted">(${esc(lane.arm)})</span>` : ""}</h3><div class="muted small">${src}</div>
-    <div class="field"><div class="fname">Goal</div><div>${esc(c.goal)}</div></div>
-    <div class="field"><div class="fname">Items that need evidence</div><ol class="citems">${items}</ol></div>
-    <div class="field"><div class="fname">Answer form</div><div class="small">${esc(c.answer_schema)}</div></div>
-    <div class="field two"><div><div class="fname">Required steps</div><div>${c.duties.length ? esc(c.duties.join("; ")) : "none"}</div></div>
-      <div><div class="fname">Blockers</div><div>${c.blockers.length ? esc(c.blockers.join("; ")) : "none"}</div></div></div>
-    <div class="field"><div class="fname">Budget</div><div class="small">${lane.maxSteps} turns · leases SHORT ${cfg.short}, STANDARD ${cfg.standard}, EXTENDED ${cfg.extended} searches${cfg.max_refusals ? ` · at most ${cfg.max_refusals} refusals` : ""}</div></div>
-    <div class="field now"><div class="fname">Now</div><div>${lane.lease ? `Lease ${esc(leaseLine(lane.lease, cfg))}` : ""}</div>
-      <div class="small muted">${lane.lease && lane.lease.test ? `progress test: ${esc(lane.lease.test)}` : ""}</div>
-      <div class="small">${lane.end ? "Run ended" : `Turn ${lane.step || 0} of ${lane.maxSteps}`}${cost ? ` · controller so far ${plural(cost.calls, "model call")}, ${num(cost.prompt + cost.completion)} tokens` : ""}</div></div>
-    <div class="muted small">The worker never sees this panel. It hears an item's text only when a note or a refusal names it.</div>`;
 }
 
 function stripHTML() {
   if (!S.full.length) return "";
   const sym = (i) => {
-    const d = i.e && i.e.decision;
     if (i.kind === "search") return ["●", "m-search", `turn ${i.row}: search “${i.e.query}”`];
-    if (i.kind === "check") return ["◆", (DECISIONS[d] || {}).cls || "", `turn ${i.row}: check → ${(DECISIONS[d] || { label: d }).label}`];
+    if (i.kind === "check") { const b = checkBadge(i); return ["◆", b.cls || "", `turn ${i.row}: check → ${b.label}${b.work ? ` (next: ${b.work.label})` : ""}`]; }
     if (i.kind === "note") return ["✉", "m-note", `turn ${i.row}: note to the worker`];
     if (i.kind === "proposal" || i.kind === "final") return ["✎", "m-proposal", `turn ${i.row}: answer proposed`];
     if (i.kind === "refusal") return ["✗", "d-refusal", `turn ${i.row}: answer refused`];
@@ -769,10 +804,180 @@ function stripHTML() {
     if (i.kind === "end" || i.kind === "error") return ["■", "m-end", "result"];
     return ["·", "", i.kind];
   };
-  return S.full.map((lane, L) => `<div class="srow"><span class="slabel">${esc(lane.arm || lane.name)}</span><span class="marks">${lane.items.map((i) => {
-    const [s, cls, title] = sym(i);
-    return `<span class="mk ${cls}${i.qpos >= S.pos ? " future" : ""}" data-q="${i.qpos}" data-card="c-${L}-${i.id}" title="${esc(title)}">${s}</span>`;
-  }).join("")}</span></div>`).join("");
+  // One group per turn, so the two arms line up turn by turn; the current turn is marked.
+  const rows = rowsOf(S.full);
+  const nowRow = (() => { const k = latestKey(); if (!k) return null; const [L, id] = k.split(":").map(Number); const it = S.lanes[L] && S.lanes[L].items[id]; return it ? it.row : null; })();
+  const sp = splitPoint(S.full);
+  const lanesHTML = S.full.map((lane, L) => `<div class="srow"><span class="slabel">${esc(lane.arm || lane.name)}</span>${rows.map((row) => {
+    const its = lane.items.filter((i) => i.row === row);
+    const marks = its.map((i) => {
+      const [s, cls, title] = sym(i);
+      return `<span class="mk ${cls}${i.qpos >= S.pos ? " future" : ""}" data-q="${i.qpos}" data-card="c-${L}-${i.id}" title="${esc(title)}">${s}</span>`;
+    }).join("");
+    const split = sp && sp.step !== null && row === sp.step ? " split-at" : "";
+    return `<span class="turn${row === nowRow ? " now" : ""}${split}">${marks}</span>`;
+  }).join("")}</div>`).join("");
+  const ticks = `<div class="srow ticks"><span class="slabel">turn</span>${rows.map((row) => `<span class="turn${row === nowRow ? " now" : ""}${sp && sp.step !== null && row === sp.step ? " split-at" : ""}">${row === 0 ? "start" : row === "end" ? "end" : row}</span>`).join("")}</div>`;
+  const legend = `<div class="slegend"><span class="mk m-search">●</span> search <span class="mk m-proposal">✎</span> answer
+    <span class="mk d-continue">◆</span> check <span class="mk m-note">✉</span> note to the worker <span class="mk d-refusal">✗</span> refused
+    <span class="mk d-allow">✓</span> accepted ${sp && sp.step !== null ? '<span class="split-key"></span> runs split' : ""} · click a mark to jump there</div>`;
+  return `<div class="strip-grid" style="grid-template-columns: 5.5rem repeat(${rows.length}, max-content)">${lanesHTML}${ticks}</div>${legend}`;
+}
+
+// ============================================================================ the page, as in the design
+// Four panels, top to bottom: how each run ended (or where it is now), what happened turn by turn, the contract next to
+// the current event, and every event in order (folded). Everything comes from the same lanes the reducer builds.
+
+/** One row per arm: its answer so far, how it ended (or where it is), turns and tokens. The one-sentence verdict is
+    added only once both runs have played to the end, so stepping through never gives the ending away. */
+function outcomeHTML() {
+  const lanes = S.lanes;
+  if (!lanes.length) return "";
+  const lastAnswer = (l) => { const a = [...l.items].reverse().find((i) => i.kind === "proposal" || i.kind === "final"); return a ? a.answer : null; };
+  const rows = lanes.map((l) => {
+    const arm = l.arm || l.name, o = outcomeOf(l), rl = revealLane(l);
+    const ans = l.end ? l.end.answer : lastAnswer(l);
+    const ctl = l.ctrlCost ? l.ctrlCost.prompt + l.ctrlCost.completion : 0;
+    const ended = l.end
+      ? `<span class="badge ${o.cls}">${o.label}</span> <span>${esc(o.text)}</span>`
+      : l.items.some((i) => i.kind === "final") ? `<span class="badge o-submitted">✎ Submitted</span> <span>at turn ${l.items.find((i) => i.kind === "final").row}. Nothing checks it.</span>`
+      : l.items.some((i) => i.kind === "accept") ? `<span class="badge o-accepted">✓ Accepted</span> <span>at turn ${l.items.find((i) => i.kind === "accept").row}.</span>`
+      : `<span class="muted">${l.meta ? `running · turn ${l.step || 0} of ${l.maxSteps}` : "not started"}</span>`;
+    return `<tr><th scope="row" class="arm-name${isCglc(arm) ? " c" : ""}">${esc(arm)}</th>
+      <td class="o-ans">${ans ? `“${esc(ans)}”` : '<span class="muted">none yet</span>'}</td>
+      <td>${ended}${rl && l.end ? `<div>${gradeHTML(rl.grade)}</div>` : ""}</td>
+      <td>${l.meta ? `${l.end ? l.end.steps : l.step || 0} of ${l.maxSteps}` : "—"}</td>
+      <td>${kTok(l.workerIn + l.workerOut)} worker${ctl ? ` + ${kTok(ctl)} controller` : ""}</td></tr>`;
+  }).join("");
+  const gold = S.reveal ? `<div class="o-reveal"><b>★ Reference answer: “${esc(S.reveal.answer)}”</b> <span>For the audience only. Neither run saw it.</span></div>` : "";
+  return `${verdictHTML()}<div class="scroll-x"><table class="outcome"><thead><tr><th scope="col">Run</th><th scope="col">Answer</th><th scope="col">How it ended</th>
+    <th scope="col">Turns used</th><th scope="col">Tokens</th></tr></thead><tbody>${rows}</tbody></table></div>${gold}`;
+}
+
+/** The glyph for one event on the turn-by-turn timeline: [class, title]. Shape says what kind of event it is. */
+function glyphOf(i, lane) {
+  if (i.kind === "search") return ["g-s", `search “${i.e.query}”`];
+  if (i.kind === "proposal" || i.kind === "final") return ["g-a", `answer “${i.answer}”`];
+  if (i.kind === "contract" || i.kind === "fallback") return ["g-k", "the contract is written"];
+  if (i.kind === "note") return ["g-n", i.actor === "rule" ? "fixed rule of the arm" : "note to the worker"];
+  if (i.kind === "accept") return ["g-ok", "answer accepted"];
+  if (i.kind === "refusal") {
+    const ends = lane.items.some((x) => x.kind === "check" && x.row === i.row && x.id < i.id && x.e.decision === "REPORT_BLOCKED");
+    return ["g-n g-n-x", ends ? "message: passed on as not verified" : "message: answer sent back"];
+  }
+  if (i.kind === "check") {
+    const b = checkBadge(i), d = i.e.decision;
+    if (b.cls === "d-refusal") return ["g-x", `check: answer refused (next: ${b.work.label})`];
+    if (d === "ALLOW_FINALIZE") return ["g-ok", "check: answer allowed"];
+    if (d === "REDIRECT") return ["g-r", "check: try a new angle"];
+    if (d === "VERIFY") return ["g-c g-verify", "check: double-check an item"];
+    if (d === "REPORT_BLOCKED") return ["g-v", "check: passed on as not verified"];
+    if (d === "JUDGE_FAILED") return ["g-c g-failed", "check: the judge's report was unusable"];
+    return ["g-c", "check: keep going"];
+  }
+  if (i.kind === "end") return [i.e.outcome === "blocked" ? "g-v" : i.e.outcome === "submitted" && isCglc(lane.arm) ? "g-ok" : "g-e", "the result"];
+  return ["g-e", i.kind];
+}
+
+/** What happened, turn by turn: one column per turn, one lane per actor (the worker of each arm, the controller of a
+    controlled arm). Played events are solid, the rest faint; the current turn is shaded; a line marks where the runs split. */
+function heroHTML() {
+  if (!S.full.length) return '<div class="empty">Pick a run and a question above, then press Open.</div>';
+  const rows = rowsOf(S.full), k = latestKey(), sp = splitPoint(S.full);
+  let nowRow = null;
+  if (k) { const [L, id] = k.split(":").map(Number); const it = S.lanes[L] && S.lanes[L].items[id]; nowRow = it ? it.row : null; }
+  const lanes = [];
+  S.full.forEach((lane, L) => {
+    const arm = lane.arm || lane.name, ctl = isCglc(arm);
+    lanes.push({ L, arm, who: "worker", ctl: false, pick: (i) => i.actor === "worker" || i.actor === "rule" || (!ctl && i.actor === "all") });
+    if (ctl) lanes.push({ L, arm, who: "controller", ctl: true, pick: (i) => i.actor === "controller" || i.actor === "all" });
+  });
+  const colCls = (row) => `${row === nowRow ? " now" : ""}${sp && sp.step !== null && row === sp.step ? " split-at" : ""}`;
+  const head = `<div class="h-corner"></div>${rows.map((r) => `<div class="h-turn${colCls(r)}">${r === 0 ? "start" : r === "end" ? "end" : r}</div>`).join("")}`;
+  const body = lanes.map((ln) => {
+    const lane = S.full[ln.L];
+    return `<div class="h-lane"><b class="arm-name${isCglc(ln.arm) ? " c" : ""}">${esc(ln.arm)}</b><span>${ln.who}</span></div>${rows.map((r) => {
+      const marks = lane.items.filter((i) => i.row === r && ln.pick(i)).map((i) => {
+        const [cls, title] = glyphOf(i, lane), future = i.qpos >= S.pos;
+        return `<button class="g ${cls}${future ? " future" : ""}" data-q="${i.qpos}" data-card="c-${ln.L}-${i.id}" title="${esc(`turn ${r}: ${title}`)}" aria-label="${esc(`turn ${r}: ${title}`)}"></button>`;
+      }).join("");
+      return `<div class="h-cell${colCls(r)}">${marks}</div>`;
+    }).join("")}`;
+  }).join("");
+  const legend = `<div class="h-legend"><span><i class="g g-s"></i>search</span><span><i class="g g-a"></i>answer</span><span><i class="g g-c"></i>check: keep going</span>
+    <span><i class="g g-r"></i>check: new angle</span><span><i class="g g-n"></i>message to the worker</span><span><i class="g g-x"></i>answer refused</span>
+    <span><i class="g g-ok"></i>accepted</span><span><i class="g g-v"></i>not verified</span>${sp && sp.step !== null ? '<span><i class="split-key"></i>runs split</span>' : ""}<span class="muted">click a mark to go there</span></div>`;
+  const unused = S.full.every((l) => l.end) ? Math.min(...S.full.map((l) => l.maxSteps || 0)) - Math.max(...S.full.map((l) => l.end.steps || 0)) : 0;
+  return `<div class="panel-head"><h2>What happened, turn by turn</h2>${unused > 0 ? `<span class="muted">${plural(unused, "turn")} of the cap left unused by both runs</span>` : ""}</div>
+    <div class="scroll-x"><div class="hero" style="grid-template-columns: 9.5rem repeat(${rows.length}, minmax(2.6rem, max-content))">${head}${body}</div></div>${legend}`;
+}
+
+/** Each item's status at every check so far: one row per item (with its text), one column per check. A check with no
+ *  new judge call (a reused verdict) carries the statuses before it. */
+function trackerHTML(lane) {
+  const checks = lane.items.filter((i) => i.kind === "check");
+  if (!checks.length || !lane.contract) return '<p class="muted">No check yet. The first comes when a lease runs out or the worker proposes an answer.</p>';
+  const cols = checks.map((ch) => {
+    const b = checkBadge(ch);
+    return `<span class="tk-head ${b.cls}" title="turn ${ch.row}: ${esc(b.label)}">${b.icon}<small>${ch.row}</small></span>`;
+  }).join("");
+  const rows = lane.contract.items.map((o) => {
+    let st = "UNSEEN";
+    const dots = checks.map((ch) => {
+      if (ch.e.ledger && ch.e.ledger[o.id]) st = ch.e.ledger[o.id].status || st;
+      const s = STATUS[st] || STATUS.UNSEEN;
+      return `<span class="tk-cell"><span class="tk-dot ${s.cls}" title="${st}: ${esc(s.gloss)}"></span></span>`;
+    }).join("");
+    return `<span class="tk-item"><b>${itemNo(o.id)}.</b> ${esc(o.text)}</span>${dots}`;
+  }).join("");
+  return `<div class="scroll-x"><div class="tracker" style="grid-template-columns: minmax(12rem, 1fr) repeat(${checks.length}, 2.1rem)"><span class="tk-corner">Item</span>${cols}${rows}</div></div>
+    <div class="tk-legend"><span><span class="tk-dot s-unseen"></span> nothing relevant read</span><span><span class="tk-dot s-partial"></span> partial</span><span><span class="tk-dot s-supported"></span> supported by a checked quote</span></div>`;
+}
+
+function contractPanelHTML() {
+  const lanes = S.lanes, lane = lanes.find((l) => isCglc(l.arm || l.name)) || null;
+  if (!lane) {
+    const arms = lanes.map((l) => l.arm || l.name);
+    return `<h2>No contract</h2><p class="muted">${esc(arms.join(" and ") || "This run")} ${arms.length > 1 ? "have" : "has"} no controller, so there is no contract, no check and no gate.
+      ${arms.includes("forced") ? "The forced arm has one fixed rule: on the last turn only submit_answer is offered." : ""}</p>`;
+  }
+  if (!lane.contract) return `<h2>The contract</h2><p class="muted">Not written yet: the controller writes it before the first turn.</p>`;
+  const c = lane.contract, cfg = lane.config || {}, led = lane.ledger, cost = lane.ctrlCost;
+  const src = c.source === "extracted" ? "Written by a model from the question alone, before any search."
+    : c.source === "fallback" ? "Writing the contract failed, so the whole question is the only item." : `Source: ${esc(c.source)}.`;
+  const holds = c.items.map((o) => {
+    const e = led[o.id] || {}, rec = (lane.receipts || []).filter((r) => r.item === o.id);
+    const none = !e.value && !rec.length ? '<span class="muted">nothing yet</span>' : "";
+    return `<li><b>${itemNo(o.id)}.</b><div>${e.value ? valueHTML(o, e, rec) : none}${rec.map(receiptHTML).join("")}
+      ${o.kind !== "compute" && e.value && !rec.length ? '<div class="muted small">No quote checked by code covers it yet.</div>' : ""}</div></li>`;
+  }).join("");
+  const more = `<table class="kv"><tr><td>answer form</td><td>${esc(c.answer_schema)}</td></tr>
+    <tr><td>required steps</td><td>${c.duties.length ? esc(c.duties.join("; ")) : "none"}</td></tr>
+    <tr><td>blockers</td><td>${c.blockers.length ? esc(c.blockers.join("; ")) : "none"}</td></tr>
+    <tr><td>budget</td><td>${lane.maxSteps} turns · leases SHORT ${cfg.short}, STANDARD ${cfg.standard}, EXTENDED ${cfg.extended} searches${cfg.max_refusals ? ` · at most ${cfg.max_refusals} refusals` : ""}</td></tr>
+    <tr><td>now</td><td>${lane.end ? `run ended at turn ${lane.end.steps}` : `turn ${lane.step || 0} of ${lane.maxSteps}${lane.lease ? ` · lease ${esc(leaseLine(lane.lease, cfg))}` : ""}`}</td></tr>
+    ${cost ? `<tr><td>controller</td><td>${plural(cost.calls, "model call")}, ${num(cost.prompt + cost.completion)} tokens</td></tr>` : ""}
+    <tr><td>goal</td><td>${esc(c.goal)}</td></tr></table>`;
+  return `<h2>The contract, check by check</h2><p class="muted">${src} The worker never sees this panel.</p>
+    ${trackerHTML(lane)}
+    <h3>What each item holds now</h3><ol class="holds">${holds}</ol>
+    ${details("contract-more", "Answer form, budget and the rest of the contract", more)}`;
+}
+
+/** The current event, large: the newest card, with the card before it in the same turn and arm (usually the check that
+    produced a note or a refusal), so the reason and the message are read together. */
+function focusHTML() {
+  const k = latestKey();
+  if (!k) return `<div class="focus-empty">Press <b>Space</b> or <b>Play</b> to start. The current event will appear here.</div>`;
+  const [L, id] = k.split(":").map(Number), lane = S.lanes[L], it = lane.items[id];
+  const same = lane.items.filter((i) => i.row === it.row && i.id <= it.id).slice(-2);
+  const shown = same.length === 2 && ["note", "refusal", "accept"].includes(it.kind) && same[0].kind === "check" ? same : [it];
+  const sp = splitPoint(S.full);
+  const splitNote = sp && sp.step !== null && it.row === sp.step && sp.ctrl === L && lane.items.find((i) => i.row === sp.step && i.actor !== "worker") === shown[0]
+    ? `<div class="split">Here the runs split: the ${esc(lane.arm)} controller speaks to the worker for the first time. Before this, both runs made the same searches.</div>` : "";
+  const role = it.actor === "worker" ? "worker" : it.actor === "rule" ? "fixed rule" : it.actor === "all" ? "result" : "controller";
+  return `<div class="focus-head"><span class="arm-chip${isCglc(lane.arm) ? " c" : ""}">${esc(lane.arm || lane.name)}</span><span>${rowLabel(it.row, lane)}${it.actor === "all" ? "" : ` · ${role}`}</span></div>${splitNote}
+    ${shown.map((x) => `<div class="focus-card">${itemHTML(x, lane, L, { latest: true })}</div>`).join("")}`;
 }
 
 function sideHTML() {
@@ -809,6 +1014,39 @@ function promptsHTML() {
   return out;
 }
 
+// ============================================================================ the report on a whole run (Report tab)
+// Right or wrong is computed by the server (metrics.run_metrics, as in the text report); this only draws it.
+// Blue = right, orange = wrong, grey = no answer; the word is always written next to the colour.
+const RESULT_CLS = { right: "e-right", wrong: "e-wrong", "no answer": "e-none" };
+const RFILTERS = [
+  ["all", "All", () => true],
+  ["won", "cglc right, forced wrong", (r) => r.pair === "cglc won"],
+  ["lost", "cglc wrong, forced right", (r) => r.pair === "cglc lost"],
+  ["bwrong", "both wrong", (r) => r.pair === "both wrong"],
+];
+
+function reportHTML(R, ui) {
+  if (!R) return `<div class="panel empty">Pick a forced file and a cglc file above, then <b>Show report</b>.<br>
+    It shows right or wrong for every question, so open it only when the answers may be seen.</div>`;
+  const [F, C] = R.sides;
+  let h = `<section class="panel"><div class="vhead">cglc was right on ${C.right} of ${C.n} questions, forced on ${F.right} of ${F.n}.</div>`;
+  if (R.pairs) h += `<div class="vsub">cglc got ${R.pairs["cglc won"] || 0} right that forced got wrong, and ${R.pairs["cglc lost"] || 0} wrong that forced got right.
+    It used ${kTok(Math.round(C.tokens))} tokens a question; forced used ${kTok(Math.round(F.tokens))}.</div>`;
+  h += R.notes.map((n) => `<div class="vcaveat">${esc(n)}</div>`).join("")
+    + `<div class="muted small rnote">One run of each: a look at what happened, not a finding.</div></section>`;
+
+  const f = RFILTERS.find((x) => x[0] === ui.filter) || RFILTERS[0], rows = R.rows.filter(f[2]);
+  const cell = (c) => !c ? `<td class="muted">did not finish</td>`
+    : `<td><span class="sw ${RESULT_CLS[c.result]}"></span>${c.result}${c.unverified ? ' <span class="muted small">not verified</span>' : ""}</td>`;
+  h += `<section class="panel"><div class="panel-head"><div class="rfilters">${RFILTERS.map(([k, lab, pred]) =>
+      `<button data-rfilter="${k}" class="${k === f[0] ? "on" : ""}">${esc(lab)} <span class="muted">${R.rows.filter(pred).length}</span></button>`).join("")}</div>
+      <span class="muted small">Click a question to watch it step by step.</span></div>
+    <table class="rtable rows"><thead><tr><th>Question</th><th class="arm-name">forced</th><th class="arm-name c">cglc</th></tr></thead><tbody>`
+    + rows.map((r) => `<tr data-open="${esc(r.task)}" tabindex="0"><td>${esc(r.question)}</td>${cell(r.sides[0])}${cell(r.sides[1])}</tr>`).join("")
+    + `</tbody></table>${rows.length ? "" : '<div class="empty">No question in this group.</div>'}</section>`;
+  return h;
+}
+
 // ============================================================================ the browser part
 if (typeof document !== "undefined") {
   const $ = (id) => document.getElementById(id);
@@ -822,12 +1060,18 @@ if (typeof document !== "undefined") {
   function render() {
     $("qId").textContent = S.task || "";
     $("qText").textContent = S.question || (S.task ? "" : "Pick a run or a question above.");
-    $("timeline").innerHTML = timelineHTML();
+    $("outcome").innerHTML = outcomeHTML();
+    $("hero").innerHTML = heroHTML();
     $("contractPanel").innerHTML = contractPanelHTML();
-    $("summary").innerHTML = summaryHTML();
-    $("strip").innerHTML = stripHTML();
+    $("focus").innerHTML = focusHTML();
+    $("timeline").innerHTML = S.ui.log ? timelineHTML() : "";
+    const nEv = S.full.reduce((n, l) => n + l.items.length, 0);
+    $("logBtn").textContent = S.ui.log ? "Hide" : `Show all ${nEv} events`;
+    $("logBtn").setAttribute("aria-expanded", String(S.ui.log));
     $("sideBody").innerHTML = sideHTML();
-    $("posTxt").textContent = S.queue.length ? `${S.visibleQ.filter((q) => q < S.pos).length} of ${S.visibleQ.length} steps` : "";
+    document.body.classList.toggle("presenter", S.ui.presenter);
+    $("presenterBtn").textContent = S.ui.presenter ? "All events" : "Presenter";
+    $("posTxt").textContent = S.queue.length ? `event ${S.visibleQ.filter((q) => q < S.pos).length} of ${S.visibleQ.length}` : "";
     $("playBtn").textContent = S.playing ? "⏸ Pause" : "▶ Play";
     $("revealBtn").textContent = S.reveal ? "Answer revealed" : "Reveal answer";
     $("revealBtn").disabled = !!S.reveal || !S.task;
@@ -836,11 +1080,12 @@ if (typeof document !== "undefined") {
     fetchMissingParas();
   }
 
+  // Follow: with the event log open, scroll to the newest card in it; otherwise keep the current-event panel in view.
   function scrollToLatest() {
     if (!S.ui.follow) return;
     const k = latestKey();
-    const el = k && document.getElementById(`c-${k.replace(":", "-")}`);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const el = S.ui.log && k ? document.getElementById(`c-${k.replace(":", "-")}`) : $("focus");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: S.ui.log ? "center" : "nearest" });
   }
 
   function setPos(p, scroll = true) {
@@ -952,7 +1197,7 @@ if (typeof document !== "undefined") {
     getParas([...ids]);
   }
   function fetchMissingParas() {
-    const need = [...S.ui.open].map((k) => Number(k.split(":")[2])).filter((i) => !S.paras[i]);
+    const need = [...S.ui.open].filter((k) => !k.startsWith("s:")).map((k) => Number(k.split(":")[2])).filter((i) => !S.paras[i]);   // "s:" keys are open search cards
     if (need.length) getParas(need);
   }
   async function getParas(ids) {
@@ -1005,6 +1250,7 @@ if (typeof document !== "undefined") {
     const h = S.health, chip = $("health");
     let cls = "ok", txt = "Ready";
     if (!h) { cls = "bad"; txt = "Server not reachable"; }
+    else if (h.stale) { cls = "bad"; txt = "Restart the server: its code changed"; }
     else if (h.corpus.state === "loading") { cls = "warn"; txt = "Loading the corpus…"; }
     else if (h.corpus.state === "error") { cls = "bad"; txt = "Corpus error"; }
     else if (h.busy) { cls = "warn"; txt = "A run is going"; }
@@ -1032,13 +1278,16 @@ if (typeof document !== "undefined") {
     sel.innerHTML = folders.map((f) => `<optgroup label="${esc(f)}">${S.traces.filter((t) => t.folder === f).map((t) =>
       `<option value="${esc(t.path)}">${esc(t.name.replace(/_nvidia-[^_]*/, "").replace(/\.jsonl$/, ""))}</option>`).join("")}</optgroup>`).join("");
     if (keep && S.traces.some((t) => t.path === keep)) sel.value = keep;
+    fillReportPickers();
   }
 
   async function onTraceChange(selectTask, selectCompare) {
     const path = $("traceSel").value;
     if (!path) return;
     const tasks = await api(`/api/tasks?path=${encodeURIComponent(path)}`);
-    $("taskSel").innerHTML = tasks.map((t) => `<option value="${esc(t.task)}">${esc(t.task)} · ${esc(t.outcome)} · ${esc(t.question.slice(0, 80))}${t.question.length > 80 ? "…" : ""}</option>`).join("");
+    const tr0 = S.traces.find((t) => t.path === path) || {};
+    const OUT = { submitted: isCglc(tr0.arm) ? "accepted" : "submitted", blocked: "not verified", capped: "no answer", error: "error", unfinished: "unfinished" };
+    $("taskSel").innerHTML = tasks.map((t) => `<option value="${esc(t.task)}">${esc(t.task)} · ${esc(OUT[t.outcome] || t.outcome)} · ${esc(t.question.slice(0, 80))}${t.question.length > 80 ? "…" : ""}</option>`).join("");
     if (selectTask) $("taskSel").value = selectTask;
     const tr = S.traces.find((t) => t.path === path);
     const others = S.traces.filter((t) => t.folder === tr.folder && t.path !== path);
@@ -1057,13 +1306,69 @@ if (typeof document !== "undefined") {
 
   function setMode(m) {
     S.mode = m;
+    // The picker of the tab you switch to shows the question that is open, so the controls never disagree with the page.
+    if (S.task && m === "run" && [...$("qSel").options].some((o) => o.value === S.task)) $("qSel").value = S.task;
+    if (S.task && m === "saved" && [...$("taskSel").options].some((o) => o.value === S.task)) $("taskSel").value = S.task;
     document.querySelectorAll("#modeTabs button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
     $("savedControls").classList.toggle("hidden", m !== "saved");
     $("runControls").classList.toggle("hidden", m !== "run");
+    $("reportControls").classList.toggle("hidden", m !== "report");
+    $("reportPage").classList.toggle("hidden", m !== "report");
+    ["questionBar", "player"].forEach((id) => $(id).classList.toggle("hidden", m === "report"));
+    document.querySelector("main.page").classList.toggle("hidden", m === "report");
+  }
+
+  // ---------------------------------------------------------------- the report on a whole run
+  const short = (t) => `${t.folder.replace(/^runs\//, "")} / ${t.name.replace(/_nvidia-[^_]*/, "").replace(/\.jsonl$/, "")}`;
+  function fillReportPickers() {
+    const keepF = $("repForced").value, keepC = $("repCglc").value;
+    const opts = (list) => list.map((t) => `<option value="${esc(t.path)}">${esc(short(t))}</option>`).join("");
+    const cglc = S.traces.filter((t) => isCglc(t.arm)).sort((a, b) => b.mtime - a.mtime);
+    $("repForced").innerHTML = opts(S.traces.filter((t) => t.arm === "forced").sort((a, b) => b.mtime - a.mtime));
+    $("repCglc").innerHTML = opts(cglc);
+    if (keepC && cglc.some((t) => t.path === keepC)) $("repCglc").value = keepC;
+    if (keepF && [...$("repForced").options].some((o) => o.value === keepF)) $("repForced").value = keepF;
+    else matchForced();
+  }
+  function matchForced() {   // the forced file made next to the chosen cglc file, with the same stamp, if there is one
+    const c = S.traces.find((t) => t.path === $("repCglc").value);
+    const f = c && S.traces.find((t) => t.arm === "forced" && t.folder === c.folder && t.name.split("_").pop() === c.name.split("_").pop());
+    if (f) $("repForced").value = f.path;
+  }
+  async function showReport() {
+    const paths = [$("repForced").value, $("repCglc").value];
+    if (!paths[0] || !paths[1]) { alert("Pick a forced file and a cglc file."); return; }
+    $("repBtn").disabled = true; $("repBtn").textContent = "Reading…";
+    try {
+      const data = await api(`/api/report?paths=${paths.map(encodeURIComponent).join(",")}`);
+      if (!data.sides || data.sides[0].right === undefined) throw new Error("STALE");   // a server from before this page
+      S.report = { data, filter: "all" };
+      renderReport();
+    } catch (e) {
+      // the page is read from disk on every load, the server's code only when it starts: after an edit they can differ
+      alert(["STALE", "not found"].includes(e.message) ? "The server is running older code than the files on disk. Stop the demo server (Ctrl-C in its window) and start it again: py demo/server.py" : e.message);
+    }
+    $("repBtn").disabled = false; $("repBtn").textContent = "Show report";
+  }
+  function renderReport() { $("reportPage").innerHTML = reportHTML(S.report && S.report.data, S.report || {}); }
+  async function openFromReport(task) {
+    const [f, c] = S.report.data.sides.map((s) => s.path);
+    setMode("saved");
+    $("traceSel").value = c;
+    await onTraceChange(task, f);
+    await openSaved([f, c], task, "end");
+    window.scrollTo(0, 0);
   }
 
   // ---------------------------------------------------------------- events
   document.addEventListener("click", (ev) => {
+    const tog = ev.target.closest(".search-toggle");
+    if (tog) {
+      const key = tog.dataset.toggle;
+      S.ui.open.has(key) ? S.ui.open.delete(key) : S.ui.open.add(key);
+      render();
+      return;
+    }
     const hit = ev.target.closest(".hit-row");
     if (hit) {
       const key = hit.parentElement.dataset.hit;
@@ -1071,14 +1376,19 @@ if (typeof document !== "undefined") {
       render();
       return;
     }
-    const mk = ev.target.closest(".mk");
+    const mk = ev.target.closest("[data-q]");
     if (mk) {
       const q = Number(mk.dataset.q);
+      play(false);
       setPos((S.mergeTo.get(q) ?? q) + 1, false);    // a merged search plays with its twin
-      const el = document.getElementById(mk.dataset.card);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const el = S.ui.log ? document.getElementById(mk.dataset.card) : $("focus");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: S.ui.log ? "center" : "nearest" });
       return;
     }
+    const rf = ev.target.closest("[data-rfilter]");
+    if (rf) { S.report.filter = rf.dataset.rfilter; renderReport(); return; }
+    const ro = ev.target.closest("#reportPage tr[data-open]");
+    if (ro) { openFromReport(ro.dataset.open).catch((e) => alert(e.message)); return; }
     const act = ev.target.closest("#player [data-act]");
     if (act) {
       const a = act.dataset.act;
@@ -1092,6 +1402,10 @@ if (typeof document !== "undefined") {
   }, true);
   document.addEventListener("keydown", (ev) => {
     if (["INPUT", "SELECT", "TEXTAREA"].includes(ev.target.tagName)) return;
+    if (S.mode === "report") {      // the step-by-step keys belong to the other tabs
+      if (ev.key === "Enter" && ev.target.dataset && ev.target.dataset.open) openFromReport(ev.target.dataset.open).catch((e) => alert(e.message));
+      return;
+    }
     const k = ev.key;
     if (k === " " || k === "ArrowRight") { ev.preventDefault(); play(false); next(); }
     else if (k === "ArrowLeft") { ev.preventDefault(); play(false); back(); }
@@ -1099,16 +1413,23 @@ if (typeof document !== "undefined") {
     else if (k === "Home") { play(false); setPos(0); }
     else if (k === "End") { play(false); setPos(S.queue.length); }
     else if (k === "r" || k === "R") doReveal();
-    else if (k === "f" || k === "F") document.body.classList.toggle("presenter");
+    else if (k === "f" || k === "F") { S.ui.presenter = !S.ui.presenter; render(); scrollToLatest(); }
     else if (k === "s" || k === "S") { S.ui.side = !S.ui.side; render(); }
+    else if (k === "l" || k === "L") { S.ui.log = !S.ui.log; render(); }
   });
 
-  $("presenterBtn").onclick = () => document.body.classList.toggle("presenter");
+  $("presenterBtn").onclick = () => { S.ui.presenter = !S.ui.presenter; render(); scrollToLatest(); };
   $("sideBtn").onclick = () => { S.ui.side = !S.ui.side; render(); };
-  $("sideTabs").onclick = (ev) => { const b = ev.target.closest("button"); if (b) { S.ui.tab = b.dataset.tab; render(); } };
+  $("sideTabs").onclick = (ev) => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.id === "sideClose") S.ui.side = false; else S.ui.tab = b.dataset.tab;
+    render();
+  };
   $("modeTabs").onclick = (ev) => { const b = ev.target.closest("button"); if (b) setMode(b.dataset.mode); };
   $("health").onclick = () => $("healthPop").classList.toggle("hidden");
   $("followChk").onchange = (ev) => (S.ui.follow = ev.target.checked);
+  $("logBtn").onclick = () => { S.ui.log = !S.ui.log; render(); };
   $("revealBtn").onclick = doReveal;
   $("exportBtn").onclick = doExport;
   $("pinBtn").onclick = doPin;
@@ -1120,6 +1441,8 @@ if (typeof document !== "undefined") {
   $("qFilter").oninput = fillQuestions;
   $("armSel").onchange = () => { $("withForced").disabled = $("armSel").value === "forced"; };
   $("runBtn").onclick = startRun;
+  $("repBtn").onclick = showReport;
+  $("repCglc").onchange = matchForced;
   $("stopBtn").onclick = async () => { if (S.live) await api(`/api/run/${S.live.id}/stop`, {}).catch(() => {}); };
 
   // ---------------------------------------------------------------- start
@@ -1172,5 +1495,5 @@ if (typeof document !== "undefined") {
 
 if (typeof module !== "undefined") {
   module.exports = { reduce, newLane, lastAttempt, mergeQueue, lanesAt, splitPoint, mergedRows, verdictHTML, checkHeadline, S, recompute,
-    timelineHTML, summaryHTML, contractPanelHTML, stripHTML, sideHTML, itemHTML };
+    timelineHTML, summaryHTML, contractPanelHTML, stripHTML, sideHTML, itemHTML, outcomeHTML, heroHTML, focusHTML, reportHTML };
 }

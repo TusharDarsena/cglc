@@ -40,6 +40,7 @@ CGLC = Contract-Gated Lease Controller. It wraps a worker model that researches 
    - blocker: 2 searches in a row that matched nothing
    - budget tier: half and three quarters of the turns used
    - silence: 8 searches since the last checkpoint
+   - A checkpoint that is not an answer check, and where the worker has read no paragraph the last real judge call had not seen, makes no judge call. It reuses that report (marked "not productive") and works the decision out again. The trace gets a `cglc_judge_skipped` line with the tokens saved. The REDIRECT angle in the reused report is the old one, so the worker can hear the same angle twice. In the first FRAMES review this was 48% of mid-run judge calls; with unseen-only search it was 2% (7 of 360).
 4. The judge reports each item as UNSEEN, PARTIAL or SUPPORTED, with a paragraph id and an exact quote.
 5. Code checks the claim (section 4). The ledger keeps what survives.
 6. The decision rules pick one decision (section 5) and, if work continues, a lease of 1, 3 or 5 searches.

@@ -188,3 +188,23 @@ def test_a_list_answer_must_be_made_of_verified_values_and_include_the_final_one
     assert not ok("Henry O. Fairbanks and Henry O. Fairbanks")         # the final item's value is missing
     c.ledger.entries["o2"].status = "PARTIAL"
     assert not ok("Thomas P. Koch")
+
+
+def test_a_mid_run_check_with_no_new_paragraph_reuses_the_last_report_and_an_answer_check_never_does():
+    res, ev, fake = F.run([[S(Q1)]] * 4 + [[A(F.GOLD_ANSWER)]], F.judge_unseen, 8)
+    skips = [e for e in ev if e["kind"] == "cglc_judge_skipped"]
+    checks = [e for e in ev if e["kind"] == "cglc_checkpoint"]
+    judge_calls = len(_judge_requests(fake))
+    assert skips and judge_calls == sum(e["judge"]["calls"] for e in checks if "judge" in e)   # a skipped check made no model call
+    assert all(e["saved"]["calls"] == 1 and e["saved"]["prompt"] == 10 for e in skips)
+    skipped = {e["checkpoint"] for e in skips}
+    assert all(e["draft"] is None and e["judge"]["calls"] == 0 for e in checks if e["checkpoint"] in skipped)
+    drafts = [e for e in checks if e["draft"] is not None]
+    assert drafts[0]["judge"]["calls"] == 1 and not {e["checkpoint"] for e in drafts} & skipped   # an answer check is never skipped
+    assert checks[-1]["cost"]["calls"] == judge_calls
+
+
+def test_a_mid_run_check_that_read_a_new_paragraph_asks_the_judge():
+    _, ev, _ = F.run([[S(Q1)], [S("Ali & Gipp signed label")], [S("Derrty Entertainment founded")], [S("Nelly debut album")]], F.judge_unseen, 8)
+    steps_with_new = [e for e in ev if e["kind"] == "cglc_checkpoint" and e["judge"]["calls"] == 1]
+    assert len(steps_with_new) >= 2

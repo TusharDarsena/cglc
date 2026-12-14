@@ -1,0 +1,28 @@
+{
+ "stage": "m-bench",
+ "made": "20261214_063624",
+ "data": "data/musique_dev_100.jsonl",
+ "tier": "core",
+ "only": null,
+ "grades": null,
+ "runs": [
+  {
+   "label": "forced16",
+   "command": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\03_smoke_test.py --arm forced --max-steps 16 --n 100 --data data/musique_dev_100.jsonl --out-dir runs/musique-dev --stamp mdev",
+   "traces": [
+    "forced16_nvidia-nemotron-3.5-lightning-30b-a3b_mdev.jsonl"
+   ]
+  },
+  {
+   "label": "cglc16-benchmark",
+   "command": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\03_smoke_test.py --arm cglc --max-steps 16 --n 100 --data data/musique_dev_100.jsonl --out-dir runs/musique-dev --stamp mdev --contract benchmark --tag benchmark",
+   "traces": [
+    "cglc16-benchmark_nvidia-nemotron-3.5-lightning-30b-a3b_mdev.jsonl"
+   ]
+  }
+ ],
+ "code_versions": [
+  "81cfe5ee08"
+ ],
+ "analyze": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\04_analyze.py --trace C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\musique-dev\\forced16_nvidia-nemotron-3.5-lightning-30b-a3b_mdev.jsonl C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\musique-dev\\cglc16-benchmark_nvidia-nemotron-3.5-lightning-30b-a3b_mdev.jsonl --data data/musique_dev_100.jsonl --scorecard on"
+}

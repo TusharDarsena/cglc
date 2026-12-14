@@ -15,9 +15,10 @@
   <nav class="tabs" id="modeTabs">
     <button data-mode="saved" class="on">Saved runs</button>
     <button data-mode="run">Run a question</button>
+    <button data-mode="report">Report on a whole run</button>
   </nav>
   <div class="top-right">
-    <button id="presenterBtn" class="ghost" title="Large text for a projector (F)">Presenter</button>
+    <button id="presenterBtn" class="ghost" title="One event at a time, large, for a projector (F)">Presenter</button>
     <button id="sideBtn" class="ghost" title="Console, raw events, prompts, glossary (S)">Details</button>
     <div id="health" class="health" title="Click for details"><span class="dot"></span><span class="txt">checking…</span></div>
   </div>
@@ -50,6 +51,15 @@
   <div class="cmd" id="cmdLine"></div>
 </section>
 
+<section class="controls hidden" id="reportControls">
+  <label>forced run file <select id="repForced"></select></label>
+  <label>cglc run file <select id="repCglc"></select></label>
+  <button id="repBtn" class="primary" title="Shows right or wrong for every question">Show report</button>
+  <span class="hint">Shows right or wrong for every question. Click a question to watch it step by step.</span>
+</section>
+
+<section class="page hidden" id="reportPage" aria-label="Report on a whole run"></section>
+
 <section class="question" id="questionBar">
   <div class="qid" id="qId"></div>
   <div class="qtext" id="qText">Loading…</div>
@@ -75,26 +85,32 @@
     <button id="exportBtn" class="ghost" title="One HTML file that opens with no server">Export</button>
   </div>
 </section>
-<section class="strip" id="strip"></section>
-<section class="summary" id="summary"></section>
-
-<main class="main">
-  <aside class="contract" id="contractPanel"></aside>
-  <section class="timeline" id="timeline"></section>
-  <aside class="side hidden" id="side">
-    <nav class="tabs small" id="sideTabs">
-      <button data-tab="console" class="on">Console</button>
-      <button data-tab="events">Events</button>
-      <button data-tab="prompts">Prompts</button>
-      <button data-tab="glossary">Glossary</button>
-    </nav>
-    <div class="side-body" id="sideBody"></div>
-  </aside>
+<main class="page">
+  <section class="panel" id="outcome" aria-label="How each run ended"></section>
+  <section class="panel" id="hero" aria-label="What happened, turn by turn"></section>
+  <div class="duo">
+    <section class="panel" id="contractPanel" aria-label="The contract"></section>
+    <section class="panel focus-panel" id="focus" aria-label="The current event" aria-live="polite"></section>
+  </div>
+  <section class="panel" id="logPanel" aria-label="Every event">
+    <div class="panel-head"><h2>Every event, in order</h2><button id="logBtn" aria-expanded="false" title="Every card, with search results and full details (L)">Show all events</button></div>
+    <section class="timeline" id="timeline"></section>
+  </section>
 </main>
+<aside class="side hidden" id="side">
+  <nav class="tabs small" id="sideTabs">
+    <button data-tab="console" class="on">Console</button>
+    <button data-tab="events">Events</button>
+    <button data-tab="prompts">Prompts</button>
+    <button data-tab="glossary">Glossary</button>
+    <button id="sideClose" class="ghost" title="Close (S)">Close</button>
+  </nav>
+  <div class="side-body" id="sideBody"></div>
+</aside>
 
 <footer class="foot">
   Keys: <b>Space</b>/<b>→</b> next · <b>←</b> back · <b>P</b> play · <b>Home</b>/<b>End</b> · <b>R</b> reveal ·
-  <b>F</b> presenter · <b>S</b> details. Everything on this page is read from the run's trace file; nothing is made up
+  <b>F</b> presenter · <b>S</b> details · <b>L</b> every event. Dashed italic values are the judge's word; a value with a green quote was checked by code. Everything on this page is read from the run's trace file; nothing is made up
   by the page.
 </footer>
 <script src="/static/app.js"></script>

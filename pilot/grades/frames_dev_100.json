@@ -1,7 +1,8 @@
 {
  "meta": {
   "grader": "96f10efd",
-  "data": "data/frames/frames_dev_100.jsonl"
+  "data": "data/frames/frames_dev_100.jsonl",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
  },
  "grades": {
   "frames_0007": {
@@ -9,6 +10,10 @@
     "correct": true,
     "method": "exact",
     "model_check": true
+   },
+   "two": {
+    "correct": true,
+    "method": "typed"
    }
   },
   "frames_0113": {
@@ -369,6 +374,21 @@
    "Brigitte Fouré": {
     "correct": true,
     "method": "exact"
+   },
+   "Brigitte Fouré, mayor of Amiens": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same person as the reference, with extra context that does not change the meaning."
+   },
+   "Brigitte Foure": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer is the same name as the reference, differing only by a missing accent, which does not change the meaning."
+   },
+   "Brigitte Fouré, Amiens": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states Brigitte Fouré, which matches the reference answer; adding Amiens does not change the meaning."
    }
   },
   "frames_0432": {
@@ -537,6 +557,16 @@
    "5": {
     "correct": true,
     "method": "exact"
+   },
+   "4 years": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 4 years, but the reference answer is 5 years."
+   },
+   "4": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 4 years, which does not match the reference answer of 5 years."
    }
   },
   "frames_0710": {
@@ -633,6 +663,11 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer lists the same three states as the reference answer."
+   },
+   "Maine, New Hampshire, Rhode Island": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists the same three states as the reference answer."
    }
   },
   "frames_0771": {
@@ -676,6 +711,10 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer states 7 chapters, which contradicts the reference answer of 5 chapters."
+   },
+   "5": {
+    "correct": true,
+    "method": "exact"
    }
   },
   "frames_0545": {
@@ -688,6 +727,11 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer 7 does not match the reference answer 21."
+   },
+   "23": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 23 does not match the reference answer 21."
    }
   },
   "frames_0301": {
@@ -707,6 +751,11 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer states the same fact as the reference: two teams won League Championships while Hutchinson was on them."
+   },
+   "4": {
+    "correct": false,
+    "method": "model",
+    "reason": ""
    }
   },
   "frames_0785": {
@@ -734,6 +783,16 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer only provides Brandon Aiyuk's yard difference (327) and omits Justin Jefferson's difference (-735) and the comparison, which are required by the question and reference answer."
+   },
+   "327, -735": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same two numerical differences as the reference answer."
+   },
+   "327 (Aiyuk) and 735 (Jefferson), Jefferson's difference is greater": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer omits the negative sign for Jefferson's difference (-735 vs 735) and states Jefferson's difference is greater, which contradicts the reference's comparison that Aiyuk improved mor"
    }
   },
   "frames_0268": {
@@ -781,6 +840,11 @@
     "correct": true,
     "method": "model",
     "reason": "The submitted answer matches the reference answer exactly."
+   },
+   "Miss Hudson at Rowlandson House": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same painting title as the reference, which has five words."
    }
   },
   "frames_0481": {
@@ -792,6 +856,11 @@
    "Dave Charlton and Luki Botha": {
     "correct": true,
     "method": "exact"
+   },
+   "John Love and Dave Charlton": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names John Love instead of Luki Botha, so it does not state the same fact as the reference."
    }
   },
   "frames_0077": {
@@ -833,6 +902,11 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer states 15 countries, while the reference answer states 56 countries."
+   },
+   "54": {
+    "correct": false,
+    "method": "model",
+    "reason": ""
    }
   },
   "frames_0641": {
@@ -930,6 +1004,15 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer names the character Flower, but the reference answer is Matt Damon, so it does not state the same fact."
+   },
+   "Matt Damon": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Blue": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"Blue\" does not match the reference answer \"Matt Damon\"."
    }
   },
   "frames_0695": {
@@ -1018,6 +1101,11 @@
     "correct": false,
     "method": "model",
     "reason": "67 metres is approximately 220 feet, not 222 feet, so it does not state the same fact as the reference answer."
+   },
+   "67": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 67 does not match the reference answer 222 ft."
    }
   },
   "frames_0736": {
@@ -1039,6 +1127,10 @@
     "correct": false,
     "method": "model",
     "reason": "The submitted answer 88.8 does not match the reference answer 211.2 cm."
+   },
+   "211.2": {
+    "correct": true,
+    "method": "typed"
    }
   }
  }

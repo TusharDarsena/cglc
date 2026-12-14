@@ -61,6 +61,7 @@ class CGLC(Controller):
         self.judge_failures = 0               # failures at finalization only
         self.judged_ids: frozenset = frozenset()   # paragraph ids the last successful judge call had seen
         self.last_judgment = None             # ((draft tokens, paragraph ids), Judgment) of the last finalize check
+        self.last_report = None               # (paragraph ids, Judgment) of the last judge call really made and usable
         self.cost = {"calls": 0, "prompt": 0, "completion": 0, "latency_s": 0.0}   # the controller's own, apart from the worker's
         self._started = False
         self._stop_next = False
@@ -301,6 +302,7 @@ class CGLC(Controller):
         self.n_checkpoints += 1
         ledger = self.ledger
         reused = False
+        skipped = None
         if not ids:
             judgment = self._blank(finalizing)
         elif finalizing and self.last_judgment and self.last_judgment[0] == key:
@@ -308,6 +310,13 @@ class CGLC(Controller):
             # again. The decision and the message are still worked out afresh from the current turn.
             judgment = replace(self.last_judgment[1], calls=0, prompt_tokens=0, completion_tokens=0, latency_s=0.0)
             reused = True
+        elif not finalizing and self.last_report and self.last_report[0] == ids:
+            # Mid-run, and the worker has read no paragraph the last judge call had not seen: its report cannot change,
+            # so do not pay for it again. Nothing new was read, so the reused report is marked not productive (the judge
+            # said so in 191 of the 194 such calls in the first FRAMES review). The decision is worked out afresh. LIMIT:
+            # the REDIRECT angle is the old one, so the worker can be told the same angle twice.
+            skipped = self.last_report[1]
+            judgment = replace(skipped, calls=0, prompt_tokens=0, completion_tokens=0, latency_s=0.0, productive=False)
         else:
             packet = build_packet(contract, ledger, [(a.step, a.query, a.ids) for a in read],
                                   self._select(paras), draft, self._lease_text())
@@ -315,7 +324,13 @@ class CGLC(Controller):
                                        extra=cfg.judge_extra(), backward=cfg.backward_check)
             if finalizing and judgment.ok:
                 self.last_judgment = (key, judgment)
+            if judgment.ok:
+                self.last_report = (ids, judgment)
         self._spend(judgment.calls, judgment.prompt_tokens, judgment.completion_tokens, judgment.latency_s)
+        if skipped is not None:       # saved = what the call that made this report cost; a new one would cost about the same
+            self.log("cglc_judge_skipped", step=state.step, checkpoint=self.n_checkpoints, triggers=triggers,
+                     paragraphs=len(ids), saved={"calls": skipped.calls, "prompt": skipped.prompt_tokens,
+                                                 "completion": skipped.completion_tokens})
         self.checkpoint_actions = n_actions
         self.tiers_done |= {t for t in cfg.tiers if state.step / state.max_steps >= t}
         if not judgment.ok:

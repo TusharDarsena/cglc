@@ -1,0 +1,147 @@
+====================================================================================================
+forced cap 16   nvidia/nemotron-3.5-lightning-30b-a3b   max_tokens 8192   code 81cfe5ee08
+C:\Users\asus\Downloads\cglc\pilot\runs\musique-dev\forced16_nvidia-nemotron-3.5-lightning-30b-a3b_mdev.jsonl
+runs analysed: 100   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                       13/100  13.0% |   2/34    5.9% |   3/33    9.1% |   8/33   24.2%
+  forced answers                                 12/100  12.0% |   1/34    2.9% |   3/33    9.1% |   8/33   24.2%
+  premature (chose to submit, gold missing)      19/100  19.0% |   5/34   14.7% |   8/33   24.2% |   6/33   18.2%
+  over-executed (gold found, >=2 steps wasted)   32/100  32.0% |  10/34   29.4% |   9/33   27.3% |  13/33   39.4%
+  gold never all retrieved                       27/100  27.0% |   5/34   14.7% |  10/33   30.3% |  12/33   36.4%
+  runs with a cut-off model call                  0/100   0.0% |   0/34    0.0% |   0/33    0.0% |   0/33    0.0%
+  exact match                                    51/100  51.0% |  24/34   70.6% |  18/33   54.5% |   9/33   27.3%
+  contains gold answer (lenient)                 54/100  54.0% |  24/34   70.6% |  19/33   57.6% |  11/33   33.3%
+  exact match WITHOUT all gold (memorised)        8/100   8.0% |   1/34    2.9% |   4/33   12.1% |   3/33    9.1%
+  mean F1                                       0.63           | 0.80           | 0.68           | 0.41          
+  released answers: exact match                  51/87   58.6% |  24/32   75.0% |  18/30   60.0% |   9/25   36.0%
+
+  model calls 760   median steps 5   tokens per question: in 27208, out 3342
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+====================================================================================================
+cglc cap 16 extracted   nvidia/nemotron-3.5-lightning-30b-a3b   max_tokens 8192   code 81cfe5ee08
+C:\Users\asus\Downloads\cglc\pilot\runs\musique-dev\cglc16-extract_nvidia-nemotron-3.5-lightning-30b-a3b_mdev.jsonl
+runs analysed: 100   errored or incomplete: 0
+====================================================================================================
+                                                overall        | 2-hop          | 3-hop          | 4-hop
+  capped (never submitted)                        9/100   9.0% |   0/34    0.0% |   2/33    6.1% |   7/33   21.2%
+  forced answers                                  2/100   2.0% |   1/34    2.9% |   0/33    0.0% |   1/33    3.0%
+  premature (chose to submit, gold missing)       9/100   9.0% |   3/34    8.8% |   3/33    9.1% |   3/33    9.1%
+  over-executed (gold found, >=2 steps wasted)   44/100  44.0% |  11/34   32.4% |  15/33   45.5% |  18/33   54.5%
+  gold never all retrieved                       20/100  20.0% |   4/34   11.8% |   6/33   18.2% |  10/33   30.3%
+  runs with a cut-off model call                  0/100   0.0% |   0/34    0.0% |   0/33    0.0% |   0/33    0.0%
+  exact match                                    37/100  37.0% |  23/34   67.6% |  10/33   30.3% |   4/33   12.1%
+  contains gold answer (lenient)                 39/100  39.0% |  23/34   67.6% |  10/33   30.3% |   6/33   18.2%
+  exact match WITHOUT all gold (memorised)        3/100   3.0% |   1/34    2.9% |   1/33    3.0% |   1/33    3.0%
+  mean F1                                       0.43           | 0.76           | 0.34           | 0.19          
+  released answers: exact match                  37/51   72.5% |  23/29   79.3% |  10/13   76.9% |   4/9    44.4%
+  answer delivered NOT verified (blocked)        40/100  40.0% |   5/34   14.7% |  18/33   54.5% |  17/33   51.5%
+    of those, exact match                        19/100  19.0% |   3/34    8.8% |   9/33   27.3% |   7/33   21.2%
+  exact match, released + NOT verified           56/100  56.0% |  26/34   76.5% |  19/33   57.6% |  11/33   33.3%
+  NOT verified answers: exact match              19/40   47.5% |   3/5    60.0% |   9/18   50.0% |   7/17   41.2%
+  mean F1, released + NOT verified              0.69           | 0.88           | 0.70           | 0.47          
+
+  model calls 923   median steps 8   tokens per question: in 37682, out 5198
+  note: the sample is stratified by hops, so 'overall' is not a dataset estimate.
+
+  CONTROLLER (kept apart from worker cost)   runs with a controller log: 100
+    model calls 363 (3.6/run; worker made 9.2/run)   tokens in 9064, out 957 per run   controller share of all tokens 19%
+    ALLOW_FINALIZE       51
+    CONTINUE            100
+    REDIRECT            409
+    REPORT_BLOCKED       35
+    VERIFY                5
+    answers rejected      92   (judge-free repeats: 29)
+    mid-run judge calls skipped (no new paragraph since the last one): 312   about 1102883 tokens saved (52% of what the judge would have used)
+    checkpoint triggers: blocker 1, finalize 143, lease 431, stall 89, tier 85
+    messages sent to the worker: empty 1, enough 14, lease 443, refusal 92, stuck 86, time 85   (7.2 per run)
+
+    answers allowed    51   exact-right 37 (73%)   allowed but wrong (false allow) 14
+    answers refused: evidence gap, turns left   57   were exact-right (false block) 21
+    answers refused: no turns left              17   were exact-right (false block) 9
+    answers refused: same answer, nothing new   18   were exact-right (false block) 9
+    runs that ended without a released answer but had a refused draft: 40; of those the last draft was exact-right in 19
+    exact match, released (verified) 37/100;  plus delivered NOT verified 19  = 56/100 answers delivered right
+
+  ARMS (the number in [ ] is what the tables use)
+    [1] forced cap 16
+    [2] cglc cap 16 extracted
+
+PAIRED COMPARISON against forced cap 16
+  exact, F1, won and lost count the answer each run ended with, released or NOT verified;
+  'right&rel.' counts the answers that are right AND that a controller accepted. calls/q and tok/q include the controller's own.
+  arm                                         n         exact    right&rel.           F1       calls/q           tok/q  won  lost      p  p(Holm)
+  [2] cglc cap 16 extracted *               100  0.51 -> 0.56  0.51 -> 0.37 0.63 -> 0.69   7.6 -> 12.9  30550 -> 52901    8     3  0.227    0.227
+  * the comparison named before the runs (its p is not adjusted); the others are exploratory.
+
+  SCORECARD over the 100 questions every arm finished (doc 1.1 order: quality, process, user time, cost)
+
+  1. QUALITY
+  arm                                           correct      (95% CI) right+rel.     F1  answered
+  [1] forced cap 16                               51.0%       [41,61]      51.0%   0.63     87.0%
+  [2] cglc cap 16 extracted                       56.0%       [46,65]      37.0%   0.69     91.0%
+
+  2. PROCESS (compliance, premature completion, grounding)
+  arm                                           premature  gold read  wrong+rel.  coverage  rcpt prec  rcpt rec
+  [1] forced cap 16                                 19.0%      73.0%       36.0%         -          -         -
+  [2] cglc cap 16 extracted                          9.0%      80.0%       14.0%      0.69       0.96      0.64
+    wrong+rel. = answers a controller (or the worker) released that were wrong. coverage = share of contract items SUPPORTED at the last check;
+    rcpt prec/rec = documents behind the receipts that are gold / gold documents behind a receipt. Hard duties: none are declared by MuSiQue or FRAMES, so that gate is not exercised.
+
+  3. USER TIME
+  arm                                           repair/q  steps/q  1st usable   never
+  [1] forced cap 16                                 0.00      7.6         5.6   49.0%
+  [2] cglc cap 16 extracted                         0.92      9.2         6.2   41.0%
+    repair/q = answers refused per question; 1st usable = step of the first right answer (when there was one); never = no proposed answer was right.
+
+  4. COST (worker and controller apart; tokens are worker + controller)
+  arm                                          wkr calls ctl calls    tok/q ctl share  wkr s/q  ctl s/q
+  [1] forced cap 16                                  7.6       0.0    30550      0.0%       37        0
+  [2] cglc cap 16 extracted                          9.2       3.6    52901     18.9%       52       12
+    on the quality-vs-tokens frontier (no other arm is at least as right with fewer tokens): forced cap 16, cglc cap 16 extracted
+    latency is server time per call (a cached reply keeps the time it took when made); the rate limiter's waiting is not in it. Money: not computed (the hosted API is free); tokens are the cost measure.
+
+  5. BEHAVIOUR
+  arm                                           over-exec  stalled  persist
+  [1] forced cap 16                                 32.0%    42.0%      2.2
+  [2] cglc cap 16 extracted                         44.0%    48.0%      2.3
+    over-exec = all gold read and 2+ steps spent after; stalled = a structural stall occurred (default thresholds); persist = searches after the first stall before a gold document was first read.
+
+  6. CONTROLLER ERRORS (false allow and false block are in the per-arm report above)
+  arm                                           mid chk/q  unneeded  redir ok  redir bad  missed st.  confl clr
+  [2] cglc cap 16 extracted                           4.6     14.9%    22/409     64/409        0.0%        0/0
+    unneeded = mid-run checkpoints that used the judge, raised no item and resolved no conflict, and were a plain CONTINUE or REDIRECT with no stall or blocker behind them; redir ok = a later checkpoint showed progress;
+    redir bad = the direction had just read new gold; missed st. = share of all questions in which a stall (the run's own thresholds) had no checkpoint at or just after it; confl clr = conflicts cleared / raised.
+
+  CALIBRATION  cglc cap 16 extracted
+    judge confidence on allowed answers -> share of those answers that were right:  LOW - (n=0)   MEDIUM 100.0% (n=1)   HIGH 76.9% (n=39)
+    predicted progress of the chosen action -> share of those leases after which an item rose or a conflict cleared:  0.0 3.0% (n=66)   0.5 5.4% (n=261)   1.0 7.8% (n=103)
+    A calibrated judge would show the share rising from LOW to HIGH. Answers allowed without a new judge call carry no confidence and are not counted; a repeated answer on unchanged evidence reuses the earlier judgment and is.
+
+  FALSIFICATION CONDITIONS (doc 11.3). Each line is a number to read, not a verdict: 'no detectable difference' with 100 questions is weak evidence either way.
+
+    [2] cglc cap 16 extracted  vs  [1] forced cap 16  (same-cap forced)
+      correct +5.0 pts  95% [-1.4, +11.4]   CGLC won 8, lost 3
+      1. does a simple prompt or fixed budget match CGLC?   CGLC no detectable difference (p=0.227)
+      2. does controller overhead cancel the saving?        tokens/q 52901 vs 30550 (+73%), calls/q 12.9 vs 7.6   -> costs more and is not detectably better
+      3. premature or unsupported answers up?               premature 9.0% vs 19.0%; released but wrong 14.0% vs 36.0%
+      6. does the controller duplicate worker effort?       controller is 18.9% of all tokens, 3.6 calls/q beside the worker's 9.2
+
+    4. REDIRECT versus extra budget in the same direction: not measured (no run switches REDIRECT off); REDIRECT chosen 409 times in cglc cap 16 extracted
+
+    5. benefits vanish on held-out task families or depend on easy contract cues?   not computable inside one report: compare the MuSiQue benchmark-contract runs (the contract is the benchmark's own decomposition: an upper bound) with the extracted-contract runs, FRAMES, and the frozen test sets.
+
+======================================================================
+  SUMMARY  forced vs cglc   (100 questions both finished)
+======================================================================
+                                          forced      cglc
+  answers right (any answer given)        51/100    56/100
+  right AND released as verified          51/100    37/100
+  released but WRONG                      36/100    14/100
+  no answer at all                        13/100     9/100
+  tokens per question                      30550     52901   (+73% for cglc)
+  model calls per question                   7.6      12.9
+
+  Questions where only ONE arm was right:  cglc 8, forced 3  -> no detectable difference (p=0.227)
+  One run per arm: a hint, not a finding. Check the hop columns above before trusting a gap.
+======================================================================

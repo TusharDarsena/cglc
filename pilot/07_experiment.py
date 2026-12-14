@@ -362,12 +362,16 @@ def main() -> None:
     ap.add_argument("--keep-going", action="store_true", help="go on to the next arm if one fails")
     ap.add_argument("--rpm", type=int, default=50, help="requests a minute per key")
     ap.add_argument("--concurrency", type=int, default=0, help="questions in flight per key per arm; 0 = enough for the rate")
+    ap.add_argument("--cap", type=int, default=0, help="turn cap for every arm, instead of the dataset's own (20 on FRAMES); 0 = the dataset's")
     ap.add_argument("--scratch", action="store_true", help="a trial: traces and reports go to separate '-scratch' folders")
     a, extra = ap.parse_known_args()
     a.suffix = "-scratch" if a.scratch else ""
     if a.scratch:
         for name, d in list(DATASETS.items()):
             DATASETS[name] = replace(d, name=d.name + "-scratch", stamp="scr")
+    if a.cap:
+        for name, d in list(DATASETS.items()):
+            DATASETS[name] = replace(d, cap=a.cap)
     sys.stdout.reconfigure(errors="replace")
     if a.command == "list":
         return cmd_list(a, extra)
