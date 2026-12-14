@@ -1,43 +1,49 @@
 /* CGLC demo page.
 
 Everything shown is read from trace events (one JSON object per line, written by the run as it happens). One function,
-reduce(lane, event), turns events into what is on screen; saved runs, live runs, stepping back and forth and the exported
-file all feed it the same events, so they cannot disagree. Words for the audience are in the tables at the top: each one
-says what the code does, in plain words. Gold (the reference answer) is not in any trace; it arrives only on Reveal. */
+reduce(lane, event), turns events into state; saved runs, live runs, stepping and the exported file all feed it the same
+events, so they cannot disagree.
+
+The page has one screen in three parts: the run and its questions (left), one question with its result and a turn strip
+(top), and below that the story of the run next to the contract as it stands at the current step. Each fact is shown in
+one place. Words for the audience are in the tables below; icons are in ICON. Gold (the reference answer) is not in any
+trace; it arrives only on Reveal. */
 "use strict";
 
 // ============================================================================ plain words
 const ARM_INFO = {
   cglc: "The full controller: a contract of facts to establish, checks at set events, leases of a few searches, and a gate every answer must pass.",
-  forced: "No controller. One fixed rule: on the last turn only submit_answer is offered, so there is always an answer. This is the fixed-budget comparison.",
-  prompted: "forced, plus one written instruction to check every fact before answering. No controller: can a plain prompt do the controller's job?",
+  forced: "No controller. One fixed rule: on the last turn only submit_answer is offered, so there is always an answer.",
+  prompted: "forced, plus one written instruction to check every fact before answering. No controller.",
   base: "No controller. The worker decides when to stop; if the turns run out first, there is no answer.",
   closed: "No search at all: what the model answers from memory alone.",
 };
+// tone: t-ok passed, t-warn partial or not verified, t-bad refused, t-ctrl a controller step, t-mute nothing decided
 const DECISIONS = {
-  ALLOW_FINALIZE: { label: "Allowed", icon: "✓", cls: "d-allow", gloss: "Every gate condition holds, so the worker may finish." },
-  CONTINUE: { label: "Continue", icon: "→", cls: "d-continue", gloss: "The direction is working: a lease of a few more searches on the named items." },
-  VERIFY: { label: "Verify", icon: "?", cls: "d-verify", gloss: "An item looks doubtful or in conflict; the worker chooses how to check it." },
-  REDIRECT: { label: "Redirect", icon: "↻", cls: "d-redirect", gloss: "Work remains, but recent searches are not getting there: a different angle is suggested (never a query)." },
-  ASK_USER: { label: "Ask user", icon: "✋", cls: "d-ask", gloss: "Only the user could supply what is missing." },
-  REPORT_BLOCKED: { label: "Not verified", icon: "⛔", cls: "d-blocked", gloss: "The gate cannot pass with what is left. The best answer is passed on marked NOT VERIFIED; never counted as a success." },
-  JUDGE_FAILED: { label: "Check failed", icon: "⚠", cls: "d-failed", gloss: "The judge gave no usable report; nothing is decided on a guess." },
+  ALLOW_FINALIZE: { label: "Allowed", icon: "allow", tone: "t-ok", gloss: "Every gate condition holds, so the worker may finish." },
+  CONTINUE: { label: "Continue", icon: "cont", tone: "t-ctrl", gloss: "A lease of a few more searches on the named items." },
+  VERIFY: { label: "Verify", icon: "verify", tone: "t-warn", gloss: "An item looks doubtful or in conflict; the worker chooses how to check it." },
+  REDIRECT: { label: "New angle", icon: "redirect", tone: "t-ctrl", gloss: "Work remains, but recent searches are not getting there: a different angle is suggested (never a query)." },
+  ASK_USER: { label: "Ask user", icon: "user", tone: "t-ctrl", gloss: "Only the user could supply what is missing." },
+  REPORT_BLOCKED: { label: "Not verified", icon: "unverified", tone: "t-warn", gloss: "The gate cannot pass with what is left. The best answer is passed on, marked; never counted as a success." },
+  JUDGE_FAILED: { label: "Check failed", icon: "failed", tone: "t-mute", gloss: "The judge gave no usable report; nothing is decided on a guess." },
 };
-const TRIGGERS = {  // the checkpoint events of the architecture (doc 5.1), and what fired them here
-  finalize: ["Finalize request", "the worker proposed an answer (every answer is checked)"],
-  lease: ["Lease expiry", "the searches or turns of the current lease were used up"],
-  stall: ["Structural stall", "the last searches repeated earlier ones and found nothing new"],
-  blocker: ["Blocker", "the last searches matched no paragraph at all"],
-  tier: ["Budget tier", "a budget mark was crossed (half, then three-quarters of the turns used)"],
-  silence: ["Maximum silence", "many searches have passed with no check"],
-  every_action: ["Every action", "this setting checks after every search"],
+const REFUSED = { label: "Refused", icon: "refused", tone: "t-bad", gloss: "The proposed answer did not pass the gate." };
+const TRIGGERS = {  // the checkpoint events of the architecture (doc 5.1): [short, full]
+  finalize: ["answer proposed", "the worker proposed an answer (every answer is checked)"],
+  lease: ["lease used up", "the searches or turns of the current lease were used up"],
+  stall: ["searches stalled", "the last searches repeated earlier ones"],
+  blocker: ["nothing found", "the last searches matched no paragraph at all"],
+  tier: ["budget mark", "half, then three-quarters of the turns were used"],
+  silence: ["long silence", "many searches passed with no check"],
+  every_action: ["every search", "this setting checks after every search"],
 };
 const REASONS = {
   GATE_PASS: "every gate condition holds",
   GATE_PASS_VERIFIED_VALUE: "nothing new was read since a check that found every item supported, and the answer equals the checked value",
   BEST_VALUE_PER_BUDGET: "picked by the value-per-cost score among the allowed actions",
-  FALLBACK_VERIFY: "no action scored above zero; the fallback order picks VERIFY first",
-  FALLBACK_REDIRECT: "no action scored above zero; searches are stalled, so the fallback picks REDIRECT",
+  FALLBACK_VERIFY: "no action scored above zero; the fallback order picks Verify first",
+  FALLBACK_REDIRECT: "no action scored above zero; searches are stalled, so the fallback picks a new angle",
   FALLBACK_SHORTEST_LEASE: "no action scored above zero; the fallback gives the shortest lease",
   READY_NO_CANDIDATE: "every item is supported, but no answer has been proposed yet",
   NO_BUDGET_LEFT: "no turn is left in which a new search could still be read",
@@ -52,36 +58,72 @@ const REASONS = {
   PROCESS_DUTY: "a required step has not been done",
   NO_CANDIDATE: "no answer proposed yet",
   JUDGE_UNUSABLE: "the judge's report was unusable",
-  JUDGE_UNUSABLE_ALLOWED_UNVERIFIED: "the check failed twice, so the answer goes through marked NOT VERIFIED",
+  JUDGE_UNUSABLE_ALLOWED_UNVERIFIED: "the check failed twice, so the answer goes through marked not verified",
 };
 const STATUS = {
-  UNSEEN: { icon: "○", cls: "s-unseen", gloss: "nothing relevant read yet" },
-  PARTIAL: { icon: "◐", cls: "s-partial", gloss: "something relevant, not settled" },
-  SUPPORTED: { icon: "●", cls: "s-supported", gloss: "a quote that code found in a paragraph the worker read" },
+  UNSEEN: { cls: "s-unseen", gloss: "nothing relevant read yet" },
+  PARTIAL: { cls: "s-partial", gloss: "something relevant, not settled" },
+  SUPPORTED: { cls: "s-supported", gloss: "a quote that code found in a paragraph the worker read" },
 };
-const GATE = [  // the conjunctive finalization gate (doc 7.1), as the trace logs it
-  ["terminal", "An answer was proposed"], ["process", "Required steps done"], ["evidence", "Every item has a checked quote"],
-  ["answer", "The answer matches the evidence"], ["blocker", "No blocking condition", true],
+const GATE = [  // the conjunctive finalization gate (doc 7.1), as the trace logs it; true = "bad when set"
+  ["terminal", "answer proposed"], ["process", "required steps done"], ["evidence", "every item quoted"],
+  ["answer", "answer matches"], ["blocker", "nothing blocks", true],
 ];
 const INTENT = { RESOLVE: "find support for", VERIFY: "check", REDIRECT: "try a new angle on", FINALIZE: "answer" };
 const GLOSSARY = [
   ["Worker", "The model that searches and answers. It writes every search query and every answer."],
-  ["Controller", "Code around the worker. It decides whether the worker may stop, and says what is missing. It never writes a query or an answer."],
-  ["Contract", "The facts (items) that must each have evidence before an answer is allowed. On FRAMES a model writes it from the question alone, before any search."],
-  ["Item status", "UNSEEN: nothing relevant read. PARTIAL: something relevant, not settled. SUPPORTED: a quote that code found in a paragraph the worker read. A conflict flag is kept apart from the status."],
-  ["Judge", "A model call the controller makes at a check. It reads what the worker has read and, for each item, must copy the exact sentence that supports it."],
-  ["Receipt", "A quote and the paragraph it came from. Code checks the quote is really in a paragraph the worker read, and that the value is in it. The judge's word alone is not enough."],
-  ["Check", "When the judge runs. Only at set events: the worker proposes an answer (always), a lease runs out, searches stall, searches find nothing, a budget mark is crossed, or many searches pass with no check."],
-  ["Gate", "Five conditions every answer must pass: an answer was proposed, required steps are done, every item has a checked quote, the answer matches the evidence, and nothing blocks the task."],
-  ["Lease", "Permission for a few more searches on named items: SHORT = 1, STANDARD = 3, EXTENDED = 5 searches. When it runs out, the next check comes."],
-  ["Decisions", "Allowed (finish), Continue, Verify, Redirect, Ask user, Not verified. Only Allowed lets an answer through as verified."],
-  ["Stall", "The last searches repeated earlier ones and returned nothing new. It means the current searches are stuck, not that nothing useful exists elsewhere."],
-  ["Not verified", "The run ended without the gate passing. The worker's best answer is still passed on, clearly marked. It is never counted as a success."],
-  ["Value-per-cost score", "Ranks the allowed next actions (Continue, Verify, Redirect). It can never allow an answer."],
-  ["Turn", "One model call of the worker. The cap is the most turns a run may use."],
-  ["From the cache", "Every model answer is saved on disk, keyed by the exact request. The same request again gets the saved answer instantly, with no API call."],
-  ["Reveal", "The benchmark's reference answer. Neither the worker nor the controller ever sees it; it is used only for scoring."],
+  ["Controller", "Code around the worker. It decides whether the worker may stop and says what is missing. It never writes a query or an answer."],
+  ["Contract", "The facts (items) that each need evidence before an answer is allowed. On FRAMES a model writes it from the question alone. The worker never sees it."],
+  ["Item status", "○ nothing relevant read · ◐ something relevant, not settled · ● a quote that code found in a paragraph the worker read."],
+  ["Check", "The controller looks at the work: always when the worker proposes an answer, and when a lease is used up, searches stall or find nothing, a budget mark is crossed, or many searches pass unchecked."],
+  ["Judge", "The model call inside a check. For each item it must copy the exact sentence that supports it. Code then verifies the quote; the judge's word alone is not enough."],
+  ["Gate", "Five conditions every answer must pass: an answer was proposed, required steps are done, every item is quoted, the answer matches the evidence, and nothing blocks the task."],
+  ["Lease", "Permission for a few more searches on named items: 1, 3 or 5. When it is used up, the next check comes."],
+  ["Decisions", "Allowed (finish) · Continue · Verify · New angle · Refused (the answer goes back) · Not verified (the run ends; the answer is passed on, marked)."],
+  ["Accepted ≠ correct", "Accepted means every item has a quote that code checked. It does not prove the answer is right; only Reveal says that."],
+  ["Not verified", "The run ended without the gate passing. The best answer is still shown, marked, and never counted as a success."],
+  ["Value-per-cost score", "Ranks the allowed next actions (Continue, Verify, New angle). It can never allow an answer."],
+  ["Turn, step", "A turn is one model call of the worker; the cap is the most turns a run may use. A step is one thing that happens on this page."],
+  ["Cache", "Every model answer is saved on disk, keyed by the exact request. The same request again gets the saved answer, with no API call."],
+  ["Reveal", "The benchmark's reference answer. Neither the worker nor the controller ever sees it; it is used only for grading."],
 ];
+const KEYS = [
+  ["Space or →", "next step"], ["←", "step back"], ["P", "play or pause"], ["Home / End", "start / end"],
+  ["J / K", "next / previous question"], ["/", "search questions"], ["L", "show or hide the question list"],
+  ["R", "reveal the answer (at the end)"], ["F", "presenter view"], ["Esc", "close"],
+];
+
+// ============================================================================ icons (Lucide shapes, ISC licence; one stroke, 24-unit box)
+const ICON = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  answer: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  allow: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  refused: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
+  cont: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+  redirect: '<path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>',
+  verify: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  unverified: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>',
+  failed: '<path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9Z"/><path d="M12 8v4M12 16h.01"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  none: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+  contract: '<path d="m3 5 2 2 3-3M3 12l2 2 3-3M3 19l2 2 3-3"/><path d="M12 6h9M12 13h9M12 20h9"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  play: '<path d="M7 4v16l13-8Z" fill="currentColor"/>',
+  pause: '<path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/>',
+  first: '<path d="M18 19 9 12l9-7Z" fill="currentColor"/><path d="M6 5v14"/>',
+  last: '<path d="m6 5 9 7-9 7Z" fill="currentColor"/><path d="M18 5v14"/>',
+  prev: '<path d="m15 18-6-6 6-6"/>',
+  next: '<path d="m9 18 6-6-6-6"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" fill="currentColor"/>',
+  dots: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+  list: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
+  present: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9Z"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+};
 
 // ============================================================================ helpers
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -129,6 +171,13 @@ function leaseLine(lease, cfg) {
   const tools = lease.tools && lease.tools.length === 1 ? " · only submit_answer is offered" : "";
   return `${lease.id}: ${what} · ${leaseSize(lease.cap, cfg)}${tools}`;
 }
+
+const icon = (name, cls = "") => `<svg class="i${cls ? " " + cls : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name] || ""}</svg>`;
+const dot = (st) => { const s = STATUS[st] || STATUS.UNSEEN; return `<span class="dot ${s.cls}" title="${esc(st)}: ${esc(s.gloss)}"></span>`; };
+const clip = (s, n) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+const armChip = (arm) => `<span class="arm ${isCglc(arm) ? "a-c" : "a-f"}" title="${esc(ARM_INFO[String(arm).replace(/-.*/, "")] || "")}">${esc(arm)}</span>`;
+const norm = (a) => String(a ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const enc = encodeURIComponent;
 
 // ============================================================================ the reducer
 function newLane(info) {
@@ -338,40 +387,301 @@ function checkHeadline(it) {
   return d;
 }
 
+/** The badge of a check: what happened to the worker. A refused answer is a refusal, whatever work decision (Continue,
+ *  Verify, New angle) came with it; that decision is kept in `work`. */
+function checkBadge(it) {
+  const e = it.e, d = DECISIONS[e.decision] || { label: e.decision, icon: "info", tone: "t-mute", gloss: "" };
+  if (it.fin && !["ALLOW_FINALIZE", "REPORT_BLOCKED", "JUDGE_FAILED", "ASK_USER"].includes(e.decision)) return { ...REFUSED, work: d };
+  return { ...d, work: null };
+}
+
+/** The reason of a check in a few words, without repeating the decision. */
+function checkReason(it) {
+  const e = it.e, d = e.decision, t = e.lease ? e.lease.targets : [];
+  const tail = (s) => s.replace(/^[^:]*:\s*/, "");
+  if (it.fin) return tail(checkHeadline(it));
+  if (d === "CONTINUE" && e.lease && e.lease.intent === "FINALIZE") return "every item is supported; the worker may answer";
+  if (d === "CONTINUE") return `no checked quote yet for ${itemsText(t) || "some items"}`;
+  if (d === "VERIFY") return `${itemsText(t) || "an item"} doubtful or in conflict`;
+  if (d === "REDIRECT") return `${itemsText(t) || "items"} not settling`;
+  return tail(checkHeadline(it));
+}
+
+const refusals = (lane) => lane.items.filter((i) => i.kind === "check" && checkBadge(i).label === REFUSED.label).length;
+const laneTokens = (l) => l.workerIn + l.workerOut + (l.ctrlCost ? l.ctrlCost.prompt + l.ctrlCost.completion : 0);
+
+/** How a run ended (or where it is), from its trace or from the outcome word /api/tasks gives. */
+function outcomeInfo(outcome, arm) {
+  if (outcome === "submitted") return isCglc(arm)
+    ? { key: "accepted", label: "Accepted", icon: "allow", tone: "t-ok", title: "Every item has a quote that code found in a paragraph the worker read. Accepted is not the same as correct." }
+    : { key: "submitted", label: "Submitted", sub: "unchecked", icon: "answer", tone: "t-mute", title: "No controller in this arm: nothing checked the answer." };
+  if (outcome === "blocked") return { key: "blocked", label: "Not verified", icon: "unverified", tone: "t-warn", title: "Ended without the gate passing. The best answer is passed on, marked; never counted as a success." };
+  if (outcome === "capped") return { key: "capped", label: "No answer", icon: "none", tone: "t-mute", title: "The turns ran out before an answer was proposed." };
+  if (outcome === "error") return { key: "error", label: "Error", icon: "failed", tone: "t-bad", title: "The run stopped on an API error." };
+  return { key: "running", label: outcome === "unfinished" ? "Unfinished" : "In progress", icon: "clock", tone: "t-mute", title: "" };
+}
+function outcomeOf(lane) {
+  const o = outcomeInfo(lane.end ? lane.end.outcome : "running", lane.arm);
+  if (lane.end && lane.end.outcome === "error") o.title = lane.end.error || o.title;
+  return o;
+}
+
 // ============================================================================ page state
 const S = {
-  offline: null, meta: null, health: null, questions: [], traces: [], paras: {}, pending: new Set(),
-  infos: [], queue: [], pos: 0, lanes: [], full: [], task: null, question: "", experiments: [], visibleQ: [], mergeTo: new Map(),
-  reveal: null, live: null, playing: false, timer: null, mode: "saved",
-  ui: { open: new Set(), details: new Set(), tab: "console", side: false, follow: true, presenter: false, log: false },
+  offline: null, meta: null, health: null, questions: [], traces: [], sets: [], set: null, rows: [], gen: 0, grades: null,
+  cache: new Map(), paras: {}, pending: new Set(),
+  infos: [], queue: [], pos: 0, lanes: [], full: [], sp: null, twins: [], unitEnd: new Map(), task: null, question: "",
+  experiments: [], visibleQ: [], mergeTo: new Map(), reveal: null, live: null, playing: false, timer: null,
+  ui: { open: new Set(), details: new Set(), list: true, presenter: false, follow: true, filter: "all", search: "", grades: false,
+    drawer: false, tab: "glossary", storyArm: "all" },
 };
+
+/** Every turn any lane has, in order: 0 (before turn 1), 1, 2, …, "end". */
+function rowsOf(lanes) {
+  const set = new Set();
+  lanes.forEach((l) => l.items.forEach((i) => set.add(i.row)));
+  return [...set].sort((a, b) => (a === "end" ? 1e9 : a) - (b === "end" ? 1e9 : b));
+}
+
+/** Worker steps that are the same in both arms before the controller first speaks: drawn and played once. Only when
+ *  splitPoint found the runs identical up to the split, turn by turn, stopping at the first turn that differs. */
+function twinPairs(lanes, sp) {
+  const out = [];
+  if (!sp || !sp.same || lanes.length !== 2) return out;
+  const until = sp.step === null ? Infinity : sp.step;
+  const sig = (i) => i.kind === "search" ? "s|" + searchSig(i) : i.kind === "invalid" ? "i|" + (i.e.text || "")
+    : i.kind === "toolerror" ? `t|${i.e.tool}|${i.e.reason}` : null;
+  for (const row of rowsOf(lanes)) {
+    if (typeof row !== "number" || row === 0) continue;
+    if (row >= until) break;
+    const w = lanes.map((l) => l.items.filter((i) => i.row === row && i.actor === "worker"));
+    if (!w[0].length && !w[1].length) continue;
+    if (w[0].length !== w[1].length || w[0].some((a, n) => !sig(a) || sig(a) !== sig(w[1][n]))) break;
+    w[0].forEach((a, n) => out.push([a, w[1][n]]));
+  }
+  return out;
+}
+
+const UNIT_TAIL = ["note", "refusal", "accept"];
 
 function recompute() {
   S.full = lanesAt(S.infos, S.queue, S.queue.length);
-  // A search drawn once for both arms is one step, not two: the earlier of the pair is played together with the later.
+  S.sp = splitPoint(S.full);
+  S.twins = twinPairs(S.full, S.sp);
+  // A twin pair is one step: the earlier is played together with the later.
   S.mergeTo = new Map();
-  mergedRows(S.full, splitPoint(S.full)).forEach((pairs) => pairs.forEach(([a, b]) => {
-    S.mergeTo.set(Math.min(a.qpos, b.qpos), Math.max(a.qpos, b.qpos));
+  S.twins.forEach(([a, b]) => S.mergeTo.set(Math.min(a.qpos, b.qpos), Math.max(a.qpos, b.qpos)));
+  // A check and the message it sends are one step too, so the reason and the message are read together.
+  S.unitEnd = new Map();
+  const absorbed = new Set();
+  S.full.forEach((lane) => lane.items.forEach((it, n) => {
+    if (it.kind !== "check") return;
+    let end = it.qpos;
+    for (let k = n + 1; k < lane.items.length && lane.items[k].row === it.row && UNIT_TAIL.includes(lane.items[k].kind); k++) {
+      end = lane.items[k].qpos;
+      absorbed.add(end);
+    }
+    S.unitEnd.set(it.qpos, end);
   }));
-  S.visibleQ = S.full.flatMap((l) => l.items.map((i) => i.qpos)).filter((q) => !S.mergeTo.has(q)).sort((a, b) => a - b);
+  S.visibleQ = S.full.flatMap((l) => l.items.map((i) => i.qpos)).filter((q) => !S.mergeTo.has(q) && !absorbed.has(q)).sort((a, b) => a - b);
   S.lanes = lanesAt(S.infos, S.queue, S.pos);
 }
+const stepEnd = (q) => S.unitEnd.get(q) ?? S.mergeTo.get(q) ?? q;
 
-// ============================================================================ HTML builders (strings; no DOM access)
-function who(kind) {
-  const t = {
-    worker: ["w", "the worker saw this"], sent: ["s", "sent to the worker, word for word"], ctrl: ["c", "controller only"],
-    rule: ["r", "a fixed rule of the arm, not a controller"], harness: ["h", "the loop's standard reminder, not the controller"],
-    audience: ["a", "audience only: never shown to the worker or the controller"],
-    end: ["c", "written for the worker; the run ends here"],
-  }[kind];
-  return `<span class="who who-${t[0]}">${t[1]}</span>`;
+/** The item played last, and its turn. */
+function latestItem() {
+  let best = null;
+  S.lanes.forEach((l) => l.items.forEach((i) => { if (!best || i.qpos > best.qpos) best = i; }));
+  return best;
 }
 
-function callLine(c) {
-  if (!c) return "";
-  const u = c.usage || {};
-  return `<div class="meta-line">model call · ${num(u.prompt_tokens)} tokens in, ${num(u.completion_tokens)} out${c.cached ? ' · <span class="cached">answered from the cache</span>' : ` · ${c.latency_s}s`}</div>`;
+// ============================================================================ the question head
+function goldDocs() {
+  return S.reveal ? new Set(S.reveal.docs.map((d) => d.doc)) : null;
+}
+function revealLane(lane) {
+  return S.reveal ? S.reveal.lanes.find((l) => l.path === lane.path) : null;
+}
+
+function gradeHTML(g) {
+  if (!g) return "";
+  const ok = g.correct === true, bad = g.correct === false;
+  const word = g.how === "no answer" ? "no answer" : ok ? "correct" : bad ? "wrong" : "not graded";
+  return `<span class="grade ${ok ? "g-ok" : bad ? "g-bad" : ""}" title="${esc(g.how || "")}${g.reason ? ": " + esc(g.reason) : ""}">${icon(ok ? "check" : bad ? "x" : "info")}${word}</span>`;
+}
+
+/** One sentence on why the comparison came out as it did. Only once every run has ended. */
+function whyText() {
+  const L = S.lanes;
+  if (!L.length || !L.every((l) => l.end)) return "";
+  const out = [], sp = S.sp, c = L.find((l) => isCglc(l.arm));
+  if (sp && !sp.same) out.push("Not a paired comparison: the runs already differ before the controller first speaks.");
+  else if (sp && sp.step === null) out.push(`The controller never spoke to the worker; it only checked the answer.`);
+  else if (sp && sp.step > 1) out.push(`Both arms made the same ${plural(sp.searches, "search")} until turn ${sp.step}, when the controller first spoke.`);
+  if (c) {
+    const e = c.end, nRef = refusals(c), nNew = c.items.filter((i) => i.kind === "check" && i.e.decision === "REDIRECT").length;
+    const reason = fixIds(String(e.unverified || "").replace(/^NOT VERIFIED:\s*/i, "").replace(/\.$/, ""));
+    if (e.outcome === "blocked") out.push(`${c.arm} ended not verified${nRef ? ` after ${plural(nRef, "refusal")}` : ""}${reason ? `: ${reason}` : ""}.`);
+    else if (e.outcome === "submitted" && nRef) out.push(`${c.arm} was accepted after ${plural(nRef, "refusal")}.`);
+    else if (e.outcome === "capped") out.push(`${c.arm} ran out of turns before proposing an answer${nNew ? `, after ${plural(nNew, "new angle")}` : ""}.`);
+  }
+  return out.join(" ");
+}
+
+function armRowHTML(l) {
+  const o = outcomeOf(l), done = !!l.end;
+  let ans = done ? l.end.answer : null, draft = false;
+  if (!done) {
+    const last = [...l.items].reverse().find((i) => ["proposal", "final", "invalid"].includes(i.kind));
+    if (last && last.kind === "invalid") { ans = last.e.text && last.e.text.length < 80 ? last.e.text : null; draft = !!ans; }
+    else if (last) ans = last.answer;
+  }
+  const ctl = l.ctrlCost ? l.ctrlCost.prompt + l.ctrlCost.completion : 0, tok = laneTokens(l), nRef = refusals(l);
+  let times = "";
+  if (isCglc(l.arm) && S.lanes.length === 2 && S.lanes.every((x) => x.end)) {
+    const b = S.lanes.find((x) => x !== l);
+    times = ` · ${ratio(tok, laneTokens(b))}× ${esc(b.arm)}`;
+  }
+  const rl = revealLane(l);
+  const ansHTML = ans ? (draft ? `<span class="draft" title="written in a reply without a tool call; not submitted">draft “${esc(ans)}”</span>` : `“${esc(ans)}”`) : '<span class="muted">—</span>';
+  return `<div class="armrow">${armChip(l.arm || l.name)}<span class="ans">${ansHTML}</span>
+    <span class="out ${o.tone}" title="${esc(o.title)}">${icon(o.icon)}${o.label}${o.sub ? ` <span class="sub">${o.sub}</span>` : ""}${nRef ? ` <span class="sub">after ${plural(nRef, "refusal")}</span>` : ""}</span>
+    <span class="nums" title="${ctl ? `worker ${num(tok - ctl)} + controller ${num(ctl)} tokens` : `${num(tok)} tokens`}">${l.meta ? `${done ? l.end.steps : l.step || 0} of ${l.maxSteps} turns` : ""}${tok ? ` · ${kTok(tok)} tokens` : ""}${times}</span>
+    <span class="gcell">${rl && done ? gradeHTML(rl.grade) : ""}</span></div>`;
+}
+
+function refHTML() {
+  if (!S.reveal) return "";
+  const parts = S.full.map((l) => {
+    const rl = revealLane(l);
+    if (!rl) return "";
+    const read = new Set(rl.docs_read);
+    return `${esc(l.arm)} ${S.reveal.docs.filter((d) => read.has(d.doc)).length} of ${S.reveal.docs.length}`;
+  }).filter(Boolean);
+  const titles = S.reveal.docs.map((d) => d.title || "article " + d.doc).join("\n");
+  return `<div class="ref">${icon("star")}<span>Reference</span><b>“${esc(S.reveal.answer)}”</b>
+    <span class="ref-sub" title="${esc(titles)}">needed articles read: ${parts.join(", ")}</span></div>`;
+}
+
+function headHTML() {
+  if (!S.task) return '<p class="empty">Pick a question on the left.</p>';
+  const atEnd = S.pos >= S.queue.length && (!S.live || S.live.finished);
+  const meta = [`<span class="qid">${esc(S.task)}</span>`];
+  const c = S.full.find((l) => l.contract);
+  if (c) meta.push(plural(c.contract.items.length, "contract item"));
+  const cap = S.full.find((l) => l.maxSteps);
+  if (cap) meta.push(`cap ${cap.maxSteps} turns`);
+  const live = S.live ? liveHTML() : "";
+  const actions = `${S.offline || S.live ? "" : `<button class="btn ghost" data-act="live" title="Run this question again, live">${icon("zap")}Run live</button>`}
+    <button class="btn" data-act="reveal"${S.reveal || !atEnd ? " disabled" : ""} title="${atEnd ? "Show the reference answer and the grades (R)" : "Play to the end first"}">${S.reveal ? "Revealed" : "Reveal answer"}</button>`;
+  const why = whyText();
+  return `<div class="qmeta">${meta.join('<span class="sep">·</span>')}${live}<span class="grow"></span>${actions}</div>
+    <h1 class="qtext">${esc(S.question)}</h1>
+    <div class="armrows">${S.lanes.map(armRowHTML).join("")}</div>
+    ${why ? `<p class="why">${esc(why)}</p>` : ""}${refHTML()}`;
+}
+
+function liveHTML() {
+  const L = S.live, st = L.status && L.status.arms;
+  if (!st) return "";
+  const states = Object.values(st), secs = Math.max(0, ...states.map((a) => a.seconds || 0));
+  const text = L.console.flat().join("\n");
+  let phase = "starting: loading the corpus";
+  if (/checking \d+ key/.test(text)) phase = "checking the API key";
+  if (/running \d+ question/.test(text)) phase = "running";
+  if (L.finished) phase = states.some((a) => a.state === "failed") ? "failed: see Details › Console" : states.some((a) => a.state === "stopped") ? "stopped" : "finished";
+  const spin = L.finished ? "" : '<span class="spin"></span>';
+  const btn = L.finished ? (L.setKey ? `<button class="btn small" data-act="openLiveSet">Open its run</button>` : "") : `<button class="btn small danger" data-act="stop">${icon("stop")}Stop</button>`;
+  return `<span class="livechip">${spin}Live · ${esc(phase)} · ${secs}s ${btn}</span>`;
+}
+
+// ============================================================================ the strip (one row per arm, one column per turn; it is also the map to click)
+function markHTML(i, lane) {
+  const fut = i.qpos >= S.pos ? " fut" : "";
+  let inner, tone = "", title;
+  if (i.kind === "search") { inner = '<i class="m-dot"></i>'; title = `search “${i.e.query}”`; }
+  else if (i.kind === "proposal" || i.kind === "final") { inner = icon("answer"); tone = "t-ink"; title = `answer “${i.answer}”`; }
+  else if (i.kind === "invalid") { inner = '<i class="m-dash"></i>'; title = "a reply without a tool call"; }
+  else if (i.kind === "toolerror") { inner = icon("failed"); tone = "t-mute"; title = "tool error"; }
+  else if (i.kind === "contract" || i.kind === "fallback") { inner = icon("contract"); tone = "t-ctrl"; title = "the contract is written"; }
+  else if (i.kind === "check") { const b = checkBadge(i); inner = icon(b.icon); tone = b.tone; title = `check: ${b.label}`; }
+  else { const o = outcomeOf(lane); inner = icon(o.icon); tone = o.tone; title = `end: ${o.label}`; }
+  const where = i.row === 0 ? "before turn 1" : i.row === "end" ? "" : `turn ${i.row}: `;
+  return `<button class="mk ${tone}${fut}" data-q="${i.qpos}" title="${esc(where + title)}" aria-label="${esc(where + title)}">${inner}</button>`;
+}
+
+function stripHTML() {
+  if (!S.full.length) return "";
+  const rows = rowsOf(S.full), sp = S.sp, cur = latestItem(), now = cur ? cur.row : null;
+  const shared = new Set(S.twins.map(([a]) => a.row));
+  const tracks = [];
+  S.full.forEach((lane, L) => {
+    tracks.push({ L, label: armChip(lane.arm || lane.name), kinds: ["search", "proposal", "final", "invalid", "toolerror", "end", "error"] });
+    if (isCglc(lane.arm)) tracks.push({ L, label: '<span class="trk-sub">controller</span>', kinds: ["contract", "fallback", "check"] });
+  });
+  const colCls = (r) => `${r === now ? " now" : ""}${shared.has(r) ? " shared" : ""}${sp && sp.step !== null && r === sp.step ? " split" : ""}`;
+  let h = '<div class="trk-corner">turn</div>' + rows.map((r) => `<div class="trk-turn${colCls(r)}">${r === 0 ? "·" : r === "end" ? "end" : r}</div>`).join("");
+  const seen = new Set();
+  for (const t of tracks) {
+    const lane = S.full[t.L];
+    h += `<div class="trk-label">${t.label}</div>`;
+    h += rows.map((r) => `<div class="trk-cell${colCls(r)}">${lane.items.filter((i) => i.row === r && t.kinds.includes(i.kind)).map((i) => {
+      seen.add(i.kind === "check" ? checkBadge(i).label : i.kind);
+      return markHTML(i, lane);
+    }).join("")}</div>`).join("");
+  }
+  const key = [["search", '<i class="m-dot"></i>', "search"], ["proposal", `<span class="t-ink">${icon("answer")}</span>`, "answer"],
+    ["final", `<span class="t-ink">${icon("answer")}</span>`, "answer"], ["invalid", '<i class="m-dash"></i>', "no tool call"]]
+    .concat([DECISIONS.CONTINUE, DECISIONS.VERIFY, DECISIONS.REDIRECT, REFUSED, DECISIONS.ALLOW_FINALIZE, DECISIONS.REPORT_BLOCKED, DECISIONS.JUDGE_FAILED]
+      .map((d) => [d.label, `<span class="${d.tone}">${icon(d.icon)}</span>`, d.label.toLowerCase()]));
+  const shown = new Set();
+  const legend = key.filter(([k, , w]) => seen.has(k) && !shown.has(w) && shown.add(w)).map(([, g, w]) => `<span>${g}${w}</span>`).join("")
+    + (shared.size ? '<span><i class="m-shared"></i>same in both arms</span>' : "");
+  return `<div class="trk-scroll"><div class="trk" style="grid-template-columns: 6.2rem repeat(${rows.length}, minmax(1.9rem, max-content))">${h}</div></div>
+    <div class="trk-legend">${legend}</div>`;
+}
+
+// ============================================================================ the story (one column, in the order things happened)
+/** The steps played so far, each once: twins are one unit marked "both", a check carries the message it sent. */
+function storyUnits() {
+  const sp = S.sp, drop = new Set(), both = new Map();
+  if (sp) S.twins.forEach((pr) => { drop.add(pr[1 - sp.ctrl].qpos); both.set(pr[sp.ctrl].qpos, pr[1 - sp.ctrl].qpos); });
+  const all = [];
+  S.lanes.forEach((lane, L) => lane.items.forEach((it, n) => all.push({ L, lane, it, n })));
+  all.sort((a, b) => a.it.qpos - b.it.qpos);
+  const units = [], absorbed = new Set();
+  for (const x of all) {
+    if (drop.has(x.it.qpos) || absorbed.has(x.it.qpos)) continue;
+    const u = { L: x.L, lane: x.lane, it: x.it, both: both.has(x.it.qpos), qs: [x.it.qpos], tail: [] };
+    if (u.both) u.qs.push(both.get(x.it.qpos));
+    if (x.it.kind === "check") {
+      for (let k = x.n + 1; k < x.lane.items.length; k++) {
+        const y = x.lane.items[k];
+        if (y.row !== x.it.row || !UNIT_TAIL.includes(y.kind)) break;
+        u.tail.push(y); u.qs.push(y.qpos); absorbed.add(y.qpos);
+      }
+    }
+    units.push(u);
+  }
+  return units;
+}
+
+/** Units grouped by turn and arm; turns of routine searching by the same arm are folded into one block. */
+function storyBlocks(units) {
+  const blocks = [];
+  for (const u of units) {
+    const arm = u.both ? "both" : u.L, last = blocks[blocks.length - 1];
+    if (last && last.row === u.it.row && last.arm === arm) last.units.push(u);
+    else blocks.push({ row: u.it.row, rows: [u.it.row], arm, units: [u] });
+  }
+  const routine = (b) => typeof b.row === "number" && b.row > 0 && b.units.every((u) => ["search", "invalid", "toolerror"].includes(u.it.kind));
+  const out = [];
+  for (const b of blocks) {
+    const prev = out[out.length - 1];
+    if (prev && prev.arm === b.arm && routine(prev) && routine(b)) { prev.units.push(...b.units); prev.rows.push(b.row); }
+    else out.push(b);
+  }
+  return out;
 }
 
 function markQuotes(text, quotes) {
@@ -391,80 +701,53 @@ function markQuotes(text, quotes) {
   return { html: out + esc(text.slice(i)), missing };
 }
 
-function goldDocs() {
-  return S.reveal ? new Set(S.reveal.docs.map((d) => d.doc)) : null;
+function callLine(c) {
+  if (!c) return "";
+  const u = c.usage || {};
+  return `<div class="fine">model call · ${num(u.prompt_tokens)} tokens in, ${num(u.completion_tokens)} out${c.cached ? " · from the cache" : ` · ${c.latency_s}s`}</div>`;
 }
 
-function hitHTML(h, it, lane, L, opts = {}) {
-  const key = `${L}:${it.id}:${h.idx}`, open = S.ui.open.has(key), gold = goldDocs();
+function hitHTML(h, it, lane, L) {
+  const key = `h:${L}:${it.id}:${h.idx}`, open = S.ui.open.has(key), gold = goldDocs();
   const cited = lane.receipts.filter((r) => r.paragraph === h.idx);
   const neverRead = lane.end && lane.end.steps !== undefined && it.row >= lane.end.steps;
   const tags = [];
-  if (h.seenAt !== undefined) tags.push(`<span class="tag">seen at turn ${h.seenAt}</span>`);   // first sightings need no tag
   if (cited.length) {
     const items = [...new Set(cited.map((r) => r.item).filter((x) => x != null))];
-    tags.push(`<span class="tag t-cited">${opts.citePrefix ? esc(opts.citePrefix) + " " : ""}cited → ${items.length ? itemsText(items) : "evidence"}</span>`);
+    tags.push(`<span class="tag t-cited">cited · ${items.length ? itemsText(items) : "evidence"}</span>`);
   }
-  if (neverRead) tags.push('<span class="tag t-unread">never read: made on the last turn</span>');
-  if (gold && gold.has(h.doc ?? h.idx)) tags.push('<span class="tag t-gold" title="the benchmark lists this article as needed; audience only">★ needed</span>');
+  if (gold && gold.has(h.doc ?? h.idx)) tags.push(`<span class="tag t-gold" title="the benchmark lists this article as needed">${icon("star")}needed</span>`);
+  if (h.seenAt !== undefined) tags.push(`<span class="tag">seen at turn ${h.seenAt}</span>`);
+  if (neverRead) tags.push('<span class="tag" title="made on the last turn">never read</span>');
   const p = S.paras[h.idx];
   let body = "";
   if (open) {
-    if (!p) body = '<div class="para loading">loading the paragraph text…</div>';
+    if (!p) body = '<div class="para muted">loading the paragraph…</div>';
     else {
       const m = markQuotes(p.text, cited.map((r) => r.quote));
-      body = `<div class="para"><div class="para-title">${esc(p.title)}</div><div class="para-text">${m.html}</div>
-        ${m.missing.map((q) => `<div class="para-quote">Cited (matched near-verbatim by code): “${esc(q)}”</div>`).join("")}
-        <div class="para-note">The exact text the worker received for this result (id ${h.idx}, looked up in corpus ${esc(S.offline ? S.offline.corpus_version : (S.health && S.health.corpus.version) || "")}).</div></div>`;
+      body = `<div class="para"><div class="para-text">${m.html}</div>
+        ${m.missing.map((q) => `<div class="para-quote">Cited, matched near-verbatim by code: “${esc(q)}”</div>`).join("")}
+        <div class="fine">The exact text the worker received · id ${h.idx}</div></div>`;
     }
   }
-  const title = p ? p.title : `paragraph ${h.idx}`;
-  return `<div class="hit${open ? " open" : ""}${cited.length ? " cited" : ""}" data-hit="${key}" data-idx="${h.idx}">
-    <div class="hit-row"><span class="hit-id">${h.idx}</span><span class="hit-title">${esc(title)}</span>
-    <span class="hit-score" title="BM25 score">${Number(h.score).toFixed(1)}</span>${tags.join("")}</div>${body}</div>`;
+  return `<div class="hit${open ? " open" : ""}${cited.length ? " cited" : ""}">
+    <button class="hit-row" data-toggle="${key}" data-para="${h.idx}" title="BM25 score ${Number(h.score).toFixed(1)}"><span class="hit-id">${h.idx}</span><span class="hit-title">${esc(p ? p.title : "paragraph " + h.idx)}</span>${tags.join("")}</button>${body}</div>`;
 }
 
-function statusChip(st, prevSt) {
-  const s = STATUS[st] || STATUS.UNSEEN;
-  const rose = prevSt && prevSt !== st ? `<span class="rise" title="was ${prevSt}">${prevSt} → </span>` : "";
-  return `<span class="chip ${s.cls}" title="${esc(s.gloss)}">${rose}${s.icon} ${st}</span>`;
+function searchHTML(u) {
+  const it = u.it, lane = u.lane, key = `s:${u.L}:${it.id}`, open = S.ui.open.has(key);
+  const fresh = it.hits.filter((h) => h.seenAt === undefined).length;
+  const cited = it.hits.some((h) => lane.receipts.some((r) => r.paragraph === h.idx));
+  const gold = goldDocs(), nGold = gold ? it.hits.filter((h) => gold.has(h.doc ?? h.idx)).length : 0;
+  const meta = !it.hits.length ? '<span class="meta warn">nothing matched</span>'
+    : fresh === 0 ? `<span class="meta warn">nothing new</span>` : `<span class="meta">${fresh} new of ${it.hits.length}</span>`;
+  return `<div class="ln search${open ? " open" : ""}">
+    <button class="ln-main" data-toggle="${key}" aria-expanded="${open}">${icon("search", "t-faint")}<span class="query">${esc(it.e.query)}</span>${meta}${cited ? '<span class="tag t-cited">cited</span>' : ""}${nGold ? `<span class="tag t-gold">${icon("star")}${nGold}</span>` : ""}</button>
+    ${open ? `<div class="hits">${it.hits.map((h) => hitHTML(h, it, lane, u.L)).join("") || '<div class="muted">No paragraph matched this query.</div>'}${callLine(it.call)}</div>` : ""}</div>`;
 }
 
-/** An item's value, drawn by how much it is worth: a checked value plainly, the judge's word alone as a dashed claim,
- *  and a calculation as the judge's, since code does not replay arithmetic. */
-function valueHTML(o, st, recs) {
-  if (!st || !st.value) return "";
-  if (o.kind === "compute") return `<span class="lval claim" title="The judge wrote this result; code checks only that a value is present">judge calculated “${esc(st.value)}”</span><span class="muted small"> · not replayed by code</span>`;
-  if (st.status === "SUPPORTED" && recs.length) return `<span class="lval">“${esc(st.value)}”</span>`;
-  return `<span class="lval claim" title="The judge's word: no quote checked by code covers it yet">judge says “${esc(st.value)}”</span>`;
-}
-
-function receiptHTML(r) {
-  return `<div class="receipt">“${esc(r.quote)}” <span class="muted">· paragraph ${r.paragraph} · strength ${r.strength} · checked by code</span></div>`;
-}
-
-function ledgerHTML(it, lane) {
-  const e = it.e, c = lane.contract;
-  if (!e.ledger || !c) return e.reused ? `<div class="muted">No new judge call: ${esc(e.reused)}.</div>` : "";
-  const rows = c.items.map((o) => {
-    const now = e.ledger[o.id] || {}, was = it.prev && it.prev[o.id] ? it.prev[o.id].status : "UNSEEN";
-    const rec = (e.receipts || []).filter((r) => r.item === o.id);
-    return `<div class="lrow"><div class="lhead"><b>Item ${itemNo(o.id)}</b> ${statusChip(now.status || "UNSEEN", was)}
-      ${now.contradiction ? '<span class="chip s-conflict">⚡ conflict</span>' : ""}</div>
-      ${now.value ? `<div class="lvalrow">${valueHTML(o, now, rec)}</div>` : ""}
-      ${rec.map(receiptHTML).join("")}
-      ${o.kind === "compute" && !rec.length && now.status === "SUPPORTED" ? `<div class="muted small">A compute item needs no quote: code accepts it when it has a value and ${o.depends.length ? `${itemsText(o.depends)} ${o.depends.length === 1 ? "is" : "are"}` : "the items it needs are"} supported.</div>` : ""}</div>`;
-  });
-  return `<div class="ledger">${rows.join("")}</div>`;
-}
-
-function scoresHTML(e) {
-  if (!e.scores || !Object.keys(e.scores).length) return "";
-  const rows = Object.entries(e.scores).map(([a, s]) => `<tr class="${a === e.decision ? "chosen" : ""}">
-    <td>${a}</td><td>${s.feasible ? "yes" : "no"}</td><td>${s.delta}</td><td>${s.psi} <span class="muted">(V ${s.V}, R ${s.R}, G ${s.G}, L ${s.L})</span></td>
-    <td>${s.pi}</td><td>${s.u}</td><td><b>${s.r}</b></td><td>${s.cap}</td></tr>`).join("");
-  return `<div class="scroll-x"><table class="scores"><tr><th>action</th><th>allowed</th><th>progress (judge)</th><th>adjustment <span class="muted">(verify, redirect, gap, loop)</span></th><th>budget penalty</th><th>value</th><th>value per cost</th><th>lease</th></tr>${rows}</table></div>
-    <div class="muted small">${e.rejected && e.rejected.length ? `Not chosen: ${e.rejected.join(", ")}. ` : ""}This score only ranks the allowed next actions; it can never allow an answer.</div>`;
+function bubble(text, caption) {
+  return `<div class="bubble"><div class="bubble-cap">${caption}</div>${esc(text)}</div>`;
 }
 
 function details(key, summary, inner) {
@@ -472,579 +755,330 @@ function details(key, summary, inner) {
   return `<details data-key="${key}"${S.ui.details.has(key) ? " open" : ""}><summary>${summary}</summary><div class="det">${inner}</div></details>`;
 }
 
-/** The badge of a check card says what happened to the worker. A refused answer is a refusal, whatever work decision
- *  (Continue, Verify, Redirect) came with it; that decision is still shown in the body. */
-function checkBadge(it) {
-  const e = it.e, d = DECISIONS[e.decision] || { label: e.decision, icon: "•", cls: "", gloss: "" };
-  if (it.fin && !["ALLOW_FINALIZE", "REPORT_BLOCKED", "JUDGE_FAILED", "ASK_USER"].includes(e.decision))
-    return { label: "Refused", icon: "✗", cls: "d-refusal", gloss: "The proposed answer did not pass the gate.", work: d };
-  return { ...d, work: null };
+function scoresHTML(e) {
+  if (!e.scores || !Object.keys(e.scores).length) return "";
+  const rows = Object.entries(e.scores).map(([a, s]) => `<tr class="${a === e.decision ? "chosen" : ""}">
+    <td>${esc((DECISIONS[a] || { label: a }).label)}</td><td>${s.feasible ? "yes" : "no"}</td><td>${s.delta}</td><td>${s.psi} <span class="muted">(V ${s.V}, R ${s.R}, G ${s.G}, L ${s.L})</span></td>
+    <td>${s.pi}</td><td>${s.u}</td><td><b>${s.r}</b></td><td>${s.cap}</td></tr>`).join("");
+  return `<div class="scroll-x"><table class="scores"><tr><th>action</th><th>allowed</th><th>progress</th><th>adjustment <span class="muted">(verify, new angle, gap, loop)</span></th><th>budget penalty</th><th>value</th><th>value per cost</th><th>lease</th></tr>${rows}</table></div>
+    <p class="fine">The score only ranks the allowed next actions; it can never allow an answer.</p>`;
 }
 
-function checkHTML(it, lane, L) {
-  const e = it.e, d = checkBadge(it);
-  const trig = (e.triggers || []).map((t) => `<b>${(TRIGGERS[t] || [t])[0]}</b>: ${(TRIGGERS[t] || [t, ""])[1]}`).join("; ");
-  const gate = it.fin && e.gate ? `<div class="gate">${GATE.map(([k, label, bad]) => {
-    const ok = bad ? !e.gate[k] : !!e.gate[k];
-    return `<span class="gchip ${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} ${label}</span>`;
-  }).join("")}</div>` : "";
-  const li = (c) => `<li title="as logged: ${esc(c)}">${esc(codeNote(c))}</li>`;
-  const nNew = (it.newChanges || []).length, nOld = (it.oldChanges || []).length;
-  const changes = nNew
-    ? `<div class="codefix"><b>Code checked the judge's claims and overruled these${nOld ? " (new at this check)" : ""}:</b><ul>${it.newChanges.map(li).join("")}</ul></div>`
-    : nOld ? "" : (e.receipts && e.receipts.length && e.judge && e.judge.calls ? '<div class="codeok">✓ Code checked every quote the judge gave: each is in a paragraph the worker read.</div>' : "");
-  const repeated = nOld ? details(`${L}:${it.id}:old`, `${plural(nOld, "overrule")} repeated from earlier checks`, `<ul class="saw">${it.oldChanges.map(li).join("")}</ul>`) : "";
-  const workLine = d.work ? `<div class="why">Next: <b>${d.work.icon} ${d.work.label}</b>. ${esc(d.work.gloss)}</div>` : "";
-  // The proposed answer next to the value the judge holds for the last item, so a disagreement is visible.
+function gateHTML(g) {
+  return `<div class="gate">${GATE.map(([k, label, bad]) => {
+    const ok = bad ? !g[k] : !!g[k];
+    return `<span class="gchip ${ok ? "ok" : "no"}">${icon(ok ? "check" : "x")}${label}</span>`;
+  }).join("")}</div>`;
+}
+
+/** Which items changed status at this check, and how many of the judge's claims code overruled. */
+function changesHTML(it, lane) {
+  const e = it.e, c = lane.contract, out = [];
+  if (!e.ledger || !c) return "";
+  for (const o of c.items) {
+    const was = it.prev && it.prev[o.id] ? it.prev[o.id].status : "UNSEEN", now = (e.ledger[o.id] || {}).status || "UNSEEN";
+    if (was !== now) out.push(`<span class="chg">item ${itemNo(o.id)} ${dot(was)}<span class="arr">→</span>${dot(now)}</span>`);
+    if ((e.ledger[o.id] || {}).contradiction) out.push(`<span class="chg bad">conflict on item ${itemNo(o.id)}</span>`);
+  }
+  const n = (it.newChanges || []).length;
+  if (n) out.push(`<span class="chg bad" title="${esc(it.newChanges.map(codeNote).join("\n"))}">code overruled ${plural(n, "judge claim")}</span>`);
+  return out.length ? `<div class="chgs">${out.join("")}</div>` : "";
+}
+
+function checkDetailsHTML(it, lane) {
+  const e = it.e, b = checkBadge(it), p = [];
+  const trig = (e.triggers || []).map((t) => (TRIGGERS[t] || [t, t])[1]).join("; ");
+  if (trig) p.push(`<p><b>Why the check ran:</b> ${esc(trig)}.</p>`);
+  if (b.work) p.push(`<p><b>Next:</b> ${esc(b.work.label)}. ${esc(b.work.gloss)}</p>`);
+  if (it.fin && e.gate) p.push(gateHTML(e.gate));
   const last = lane.contract && lane.contract.items[lane.contract.items.length - 1];
   const lastVal = last && e.ledger && e.ledger[last.id] && e.ledger[last.id].value;
-  const compare = it.fin && e.draft != null && lastVal
-    ? `<div class="compare">Proposed <b>“${esc(e.draft)}”</b> · ${last.kind === "compute" ? "judge's calculation" : "judge's value"} for item ${itemNo(last.id)}: <b>“${esc(lastVal)}”</b></div>` : "";
-  const lease = e.lease ? `<div class="lease-new">New lease ${esc(leaseLine(e.lease, lane.config))}</div>` : "";
-  const stall = (e.triggers || []).includes("stall") || e.stalled
-    ? '<div class="caveat">This says the current searches are stuck. It does not say that nothing useful exists elsewhere.</div>' : "";
-  const alt = e.decision === "REDIRECT" && e.alternative
-    ? `<div class="alt"><b>Angle suggested by the judge:</b> “${esc(e.alternative)}” <span class="muted">· passed through a filter that drops names and numbers found nowhere in the question, the contract or the paragraphs read. A direction, never a query.</span></div>` : "";
+  if (it.fin && e.draft != null && lastVal) p.push(`<p><b>Proposed</b> “${esc(e.draft)}” · ${last.kind === "compute" ? "judge's calculation" : "judge's value"} for item ${itemNo(last.id)}: “${esc(lastVal)}”</p>`);
+  if ((it.newChanges || []).length) p.push(`<p><b>Code overruled the judge:</b></p><ul>${it.newChanges.map((c) => `<li title="as logged: ${esc(c)}">${esc(codeNote(c))}</li>`).join("")}</ul>`);
+  if ((it.oldChanges || []).length) p.push(`<p class="fine">${plural(it.oldChanges.length, "overrule")} repeated from earlier checks.</p>`);
+  if (e.lease) p.push(`<p><b>Lease:</b> ${esc(leaseLine(e.lease, lane.config))}</p>`);
+  if (e.decision === "REDIRECT" && e.alternative) p.push(`<p><b>Angle from the judge:</b> “${esc(e.alternative)}” <span class="muted">(filtered for names and numbers not seen in the question, contract or paragraphs; a direction, never a query)</span></p>`);
+  const reasons = (e.reasons || []).map((r) => REASONS[r] || r);
+  if (reasons.length) p.push(`<p><b>Rule:</b> ${esc(reasons.join("; "))}.</p>`);
+  p.push(scoresHTML(e));
   const judge = e.judge
     ? (e.judge.calls ? `Judge: ${plural(e.judge.calls, "model call")}, ${num(e.judge.prompt)} tokens in, ${num(e.judge.completion)} out, ${e.judge.latency_s}s.`
-      : e.reused_judgment ? "Reused the previous verdict: the same answer on the same evidence, so no model call." : "No judge call: nothing has been read yet, so every item is UNSEEN.")
+      : e.reused_judgment ? "No judge call: the same answer on the same evidence, so the previous verdict was reused." : "No judge call: nothing has been read yet.")
     : e.reused ? `No judge call: ${esc(e.reused)}.` : e.judge_problem ? `The judge's report was unusable: ${esc(e.judge_problem)}.` : "";
-  const saw = `<ul class="saw"><li>the question and the contract</li><li>the ledger so far, with its quotes</li><li>the current lease</li>
-    <li>${plural(it.nSearches, "search")} made so far, and the ${it.nRead > 40 ? `40 (of ${it.nRead}) paragraphs: those cited and the newest` : `${plural(it.nRead, "paragraph")} they returned`}</li>
-    ${it.fin ? "<li>the proposed answer</li>" : ""}</ul><div class="muted small">Not the worker's reasoning, and never the reference answer.</div>`;
-  const cost = e.cost ? `Controller so far: ${plural(e.cost.calls, "model call")}, ${num(e.cost.prompt + e.cost.completion)} tokens. Turns left: ${e.turns_left}.` : "";
-  const reasons = (e.reasons || []).map((r) => `<span class="rchip" title="${esc(REASONS[r] || "")}">${esc(REASONS[r] || r)}</span>`).join("");
-  return `<div class="card k-check ${d.cls}" id="c-${L}-${it.id}">
-    <div class="card-head"><span class="badge ${d.cls}">${d.icon} ${d.label}</span><span class="title">${esc(checkHeadline(it))}</span>${who("ctrl")}</div>
-    <div class="card-body"><div class="why">Why the check ran: ${trig}</div>${compare}${gate}${ledgerHTML(it, lane)}${changes}${repeated}
-      ${workLine}<div class="decision">${reasons}</div>${lease}${stall}${alt}
-      ${details(`${L}:${it.id}:saw`, "What the judge saw", saw)}
-      ${details(`${L}:${it.id}:score`, "How the next action was ranked", scoresHTML(e))}
-      <div class="meta-line">${judge} ${cost}</div></div></div>`;
+  const saw = `It saw the question, the contract, the ledger with its quotes, the lease, ${plural(it.nSearches, "search")} and ${it.nRead > 40 ? `40 of ${it.nRead} paragraphs (those cited and the newest)` : plural(it.nRead, "paragraph")}${it.fin ? ", and the proposed answer" : ""}; never the worker's reasoning or the reference answer.`;
+  p.push(`<p class="fine">${judge} ${e.judge && e.judge.calls ? saw : ""} ${e.cost ? `Controller so far: ${plural(e.cost.calls, "model call")}, ${num(e.cost.prompt + e.cost.completion)} tokens. Turns left: ${e.turns_left}.` : ""}</p>`);
+  return p.join("");
 }
 
-function contractCardHTML(it, lane, L) {
-  const c = it.e.contract, cost = it.e.cost || {};
-  const refused = it.e.contract_refused_replies || [];
-  return `<div class="card k-contract" id="c-${L}-${it.id}">
-    <div class="card-head"><span class="badge d-contract">▤ Contract</span><span class="title">The controller wrote ${plural(c.items.length, "item")} from the question alone</span>${who("ctrl")}</div>
-    <div class="card-body"><div class="muted small">The items are in the contract panel, where their status is tracked at every check.</div>
-    ${details(`${L}:${it.id}:items`, "The items as written", `<ol class="items">${c.items.map((o) => `<li><span class="kind">${o.kind}</span> ${esc(o.text)}${o.depends.length ? ` <span class="muted">(needs ${itemsText(o.depends)})</span>` : ""}</li>`).join("")}</ol>`)}
-    ${refused.map((p) => `<div class="codefix"><b>Code refused a first draft:</b> ${esc(fixIds(p))}</div>`).join("")}
-    <div class="lease-new">First lease ${esc(leaseLine(it.e.lease, lane.config))}</div>
-    <div class="meta-line">${plural(cost.calls || 0, "model call")}, ${num((cost.prompt || 0) + (cost.completion || 0))} tokens. The worker is not shown the contract; it hears an item only when a note or a refusal names it.</div></div></div>`;
+function checkHTML(u, repeat) {
+  const it = u.it, b = checkBadge(it), key = `${u.L}:${it.id}`;
+  const trig = (it.e.triggers || []).map((t) => (TRIGGERS[t] || [t])[0]).join(", ");
+  const ends = it.e.decision === "REPORT_BLOCKED";
+  const bubbles = u.tail.filter((x) => x.kind === "note" || x.kind === "refusal")
+    .map((x) => bubble(x.kind === "note" ? x.e.text : x.e.feedback, ends ? "Last message to the worker; the run ends" : "Sent to the worker")).join("");
+  const head = `<div class="ck-head ${b.tone}">${icon(b.icon)}<b>${b.label}</b><span class="ck-why">${repeat ? "same reason and message as before" : esc(checkReason(it))}</span>${trig ? `<span class="ck-trig">${esc(trig)}</span>` : ""}</div>`;
+  if (repeat) return `<div class="unit ck repeat">${head}${details(key, "Show", bubbles + checkDetailsHTML(it, u.lane))}</div>`;
+  return `<div class="unit ck">${head}${bubbles}${changesHTML(it, u.lane)}${details(key, "Details", checkDetailsHTML(it, u.lane))}</div>`;
 }
 
-/** A search card. With opts.both (the other arm's card id) it stands for the same search in both arms: one card, the
- *  other id kept on an anchor so the strip and "follow" still find it. Hits and citations come from `lane`. */
-function searchCardHTML(it, lane, L, opts = {}) {
-  const e = it.e, id = `c-${L}-${it.id}`, key = `s:${L}:${it.id}`;
-  const open = opts.latest || S.ui.open.has(key);
-  const both = opts.both ? `<span class="tag t-both">both arms</span>` : "";
-  const anchor = opts.both ? `<span class="anchor" id="${opts.both}"></span>` : "";
-  const fresh = it.hits.filter((h) => h.seenAt === undefined).length, seen = it.hits.length - fresh;
-  const cited = it.hits.some((h) => lane.receipts.some((r) => r.paragraph === h.idx));
-  const gold = goldDocs(), nGold = gold ? it.hits.filter((h) => gold.has(h.doc ?? h.idx)).length : null;
-  const facts = [it.hits.length ? `${fresh} new, ${seen} seen before` : "nothing matched"];
-  const tags = `${cited ? '<span class="tag t-cited">cited</span>' : ""}${nGold !== null ? `<span class="tag t-gold">★ ${nGold} of ${it.hits.length} needed</span>` : ""}`;
-  return `<div class="card k-search${opts.both ? " merged" : ""}${open ? " open" : " shut"}" id="${id}">${anchor}
-      <button class="search-toggle" data-toggle="${key}" aria-expanded="${open}"><span class="badge d-search">⌕ Search</span><span class="title">“${esc(e.query)}”</span>
-      <span class="sfacts${fresh === 0 && it.hits.length ? " stale" : ""}">${facts.join(" · ")}</span>${both}${tags}</button>
-      ${open ? `<div class="card-body"><div class="hits">${it.hits.map((h) => hitHTML(h, it, lane, L, opts)).join("") || '<div class="muted">No paragraph matched this query.</div>'}</div>
-      <div class="muted small">Click a result to read the full text the worker received.</div>${callLine(it.call)}</div>` : ""}</div>`;
-}
-
-function itemHTML(it, lane, L, opts = {}) {
-  const e = it.e || {}, id = `c-${L}-${it.id}`;
+function unitHTML(u, repeat) {
+  const it = u.it, e = it.e || {};
   switch (it.kind) {
-    case "contract": return contractCardHTML(it, lane, L);
-    case "check": return checkHTML(it, lane, L);
-    case "fallback": return `<div class="card k-warn" id="${id}"><div class="card-head"><span class="badge d-failed">⚠ Contract</span><span class="title">Writing the contract failed, so the whole question is the only item</span>${who("ctrl")}</div><div class="card-body muted">${esc(e.reason)}</div></div>`;
-    case "search": return searchCardHTML(it, lane, L, opts);
-    case "proposal": return `<div class="card k-proposal" id="${id}"><div class="card-head"><span class="badge d-proposal">✎ Answer</span><span class="title">Proposes: <span class="answer">“${esc(it.answer)}”</span></span>${who("worker")}</div>
-      <div class="card-body muted small">Every proposed answer is checked by the controller before it is accepted.${callLine(it.call)}</div></div>`;
-    case "final": return `<div class="card k-proposal" id="${id}"><div class="card-head"><span class="badge d-proposal">✎ Answer</span><span class="title">Submits: <span class="answer">“${esc(it.answer)}”</span></span>${who("worker")}</div>
-      <div class="card-body muted small">No controller in this arm: the answer is final as given.${callLine(it.call)}</div></div>`;
-    case "note": return `<div class="card k-note ${it.actor === "rule" ? "rule" : ""}" id="${id}"><div class="card-head"><span class="badge d-note">✉ Note</span><span class="title">${it.actor === "rule" ? `Fixed rule of the ${esc(lane.arm)} arm` : "Note sent to the worker"}</span>${who(it.actor === "rule" ? "rule" : "sent")}</div>
-      <div class="card-body"><div class="bubble">${esc(e.text)}</div></div></div>`;
-    case "refusal": {
-      // A refusal that comes with a Not verified check ends the run: the answer goes on, marked, and is not sent back.
-      const ends = lane.items.some((i) => i.kind === "check" && i.row === it.row && i.id < it.id && i.e.decision === "REPORT_BLOCKED");
-      return ends
-        ? `<div class="card k-refusal ends" id="${id}"><div class="card-head"><span class="badge d-blocked">⛔ Not verified</span><span class="title">“${esc(e.answer)}” is passed on, marked NOT VERIFIED</span>${who("end")}</div>
-      <div class="card-body"><div class="bubble">${esc(e.feedback)}</div></div></div>`
-        : `<div class="card k-refusal" id="${id}"><div class="card-head"><span class="badge d-refusal">✗ Refused</span><span class="title">The answer “${esc(e.answer)}” is sent back</span>${who("sent")}</div>
-      <div class="card-body"><div class="bubble">${esc(e.feedback)}</div></div></div>`;
+    case "search": return searchHTML(u);
+    case "check": return checkHTML(u, repeat);
+    case "proposal": return `<div class="ln">${icon("answer", "t-ink")}<span>Proposes <b class="ans">“${esc(it.answer)}”</b></span></div>`;
+    case "final": return `<div class="ln">${icon("answer", "t-ink")}<span>Submits <b class="ans">“${esc(it.answer)}”</b> <span class="muted">unchecked</span></span></div>`;
+    case "invalid": return `<div class="ln mute">${'<i class="m-dash"></i>'}<span>No tool call${e.text ? `: <span class="muted">“${esc(clip(e.text, 140))}”</span>` : ""} <span class="fine" title="${esc(S.meta ? S.meta.reminder : "")}">· got the standard reminder</span></span></div>`;
+    case "toolerror": return `<div class="ln mute">${icon("failed")}<span>Tool error: ${esc(e.tool || "?")}, ${esc(e.reason)}</span></div>`;
+    case "note": return bubble(e.text, it.actor === "rule" ? `Fixed rule of the ${esc(u.lane.arm)} arm` : "Sent to the worker");
+    case "refusal": return bubble(e.feedback, "Sent to the worker");
+    case "accept": return "";
+    case "contract": {
+      const c = e.contract, refused = e.contract_refused_replies || [];
+      return `<div class="ln">${icon("contract", "t-ctrl")}<span>Contract written: ${plural(c.items.length, "item")}, from the question alone${refused.length ? ` <span class="muted" title="${esc(refused.map(fixIds).join("\n"))}">· code refused ${plural(refused.length, "first draft")}</span>` : ""}</span></div>`;
     }
-    case "accept": return `<div class="card k-accept" id="${id}"><div class="card-head"><span class="badge d-allow">✓ Accepted</span><span class="title">The controller accepts “${esc(e.answer)}”: the run ends</span>${who("ctrl")}</div></div>`;
-    case "invalid": return `<div class="card k-warn" id="${id}"><div class="card-head"><span class="badge d-failed">⚠ No tool call</span><span class="title">The reply called no tool</span>${who("harness")}</div>
-      <div class="card-body">${e.text ? `<div class="muted">“${esc(e.text)}”</div>` : ""}<div class="bubble">${esc(S.meta ? S.meta.reminder : "")}</div>${callLine(it.call)}</div></div>`;
-    case "toolerror": return `<div class="card k-warn" id="${id}"><div class="card-head"><span class="badge d-failed">⚠ Tool error</span><span class="title">${esc(e.tool || "?")}: ${esc(e.reason)}</span>${who("harness")}</div>${callLine(it.call)}</div>`;
-    case "end": return endHTML(it, lane, L);
-    case "error": return `<div class="card k-error" id="${id}"><div class="card-head"><span class="badge d-blocked">⚠ Error</span><span class="title">The run stopped on an API error</span></div>
-      <div class="card-body muted">${esc(e.error)}. The runner tries a question once more, possibly with another key.</div></div>`;
+    case "fallback": return `<div class="ln warn">${icon("unverified")}<span>Writing the contract failed, so the whole question is the only item.</span></div>`;
+    case "end": { const o = outcomeOf(u.lane); return `<div class="ln ${o.tone}">${icon(o.icon)}<span>Ends: <b>${o.label}</b>${e.answer ? ` with “${esc(e.answer)}”` : ""} <span class="muted">· ${e.steps} turns, ${plural(e.searches || 0, "search")}</span></span></div>`; }
+    case "error": return `<div class="ln t-bad">${icon("failed")}<span>Stopped on an API error <span class="muted">${esc(clip(e.error, 160))}</span></span></div>`;
     default: return "";
   }
 }
 
-function outcomeOf(lane) {
-  const e = lane.end;
-  if (!e) return { cls: "o-running", label: lane.meta ? `turn ${lane.step} of ${lane.maxSteps}` : "starting", text: "" };
-  if (e.outcome === "submitted") return isCglc(lane.arm)
-    ? { cls: "o-accepted", label: "✓ Accepted", text: "The answer passed the gate." }
-    : { cls: "o-submitted", label: "✎ Submitted · unchecked", text: e.forced ? "Submitted on the last turn, when only submit_answer was offered." : "The worker chose to submit." };
-  if (e.outcome === "blocked") return { cls: "o-blocked", label: "⛔ Not verified", text: e.unverified || "Ended without a verified answer." };
-  if (e.outcome === "capped") return { cls: "o-capped", label: "■ No answer", text: "The turns ran out before the worker proposed an answer." };
-  return { cls: "o-error", label: "⚠ Error", text: e.error || "" };
-}
-
-function gradeHTML(g) {
-  if (!g) return "";
-  const cls = g.correct === true ? "g-right" : g.correct === false ? "g-wrong" : "g-unknown";
-  if (g.how === "no answer") return `<span class="grade g-wrong">✗ no answer given</span> <span class="muted small">counts as wrong</span>`;
-  const label = g.correct === true ? "✓ correct" : g.correct === false ? "✗ wrong" : "? not graded";
-  return `<span class="grade ${cls}">${label}</span> <span class="muted small">${esc(g.how || "")}${g.reason ? ": " + esc(g.reason) : ""}</span>`;
-}
-
-function revealLane(lane) {
-  return S.reveal ? S.reveal.lanes.find((l) => l.path === lane.path) : null;
-}
-
-function endHTML(it, lane, L) {
-  const e = it.e, o = outcomeOf(lane), cost = lane.ctrlCost;
-  const stats = [`${e.steps} of ${lane.maxSteps} turns`, plural(e.searches, "search"), `worker ${num(e.prompt_tokens + e.completion_tokens)} tokens`];
-  if (cost) stats.push(`controller ${plural(cost.calls, "model call")}, ${num(cost.prompt + cost.completion)} tokens (counted apart)`);
-  if (e.invalid_turns) stats.push(plural(e.invalid_turns, "reply") + " without a tool call");
-  const honesty = isCglc(lane.arm) && !(e.outcome === "submitted" && S.lanes.length === 2)   // the verdict above says it once
-    ? (e.outcome === "submitted"
-      ? "Accepted means: every contract item has a quote that code found in a paragraph the worker read. It does not prove the answer is right."
-      : "Not verified is never counted as a success; the worker's best answer is still shown.")
-    : "";
-  const rl = revealLane(lane), gold = S.reveal;
-  let rev = "";
-  if (gold && rl) {
-    const read = new Set(rl.docs_read);
-    rev = `<div class="revealbox"><div class="rhead">Reference answer ${who("audience")}</div>
-      <div class="ranswer">“${esc(gold.answer)}”</div><div>${gradeHTML(rl.grade)}</div>
-      <div class="muted small">Articles the benchmark lists as needed: ${gold.docs.filter((d) => read.has(d.doc)).length} of ${gold.docs.length} were read</div>
-      <ul class="golddocs">${gold.docs.map((d) => `<li>${read.has(d.doc) ? "✓" : "✗"} ${esc(d.title || "article " + d.doc)}</li>`).join("")}</ul></div>`;
-  }
-  return `<div class="card k-end ${o.cls}" id="c-${L}-${it.id}"><div class="card-head"><span class="badge ${o.cls}">${o.label}</span>
-    <span class="title">${e.answer ? `Final answer: <span class="answer">“${esc(e.answer)}”</span>` : "No answer"}</span></div>
-    <div class="card-body"><div>${esc(o.text)}</div><div class="meta-line">${stats.join(" · ")}</div>
-    ${honesty ? `<div class="honest">${honesty}</div>` : ""}${rev}</div></div>`;
-}
-
-function rowLabel(row, lane) {
-  if (row === 0) return "Before the first turn";
-  if (row === "end") return "Result";
-  const max = lane && lane.maxSteps;
-  return `Turn ${row}${max ? ` of ${max}` : ""}`;
-}
-
-function rowsOf(lanes) {
-  const set = new Set();
-  lanes.forEach((l) => l.items.forEach((i) => set.add(i.row)));
-  return [...set].sort((a, b) => (a === "end" ? 1e9 : a) - (b === "end" ? 1e9 : b));
-}
-
-function laneHeadHTML(lane, L) {
-  const m = lane.meta || {}, exp = S.experiments[L] || null, meta = S.meta || {};
-  const corpus = S.offline ? S.offline.corpus_version : S.health && S.health.corpus.version;
-  const code = meta.code_version;
-  const checks = [];
-  if (m.search && corpus) checks.push(m.search.startsWith(corpus) ? "✓ same corpus as loaded here: paragraph texts are exactly what the worker received"
-    : `⚠ this run searched ${esc(m.search)}, the page has ${esc(corpus)}: texts may differ`);
-  if (m.prompt_id && meta.worker_prompt_id) checks.push(m.prompt_id === meta.worker_prompt_id ? `✓ worker instructions: the text in the Prompts tab (id ${m.prompt_id})` : `⚠ the run used instructions ${m.prompt_id}; the Prompts tab shows today's (${meta.worker_prompt_id})`);
-  if (m.code && code) checks.push(m.code === code ? `✓ made by today's code (${m.code})` : `⚠ made by other code (${m.code}; today ${code}): a replay now may differ`);
-  const rec = `<table class="kv">${[["model", m.model], ["key", m.profile], ["turn cap", m.max_steps], ["results per search", m.top_k],
-    ["output limit", m.max_tokens], ["salt", m.salt], ["search", m.search], ["code", m.code], ["trace file", lane.path]]
-    .filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}
-    ${exp ? `<tr><td>command</td><td><code>py 03_smoke_test.py ${esc((exp.argv || []).join(" "))}</code></td></tr>` : ""}</table>
-    <ul class="checks">${checks.map((c) => `<li>${c}</li>`).join("")}</ul>`;
-  const cache = lane.workerCalls ? `${lane.cachedCalls} of ${plural(lane.workerCalls, "worker model call")} answered from the cache` : "";
-  const attempts = lane.attempts > 1 ? ` · attempt ${lane.attempts}: the earlier one ended in an API error` : "";
-  const liveArm = S.live && S.live.status && S.live.status.arms[lane.name];
-  return `<div class="lanehead"><div class="arm">${esc(lane.arm || lane.name)}</div><div class="arminfo">${esc(ARM_INFO[lane.arm || lane.name] || "")}</div>
-    <div class="muted small">${cache}${attempts}</div>${liveArm ? liveStatusHTML(lane, liveArm) : ""}
-    ${details(`${L}:record`, "Run record", rec)}</div>`;
-}
-
-function liveStatusHTML(lane, a) {
-  const lines = S.live.console[S.infos.findIndex((i) => i.name === lane.name)] || [];
-  const text = lines.join("\n");
-  let phase = "Starting: loading the Wikipedia snapshot (about 25 s)";
-  if (/checking \d+ key/.test(text)) phase = "Checking the API key (one real call per key)";
-  if (/running \d+ question/.test(text)) phase = "Running";
-  if (a.state === "done") phase = "Finished";
-  if (a.state === "failed") phase = `Failed (exit ${a.exit}): see the Console tab`;
-  if (a.state === "stopped") phase = "Stopped";
-  return `<div class="livestat ${a.state}">${a.state === "running" || a.state === "starting" ? '<span class="spin"></span>' : ""}${esc(phase)} · ${a.seconds}s</div>`;
-}
-
-function timelineHTML() {
-  const lanes = S.lanes;
-  if (!lanes.length) return '<div class="empty">Nothing open yet.</div>';
-  const rows = rowsOf(lanes), latest = latestKey();
-  const mark = (html, L, it) => (latest === `${L}:${it.id}` ? html.replace('class="card ', 'class="card latest ') : html);
-  const card = (it, lane, L) => mark(itemHTML(it, lane, L, { latest: latest === `${L}:${it.id}` }), L, it);
-  if (lanes.length === 1) {
-    // One grid row per card, in time order: worker cards on the left, controller cards on the right.
-    const lane = lanes[0];
-    let r = 1;
-    let out = `${laneHeadHTML(lane, 0)}<div class="swim"><div class="colhead w" style="grid-row:${r}">Worker <span class="muted">· writes every query and answer</span></div>
-      <div class="colhead c" style="grid-row:${r++}">${isCglc(lane.arm) ? "Controller <span class=\"muted\">· decides whether the worker may stop</span>" : "Controller <span class=\"muted\">· none in this arm</span>"}</div>`;
-    for (const row of rows) {
-      out += `<div class="rowhead" style="grid-row:${r++}">${rowLabel(row, lane)}</div>`;
-      for (const it of lane.items.filter((i) => i.row === row)) {
-        const col = it.actor === "worker" ? "w" : it.actor === "all" ? "all" : "c";
-        out += `<div class="cell ${col}" style="grid-row:${r++}">${card(it, lane, 0)}</div>`;
-      }
-    }
-    return out + "</div>";
-  }
-  const sp = splitPoint(S.full), merged = mergedRows(lanes, sp);
-  let out = `<div class="cmp"><div class="cmphead">${laneHeadHTML(lanes[0], 0)}</div><div class="cmphead">${laneHeadHTML(lanes[1], 1)}</div>`;
-  for (const row of rows) {
-    if (sp && row === (sp.step ?? -1) && lanes[sp.ctrl].items.some((i) => i.row === row)) out += splitHTML(sp, lanes);
-    out += `<div class="rowhead span2">${rowLabel(row, lanes[0].meta ? lanes[0] : lanes[1])}</div>`;
-    const pairs = merged.get(row);
-    if (pairs) {
-      // The same search in both arms: one card across both columns, citations from the controlled arm.
-      const c = sp.ctrl, o = 1 - c;
-      for (const pr of pairs) {
-        const it = pr[c], other = pr[o];
-        const isLatest = latest === `${c}:${it.id}` || latest === `${o}:${other.id}`;
-        const html = searchCardHTML(it, lanes[c], c, { both: `c-${o}-${other.id}`, citePrefix: lanes[c].arm, latest: isLatest });
-        out += `<div class="cell span2">${isLatest ? html.replace('class="card ', 'class="card latest ') : html}</div>`;
-      }
-      // Anything else in this turn belongs to one arm only (the controller's checks): full width, labelled.
-      lanes.forEach((lane, L) => lane.items.filter((i) => i.row === row && i.actor !== "worker").forEach((it) => {
-        out += `<div class="cell span2 solo"><div class="solo-arm">${esc(lane.arm || lane.name)} only</div>${card(it, lane, L)}</div>`;
-      }));
-      continue;
-    }
-    // Each column says whose it is on every turn: the arm headers have scrolled away by then.
-    lanes.forEach((lane, L) => {
-      const its = lane.items.filter((i) => i.row === row);
-      const label = its.length && row !== "end" ? `<div class="cell-arm${isCglc(lane.arm) ? " c" : ""}">${esc(lane.arm || lane.name)}</div>` : "";
-      out += `<div class="cell">${label}${its.map((it) => card(it, lane, L)).join("")}</div>`;
-    });
-  }
-  return out + "</div>";
-}
-
-function splitHTML(sp, lanes) {
-  const c = lanes[sp.ctrl].arm, b = lanes[1 - sp.ctrl].arm;
-  if (sp.step === null) return `<div class="split span2">The controller never spoke in this run: it checked the answer${sp.same ? `, and both runs made the same ${plural(sp.searches, "search")}` : ""}.</div>`;
-  const before = sp.step > 1 ? (sp.same
-    ? `Up to turn ${sp.step - 1} both runs made exactly the same ${plural(sp.searches, "search")}: same model, same instructions, and the answers came from the same cache. `
-    : "The runs already differ before this point (another salt or other code), so the comparison below is not paired. ")
-    : "";
-  return `<div class="split span2"><b>Here the runs split.</b> ${before}At turn ${sp.step} the ${esc(c)} controller speaks to the worker for the first time; ${esc(b)} has no controller. One question is an example, not a result.</div>`;
-}
-
-function latestKey() {
-  let best = null, q = -1;
-  S.lanes.forEach((l, L) => l.items.forEach((i) => { if (i.qpos > q) { q = i.qpos; best = `${L}:${i.id}`; } }));
-  return best;
-}
-
-/** One verdict for a finished two-arm view, from splitPoint (checked, not assumed). Shown only once both runs have
-    played to the end, so stepping through does not give the ending away. */
-function verdictHTML() {
-  if (S.lanes.length !== 2 || !S.lanes.every((l) => l.end)) return "";
-  const sp = splitPoint(S.full);
-  if (!sp) return "";
-  const c = S.lanes[sp.ctrl], b = S.lanes[1 - sp.ctrl];
-  const ans = (l) => (l.end.answer ? `“${esc(l.end.answer)}”` : "no answer");
-  const sameAns = !!c.end.answer && c.end.answer === b.end.answer;
-  const answers = sameAns ? `both answered ${ans(c)}` : `${esc(b.arm)} answered ${ans(b)}, ${esc(c.arm)} ${ans(c)}`;
-  let head, sub;
-  if (!sp.same) {
-    head = "Not a paired comparison";
-    sub = "The runs already differ before the controller first speaks (another salt or other code), so differences below are not caused by the controller alone.";
-  } else if (sp.step === null) {
-    head = `No divergence: both arms made the same ${plural(sp.searches, "search")} and ${answers}.`;
-    sub = `The ${esc(c.arm)} controller never spoke to the worker: it wrote the contract and checked the answer.${sameAns ? " This question cannot tell the two arms apart." : ""}`;
-  } else {
-    const how = c.end.outcome === "submitted" ? "accepted" : c.end.outcome === "blocked" ? "passed on as NOT VERIFIED" : "ended with no answer";
-    const nRef = c.items.filter((i) => i.kind === "refusal").length;
-    head = `${sameAns ? "Same answer from both. " : ""}The ${esc(c.arm)} answer was ${how}${nRef ? ` after ${plural(nRef, "refusal")}` : ""}.`;
-    sub = `The arms split at turn ${sp.step}, when the ${esc(c.arm)} controller first spoke to the worker${sp.step > 1 ? `; up to turn ${sp.step - 1} both made the same ${plural(sp.searches, "search")}` : ""}. ${sameAns ? "" : `In the end ${answers}.`}`;
-  }
-  const tok = (l) => l.workerIn + l.workerOut + (l.ctrlCost ? l.ctrlCost.prompt + l.ctrlCost.completion : 0);
-  const cost = `<div class="vcost">Turns: ${esc(b.arm)} ${b.end.steps}, ${esc(c.arm)} ${c.end.steps}. Tokens: ${esc(b.arm)} ${kTok(tok(b))}, ${esc(c.arm)} ${kTok(tok(c))}${c.ctrlCost ? ` (controller ${kTok(c.ctrlCost.prompt + c.ctrlCost.completion)})` : ""}, so ${ratio(tok(c), tok(b))}×.</div>`;
-  const caveat = c.end.outcome === "submitted"
-    ? `<div class="vcaveat"><b>Accepted ≠ correct.</b> Accepted means every contract item has a quote that code found in a paragraph the worker read. It does not prove the answer is right.</div>` : "";
-  return `<div class="verdict"><div class="vhead">${head}</div><div class="vsub">${sub}</div>${cost}${caveat}</div>`;
-}
-
-function summaryHTML() {
-  return verdictHTML() + S.lanes.map((lane) => {
-    const o = outcomeOf(lane), rl = revealLane(lane), cost = lane.ctrlCost;
-    const ans = lane.end ? (lane.end.answer ? `“${esc(lane.end.answer)}”` : "no answer") : "";
-    return `<div class="sum ${o.cls}"><div class="sum-arm">${esc(lane.arm || lane.name)}</div><div class="badge ${o.cls}">${o.label}</div>
-      <div class="sum-ans">${ans}</div>
-      <div class="muted small">${lane.end ? `${lane.end.steps} turns · ${plural(lane.end.searches ?? lane.items.filter((i) => i.kind === "search").length, "search")} · worker ${num(lane.workerIn + lane.workerOut)} tokens` : ""}${cost ? ` · controller ${plural(cost.calls, "call")}, ${num(cost.prompt + cost.completion)} tokens` : ""}</div>
-      ${rl && lane.end ? `<div>${gradeHTML(rl.grade)}</div>` : ""}</div>`;   // no grade before the arm has answered
-  }).join("") + (S.reveal ? `<div class="sum reveal-sum"><div class="sum-arm">reference answer</div><div class="sum-ans">“${esc(S.reveal.answer)}”</div><div class="muted small">used for scoring only; neither run saw it</div></div>` : "");
-}
-
-function stripHTML() {
+function storyHTML() {
   if (!S.full.length) return "";
-  const sym = (i) => {
-    if (i.kind === "search") return ["●", "m-search", `turn ${i.row}: search “${i.e.query}”`];
-    if (i.kind === "check") { const b = checkBadge(i); return ["◆", b.cls || "", `turn ${i.row}: check → ${b.label}${b.work ? ` (next: ${b.work.label})` : ""}`]; }
-    if (i.kind === "note") return ["✉", "m-note", `turn ${i.row}: note to the worker`];
-    if (i.kind === "proposal" || i.kind === "final") return ["✎", "m-proposal", `turn ${i.row}: answer proposed`];
-    if (i.kind === "refusal") return ["✗", "d-refusal", `turn ${i.row}: answer refused`];
-    if (i.kind === "accept") return ["✓", "d-allow", `turn ${i.row}: answer accepted`];
-    if (i.kind === "contract") return ["▤", "d-contract", "the contract"];
-    if (i.kind === "end" || i.kind === "error") return ["■", "m-end", "result"];
-    return ["·", "", i.kind];
-  };
-  // One group per turn, so the two arms line up turn by turn; the current turn is marked.
-  const rows = rowsOf(S.full);
-  const nowRow = (() => { const k = latestKey(); if (!k) return null; const [L, id] = k.split(":").map(Number); const it = S.lanes[L] && S.lanes[L].items[id]; return it ? it.row : null; })();
-  const sp = splitPoint(S.full);
-  const lanesHTML = S.full.map((lane, L) => `<div class="srow"><span class="slabel">${esc(lane.arm || lane.name)}</span>${rows.map((row) => {
-    const its = lane.items.filter((i) => i.row === row);
-    const marks = its.map((i) => {
-      const [s, cls, title] = sym(i);
-      return `<span class="mk ${cls}${i.qpos >= S.pos ? " future" : ""}" data-q="${i.qpos}" data-card="c-${L}-${i.id}" title="${esc(title)}">${s}</span>`;
+  const two = S.full.length === 2;
+  const seg = two ? `<div class="seg" role="group" aria-label="Show">${[["all", "both arms"], ...S.full.map((l, L) => [String(L), l.arm || l.name])]
+    .map(([k, w]) => `<button data-story-arm="${k}" class="${S.ui.storyArm === k ? "on" : ""}">${esc(w)}</button>`).join("")}</div>` : "";
+  const units = storyUnits();
+  const head = `<div class="pane-head"><h2>What happened</h2>${seg}</div>`;
+  if (!units.length) return head + '<p class="empty">Press <kbd>Space</kbd> or Play to start.</p>';
+  const nowQ = S.pos - 1, lastSig = {};
+  const blocks = storyBlocks(units).filter((b) => S.ui.storyArm === "all" || b.arm === "both" || String(b.arm) === S.ui.storyArm);
+  const body = blocks.map((b) => {
+    const label = b.rows.length > 1 ? `Turns ${b.rows[0]}–${b.rows[b.rows.length - 1]}` : b.row === 0 ? "Before turn 1" : b.row === "end" ? "End" : `Turn ${b.row}`;
+    const arm = b.arm === "both" ? '<span class="arm a-b">both arms</span>' : armChip(S.lanes[b.arm].arm || S.lanes[b.arm].name);
+    const isNow = b.units.some((u) => nowQ >= Math.min(...u.qs) && nowQ <= Math.max(...u.qs));
+    const inner = b.units.map((u) => {
+      let repeat = false;
+      if (u.it.kind === "check") {
+        const sig = checkBadge(u.it).label + "|" + checkReason(u.it) + "|" + u.tail.map((x) => x.e.text || x.e.feedback || "").join("|");
+        repeat = lastSig[u.L] === sig;
+        lastSig[u.L] = sig;
+      }
+      const isU = nowQ >= Math.min(...u.qs) && nowQ <= Math.max(...u.qs);
+      const html = unitHTML(u, repeat);
+      return isU ? `<div class="cur">${html}</div>` : html;
     }).join("");
-    const split = sp && sp.step !== null && row === sp.step ? " split-at" : "";
-    return `<span class="turn${row === nowRow ? " now" : ""}${split}">${marks}</span>`;
-  }).join("")}</div>`).join("");
-  const ticks = `<div class="srow ticks"><span class="slabel">turn</span>${rows.map((row) => `<span class="turn${row === nowRow ? " now" : ""}${sp && sp.step !== null && row === sp.step ? " split-at" : ""}">${row === 0 ? "start" : row === "end" ? "end" : row}</span>`).join("")}</div>`;
-  const legend = `<div class="slegend"><span class="mk m-search">●</span> search <span class="mk m-proposal">✎</span> answer
-    <span class="mk d-continue">◆</span> check <span class="mk m-note">✉</span> note to the worker <span class="mk d-refusal">✗</span> refused
-    <span class="mk d-allow">✓</span> accepted ${sp && sp.step !== null ? '<span class="split-key"></span> runs split' : ""} · click a mark to jump there</div>`;
-  return `<div class="strip-grid" style="grid-template-columns: 5.5rem repeat(${rows.length}, max-content)">${lanesHTML}${ticks}</div>${legend}`;
+    return `<section class="blk${isNow ? " now" : ""}"><div class="blk-head"><span class="blk-turn">${label}</span>${arm}</div>${inner}</section>`;
+  }).join("");
+  return head + `<div class="blocks">${body || '<p class="empty">Nothing from this arm yet.</p>'}</div>`;
 }
 
-// ============================================================================ the page, as in the design
-// Four panels, top to bottom: how each run ended (or where it is now), what happened turn by turn, the contract next to
-// the current event, and every event in order (folded). Everything comes from the same lanes the reducer builds.
-
-/** One row per arm: its answer so far, how it ended (or where it is), turns and tokens. The one-sentence verdict is
-    added only once both runs have played to the end, so stepping through never gives the ending away. */
-function outcomeHTML() {
-  const lanes = S.lanes;
-  if (!lanes.length) return "";
-  const lastAnswer = (l) => { const a = [...l.items].reverse().find((i) => i.kind === "proposal" || i.kind === "final"); return a ? a.answer : null; };
-  const rows = lanes.map((l) => {
-    const arm = l.arm || l.name, o = outcomeOf(l), rl = revealLane(l);
-    const ans = l.end ? l.end.answer : lastAnswer(l);
-    const ctl = l.ctrlCost ? l.ctrlCost.prompt + l.ctrlCost.completion : 0;
-    const ended = l.end
-      ? `<span class="badge ${o.cls}">${o.label}</span> <span>${esc(o.text)}</span>`
-      : l.items.some((i) => i.kind === "final") ? `<span class="badge o-submitted">✎ Submitted</span> <span>at turn ${l.items.find((i) => i.kind === "final").row}. Nothing checks it.</span>`
-      : l.items.some((i) => i.kind === "accept") ? `<span class="badge o-accepted">✓ Accepted</span> <span>at turn ${l.items.find((i) => i.kind === "accept").row}.</span>`
-      : `<span class="muted">${l.meta ? `running · turn ${l.step || 0} of ${l.maxSteps}` : "not started"}</span>`;
-    return `<tr><th scope="row" class="arm-name${isCglc(arm) ? " c" : ""}">${esc(arm)}</th>
-      <td class="o-ans">${ans ? `“${esc(ans)}”` : '<span class="muted">none yet</span>'}</td>
-      <td>${ended}${rl && l.end ? `<div>${gradeHTML(rl.grade)}</div>` : ""}</td>
-      <td>${l.meta ? `${l.end ? l.end.steps : l.step || 0} of ${l.maxSteps}` : "—"}</td>
-      <td>${kTok(l.workerIn + l.workerOut)} worker${ctl ? ` + ${kTok(ctl)} controller` : ""}</td></tr>`;
-  }).join("");
-  const gold = S.reveal ? `<div class="o-reveal"><b>★ Reference answer: “${esc(S.reveal.answer)}”</b> <span>For the audience only. Neither run saw it.</span></div>` : "";
-  return `${verdictHTML()}<div class="scroll-x"><table class="outcome"><thead><tr><th scope="col">Run</th><th scope="col">Answer</th><th scope="col">How it ended</th>
-    <th scope="col">Turns used</th><th scope="col">Tokens</th></tr></thead><tbody>${rows}</tbody></table></div>${gold}`;
+// ============================================================================ the contract, as it stands at the current step
+function valueHTML(o, st, recs) {
+  if (!st || !st.value) return "";
+  if (o.kind === "compute") return `<span class="val claim" title="The judge wrote this result; code checks only that a value is present and does not replay the arithmetic">judge calculated “${esc(st.value)}”</span>`;
+  if (st.status === "SUPPORTED" && recs.length) return `<span class="val">“${esc(st.value)}”</span>`;
+  return `<span class="val claim" title="The judge's word: no quote checked by code covers it yet">judge says “${esc(st.value)}”</span>`;
 }
 
-/** The glyph for one event on the turn-by-turn timeline: [class, title]. Shape says what kind of event it is. */
-function glyphOf(i, lane) {
-  if (i.kind === "search") return ["g-s", `search “${i.e.query}”`];
-  if (i.kind === "proposal" || i.kind === "final") return ["g-a", `answer “${i.answer}”`];
-  if (i.kind === "contract" || i.kind === "fallback") return ["g-k", "the contract is written"];
-  if (i.kind === "note") return ["g-n", i.actor === "rule" ? "fixed rule of the arm" : "note to the worker"];
-  if (i.kind === "accept") return ["g-ok", "answer accepted"];
-  if (i.kind === "refusal") {
-    const ends = lane.items.some((x) => x.kind === "check" && x.row === i.row && x.id < i.id && x.e.decision === "REPORT_BLOCKED");
-    return ["g-n g-n-x", ends ? "message: passed on as not verified" : "message: answer sent back"];
-  }
-  if (i.kind === "check") {
-    const b = checkBadge(i), d = i.e.decision;
-    if (b.cls === "d-refusal") return ["g-x", `check: answer refused (next: ${b.work.label})`];
-    if (d === "ALLOW_FINALIZE") return ["g-ok", "check: answer allowed"];
-    if (d === "REDIRECT") return ["g-r", "check: try a new angle"];
-    if (d === "VERIFY") return ["g-c g-verify", "check: double-check an item"];
-    if (d === "REPORT_BLOCKED") return ["g-v", "check: passed on as not verified"];
-    if (d === "JUDGE_FAILED") return ["g-c g-failed", "check: the judge's report was unusable"];
-    return ["g-c", "check: keep going"];
-  }
-  if (i.kind === "end") return [i.e.outcome === "blocked" ? "g-v" : i.e.outcome === "submitted" && isCglc(lane.arm) ? "g-ok" : "g-e", "the result"];
-  return ["g-e", i.kind];
-}
-
-/** What happened, turn by turn: one column per turn, one lane per actor (the worker of each arm, the controller of a
-    controlled arm). Played events are solid, the rest faint; the current turn is shaded; a line marks where the runs split. */
-function heroHTML() {
-  if (!S.full.length) return '<div class="empty">Pick a run and a question above, then press Open.</div>';
-  const rows = rowsOf(S.full), k = latestKey(), sp = splitPoint(S.full);
-  let nowRow = null;
-  if (k) { const [L, id] = k.split(":").map(Number); const it = S.lanes[L] && S.lanes[L].items[id]; nowRow = it ? it.row : null; }
-  const lanes = [];
-  S.full.forEach((lane, L) => {
-    const arm = lane.arm || lane.name, ctl = isCglc(arm);
-    lanes.push({ L, arm, who: "worker", ctl: false, pick: (i) => i.actor === "worker" || i.actor === "rule" || (!ctl && i.actor === "all") });
-    if (ctl) lanes.push({ L, arm, who: "controller", ctl: true, pick: (i) => i.actor === "controller" || i.actor === "all" });
-  });
-  const colCls = (row) => `${row === nowRow ? " now" : ""}${sp && sp.step !== null && row === sp.step ? " split-at" : ""}`;
-  const head = `<div class="h-corner"></div>${rows.map((r) => `<div class="h-turn${colCls(r)}">${r === 0 ? "start" : r === "end" ? "end" : r}</div>`).join("")}`;
-  const body = lanes.map((ln) => {
-    const lane = S.full[ln.L];
-    return `<div class="h-lane"><b class="arm-name${isCglc(ln.arm) ? " c" : ""}">${esc(ln.arm)}</b><span>${ln.who}</span></div>${rows.map((r) => {
-      const marks = lane.items.filter((i) => i.row === r && ln.pick(i)).map((i) => {
-        const [cls, title] = glyphOf(i, lane), future = i.qpos >= S.pos;
-        return `<button class="g ${cls}${future ? " future" : ""}" data-q="${i.qpos}" data-card="c-${ln.L}-${i.id}" title="${esc(`turn ${r}: ${title}`)}" aria-label="${esc(`turn ${r}: ${title}`)}"></button>`;
-      }).join("");
-      return `<div class="h-cell${colCls(r)}">${marks}</div>`;
-    }).join("")}`;
+function contractHTML() {
+  const lane = S.lanes.find((l) => isCglc(l.arm || l.name));
+  if (!lane) return "";
+  const where = lane.end ? "final" : `at turn ${lane.step || 0}`;
+  const head = `<div class="pane-head"><h2 title="Written by a model from the question alone, before any search. The worker never sees it.">Contract</h2><span class="muted">${lane.contract ? where : ""}</span></div>`;
+  if (!lane.contract) return head + '<p class="empty">Written before turn 1, from the question alone.</p>';
+  const c = lane.contract, cfg = lane.config || {}, led = lane.ledger;
+  const checks = lane.items.filter((i) => i.kind === "check"), lastCk = checks[checks.length - 1];
+  const items = c.items.map((o, n) => {
+    const st = led[o.id] || {}, status = st.status || "UNSEEN", rec = (lane.receipts || []).filter((r) => r.item === o.id);
+    const was = lastCk && lastCk.e.ledger ? (lastCk.prev && lastCk.prev[o.id] ? lastCk.prev[o.id].status : "UNSEEN") : status;
+    const changed = was !== status;
+    const over = lastCk ? (lastCk.newChanges || []).filter((x) => x.startsWith(o.id + ":")).map((x) => codeNote(x).replace(/^Item \d+: /, "")) : [];
+    const deps = o.depends && o.depends.length ? ` <span class="muted">(uses ${itemsText(o.depends)})</span>` : "";
+    return `<li class="citem${changed ? " changed" : ""}"><div class="ci-head"><span class="ci-n">${n + 1}</span>${changed ? `${dot(was)}<span class="arr">→</span>` : ""}${dot(status)}
+        <span class="ci-text">${esc(o.text)}${deps}</span>${st.contradiction ? '<span class="chg bad">conflict</span>' : ""}</div>
+      ${st.value ? `<div class="ci-val">${valueHTML(o, st, rec)}</div>` : ""}
+      ${rec.map((r) => `<blockquote class="quote" title="checked by code · strength ${r.strength}">${esc(r.quote)} <cite>¶${r.paragraph}</cite></blockquote>`).join("")}
+      ${over.map((x) => `<div class="over">${icon("x")}${esc(x)}</div>`).join("")}</li>`;
   }).join("");
-  const legend = `<div class="h-legend"><span><i class="g g-s"></i>search</span><span><i class="g g-a"></i>answer</span><span><i class="g g-c"></i>check: keep going</span>
-    <span><i class="g g-r"></i>check: new angle</span><span><i class="g g-n"></i>message to the worker</span><span><i class="g g-x"></i>answer refused</span>
-    <span><i class="g g-ok"></i>accepted</span><span><i class="g g-v"></i>not verified</span>${sp && sp.step !== null ? '<span><i class="split-key"></i>runs split</span>' : ""}<span class="muted">click a mark to go there</span></div>`;
-  const unused = S.full.every((l) => l.end) ? Math.min(...S.full.map((l) => l.maxSteps || 0)) - Math.max(...S.full.map((l) => l.end.steps || 0)) : 0;
-  return `<div class="panel-head"><h2>What happened, turn by turn</h2>${unused > 0 ? `<span class="muted">${plural(unused, "turn")} of the cap left unused by both runs</span>` : ""}</div>
-    <div class="scroll-x"><div class="hero" style="grid-template-columns: 9.5rem repeat(${rows.length}, minmax(2.6rem, max-content))">${head}${body}</div></div>${legend}`;
-}
-
-/** Each item's status at every check so far: one row per item (with its text), one column per check. A check with no
- *  new judge call (a reused verdict) carries the statuses before it. */
-function trackerHTML(lane) {
-  const checks = lane.items.filter((i) => i.kind === "check");
-  if (!checks.length || !lane.contract) return '<p class="muted">No check yet. The first comes when a lease runs out or the worker proposes an answer.</p>';
-  const cols = checks.map((ch) => {
-    const b = checkBadge(ch);
-    return `<span class="tk-head ${b.cls}" title="turn ${ch.row}: ${esc(b.label)}">${b.icon}<small>${ch.row}</small></span>`;
-  }).join("");
-  const rows = lane.contract.items.map((o) => {
-    let st = "UNSEEN";
-    const dots = checks.map((ch) => {
-      if (ch.e.ledger && ch.e.ledger[o.id]) st = ch.e.ledger[o.id].status || st;
-      const s = STATUS[st] || STATUS.UNSEEN;
-      return `<span class="tk-cell"><span class="tk-dot ${s.cls}" title="${st}: ${esc(s.gloss)}"></span></span>`;
-    }).join("");
-    return `<span class="tk-item"><b>${itemNo(o.id)}.</b> ${esc(o.text)}</span>${dots}`;
-  }).join("");
-  return `<div class="scroll-x"><div class="tracker" style="grid-template-columns: minmax(12rem, 1fr) repeat(${checks.length}, 2.1rem)"><span class="tk-corner">Item</span>${cols}${rows}</div></div>
-    <div class="tk-legend"><span><span class="tk-dot s-unseen"></span> nothing relevant read</span><span><span class="tk-dot s-partial"></span> partial</span><span><span class="tk-dot s-supported"></span> supported by a checked quote</span></div>`;
-}
-
-function contractPanelHTML() {
-  const lanes = S.lanes, lane = lanes.find((l) => isCglc(l.arm || l.name)) || null;
-  if (!lane) {
-    const arms = lanes.map((l) => l.arm || l.name);
-    return `<h2>No contract</h2><p class="muted">${esc(arms.join(" and ") || "This run")} ${arms.length > 1 ? "have" : "has"} no controller, so there is no contract, no check and no gate.
-      ${arms.includes("forced") ? "The forced arm has one fixed rule: on the last turn only submit_answer is offered." : ""}</p>`;
-  }
-  if (!lane.contract) return `<h2>The contract</h2><p class="muted">Not written yet: the controller writes it before the first turn.</p>`;
-  const c = lane.contract, cfg = lane.config || {}, led = lane.ledger, cost = lane.ctrlCost;
-  const src = c.source === "extracted" ? "Written by a model from the question alone, before any search."
-    : c.source === "fallback" ? "Writing the contract failed, so the whole question is the only item." : `Source: ${esc(c.source)}.`;
-  const holds = c.items.map((o) => {
-    const e = led[o.id] || {}, rec = (lane.receipts || []).filter((r) => r.item === o.id);
-    const none = !e.value && !rec.length ? '<span class="muted">nothing yet</span>' : "";
-    return `<li><b>${itemNo(o.id)}.</b><div>${e.value ? valueHTML(o, e, rec) : none}${rec.map(receiptHTML).join("")}
-      ${o.kind !== "compute" && e.value && !rec.length ? '<div class="muted small">No quote checked by code covers it yet.</div>' : ""}</div></li>`;
-  }).join("");
-  const more = `<table class="kv"><tr><td>answer form</td><td>${esc(c.answer_schema)}</td></tr>
+  const fin = [...checks].reverse().find((i) => i.fin && i.e.gate);
+  const gate = fin ? `<h3>Last answer check <span class="muted">· turn ${fin.row}, “${esc(clip(fin.e.draft ?? "", 40))}”</span></h3>${gateHTML(fin.e.gate)}` : "";
+  const lease = lane.lease && !lane.end ? `<h3>Lease</h3><p class="lease">${esc(leaseLine(lane.lease, cfg))}</p>` : "";
+  const cost = lane.ctrlCost;
+  const more = `<table class="kv"><tr><td>goal</td><td>${esc(c.goal)}</td></tr><tr><td>answer form</td><td>${esc(c.answer_schema)}</td></tr>
     <tr><td>required steps</td><td>${c.duties.length ? esc(c.duties.join("; ")) : "none"}</td></tr>
     <tr><td>blockers</td><td>${c.blockers.length ? esc(c.blockers.join("; ")) : "none"}</td></tr>
-    <tr><td>budget</td><td>${lane.maxSteps} turns · leases SHORT ${cfg.short}, STANDARD ${cfg.standard}, EXTENDED ${cfg.extended} searches${cfg.max_refusals ? ` · at most ${cfg.max_refusals} refusals` : ""}</td></tr>
-    <tr><td>now</td><td>${lane.end ? `run ended at turn ${lane.end.steps}` : `turn ${lane.step || 0} of ${lane.maxSteps}${lane.lease ? ` · lease ${esc(leaseLine(lane.lease, cfg))}` : ""}`}</td></tr>
+    <tr><td>budget</td><td>${lane.maxSteps} turns · leases ${cfg.short}, ${cfg.standard}, ${cfg.extended} searches${cfg.max_refusals ? ` · at most ${cfg.max_refusals} refusals` : ""}</td></tr>
     ${cost ? `<tr><td>controller</td><td>${plural(cost.calls, "model call")}, ${num(cost.prompt + cost.completion)} tokens</td></tr>` : ""}
-    <tr><td>goal</td><td>${esc(c.goal)}</td></tr></table>`;
-  return `<h2>The contract, check by check</h2><p class="muted">${src} The worker never sees this panel.</p>
-    ${trackerHTML(lane)}
-    <h3>What each item holds now</h3><ol class="holds">${holds}</ol>
-    ${details("contract-more", "Answer form, budget and the rest of the contract", more)}`;
+    <tr><td>source</td><td>${c.source === "extracted" ? "written by a model from the question alone" : c.source === "fallback" ? "fallback: the whole question" : esc(c.source)}</td></tr></table>`;
+  return `${head}<ol class="citems">${items}</ol>${gate}${lease}${details("contract-more", "Goal, answer form, budget", more)}`;
 }
 
-/** The current event, large: the newest card, with the card before it in the same turn and arm (usually the check that
-    produced a note or a refusal), so the reason and the message are read together. */
-function focusHTML() {
-  const k = latestKey();
-  if (!k) return `<div class="focus-empty">Press <b>Space</b> or <b>Play</b> to start. The current event will appear here.</div>`;
-  const [L, id] = k.split(":").map(Number), lane = S.lanes[L], it = lane.items[id];
-  const same = lane.items.filter((i) => i.row === it.row && i.id <= it.id).slice(-2);
-  const shown = same.length === 2 && ["note", "refusal", "accept"].includes(it.kind) && same[0].kind === "check" ? same : [it];
-  const sp = splitPoint(S.full);
-  const splitNote = sp && sp.step !== null && it.row === sp.step && sp.ctrl === L && lane.items.find((i) => i.row === sp.step && i.actor !== "worker") === shown[0]
-    ? `<div class="split">Here the runs split: the ${esc(lane.arm)} controller speaks to the worker for the first time. Before this, both runs made the same searches.</div>` : "";
-  const role = it.actor === "worker" ? "worker" : it.actor === "rule" ? "fixed rule" : it.actor === "all" ? "result" : "controller";
-  return `<div class="focus-head"><span class="arm-chip${isCglc(lane.arm) ? " c" : ""}">${esc(lane.arm || lane.name)}</span><span>${rowLabel(it.row, lane)}${it.actor === "all" ? "" : ` · ${role}`}</span></div>${splitNote}
-    ${shown.map((x) => `<div class="focus-card">${itemHTML(x, lane, L, { latest: true })}</div>`).join("")}`;
-}
+// ============================================================================ the run and its questions (left)
+const FILTERS = [
+  ["all", "All", () => true],
+  ["acted", "Controller stepped in", (r) => r.by.cglc && r.by.cglc.checks > 1, "The controller did more than check the final answer"],
+  ["unverified", "Not verified", (r) => r.by.cglc && r.by.cglc.outcome === "blocked"],
+  ["differ", "Answers differ", (r) => r.by.forced && r.by.cglc && r.by.forced.loaded && r.by.cglc.loaded && norm(r.by.forced.answer) !== norm(r.by.cglc.answer)],
+  ["won", "cglc right, forced wrong", (r) => r.g && r.g.pair === "cglc won", "", true],
+  ["lost", "cglc wrong, forced right", (r) => r.g && r.g.pair === "cglc lost", "", true],
+  ["bothwrong", "Both wrong", (r) => r.g && r.g.pair === "both wrong", "", true],
+];
 
-function sideHTML() {
-  const tab = S.ui.tab;
-  if (tab === "glossary") return `<dl class="gloss">${GLOSSARY.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl>`;
-  if (tab === "prompts") return promptsHTML();
-  if (tab === "events") {
-    const out = [];
-    for (let i = Math.max(0, S.pos - 300); i < S.pos; i++) {
-      const { lane, e } = S.queue[i];
-      out.push(`<details class="ev${i === S.pos - 1 ? " latest" : ""}"><summary>${esc(S.infos[lane].name)} · ${e.step !== undefined ? "turn " + e.step + " · " : ""}${esc(e.kind)}</summary><pre>${esc(JSON.stringify(e, null, 1))}</pre></details>`);
-    }
-    return `<div class="muted small">The trace lines played so far (newest last). Every card is built from these.</div>${out.join("")}`;
+function runSumHTML() {
+  const set = S.set;
+  if (!set) return "";
+  const arms = set.shown.map((f) => f.arm), rows = S.rows, n = rows.length;
+  const loaded = rows.filter((r) => arms.every((a) => r.by[a] && r.by[a].loaded)).length;
+  const count = (a, k) => rows.filter((r) => r.by[a] && outcomeInfo(r.by[a].outcome, a).key === k).length;
+  const cell = (a, k) => (k === "submitted" && isCglc(a)) || (["accepted", "blocked"].includes(k) && !isCglc(a)) ? '<td class="muted">–</td>' : `<td>${count(a, k)}</td>`;
+  const tok = (a) => { const v = rows.map((r) => r.by[a] && r.by[a].tokens).filter((x) => x != null); return v.length ? kTok(Math.round(v.reduce((s, x) => s + x, 0) / v.length)) : "…"; };
+  const line = (label, cells, title = "") => `<tr${title ? ` title="${esc(title)}"` : ""}><th scope="row">${label}</th>${cells}</tr>`;
+  let body = line("Unchecked", arms.map((a) => cell(a, "submitted")).join(""), "submitted with nothing checking it")
+    + line("Accepted", arms.map((a) => cell(a, "accepted")).join(""), "every item has a quote checked by code; not the same as correct")
+    + line("Not verified", arms.map((a) => cell(a, "blocked")).join(""))
+    + line("No answer", arms.map((a) => cell(a, "capped")).join(""))
+    + line("Tokens / question", arms.map((a) => `<td>${tok(a)}</td>`).join(""), "worker and controller together");
+  if (S.ui.grades && S.grades && !S.grades.error) {
+    const g = [...S.grades.values()];
+    const right = (i) => g.filter((x) => x.sides[i] && x.sides[i].result === "right").length;
+    const ver = (i) => g.filter((x) => x.sides[i] && x.sides[i].result === "right" && !x.sides[i].unverified).length;
+    const out = (i) => g.filter((x) => x.sides[i] && x.sides[i].result === "wrong" && !x.sides[i].unverified).length;
+    body += `<tr class="sep-row"><td colspan="${arms.length + 1}"></td></tr>`
+      + line("Right", arms.map((a, i) => `<td class="g">${right(i)}</td>`).join(""))
+      + line("Right, verified", arms.map((a, i) => isCglc(a) ? `<td class="g">${ver(i)}</td>` : '<td class="muted">–</td>').join(""))
+      + line("Wrong, passed on", arms.map((a, i) => `<td class="g">${out(i)}</td>`).join(""), "a wrong answer that was not marked not verified");
   }
-  if (!S.live) return '<div class="muted">The console shows the script\'s own output during a live run. This view is built from a saved trace file.</div>';
-  return S.infos.map((info, L) => `<div class="con-head">${esc(info.name)}</div><pre class="console">${esc((S.live.console[L] || []).join("\n"))}</pre>`).join("")
-    + (S.live.revealed ? "" : '<div class="muted small">The progress line that prints the reference answer is held back by the server until Reveal.</div>');
+  const gradesNote = S.ui.grades && S.grades && S.grades.error ? `<p class="fine">No grades for this run: ${esc(S.grades.error)}</p>` : "";
+  return `<div class="rs-head"><b>${n} questions</b>${loaded < n ? `<span class="muted">reading ${loaded} of ${n}…</span>` : ""}</div>
+    <table class="rs"><thead><tr><th></th>${arms.map((a) => `<th scope="col">${armChip(a)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
+    <label class="switch" title="Right or wrong for every question. Leave off while presenting."><input type="checkbox" id="gradeChk"${S.ui.grades ? " checked" : ""}> Show grades</label>${gradesNote}`;
+}
+
+function filtersHTML() {
+  const withGrades = S.ui.grades && S.grades && !S.grades.error;
+  return FILTERS.filter((f) => !f[4] || withGrades).map(([k, label, pred, title]) => {
+    const n = S.rows.filter(pred).length;
+    return `<button data-filter="${k}" class="${S.ui.filter === k ? "on" : ""}"${title ? ` title="${esc(title)}"` : ""}>${esc(label)} <span class="n">${n}</span></button>`;
+  }).join("");
+}
+
+function listHTML() {
+  const set = S.set;
+  if (!set) return '<p class="empty">No run files found.</p>';
+  const f = FILTERS.find((x) => x[0] === S.ui.filter) || FILTERS[0], q = S.ui.search.trim().toLowerCase();
+  const rows = S.rows.filter((r) => f[2](r) && (!q || r.task.toLowerCase().includes(q) || r.question.toLowerCase().includes(q)));
+  const arms = set.shown.map((f) => f.arm), withGrades = S.ui.grades && S.grades && !S.grades.error;
+  const hdr = `<div class="qrow qhdr"><span></span><span>Question</span>${arms.map((a) => `<span class="col">${esc(a)}</span>`).join("")}<span class="col" title="checks by the controller">checks</span></div>`;
+  const body = rows.map((r) => {
+    const cells = arms.map((a, i) => {
+      const x = r.by[a];
+      if (!x) return '<span class="col muted">–</span>';
+      const o = outcomeInfo(x.outcome, a), g = withGrades && r.g && r.g.sides[i];
+      const gm = g ? (g.result === "right" ? `<span class="gm g-ok">${icon("check")}</span>` : `<span class="gm g-bad">${icon("x")}</span>`) : "";
+      return `<span class="col ${o.tone}" title="${esc(a)}: ${esc(o.label)}${x.answer ? ` “${esc(x.answer)}”` : ""}${g ? ` · ${g.result}` : ""}">${icon(o.icon)}${gm}</span>`;
+    }).join("");
+    const c = r.by.cglc && r.by.cglc.checks;
+    return `<button class="qrow${r.task === S.task ? " on" : ""}" data-task="${esc(r.task)}"><span class="qid">${esc(r.task.replace(/^frames_/, ""))}</span><span class="qt">${esc(r.question)}</span>${cells}<span class="col cnt">${c > 1 ? c : ""}</span></button>`;
+  }).join("");
+  return hdr + (body || '<p class="empty">No question in this group.</p>');
+}
+
+// ============================================================================ the details drawer
+function recordHTML() {
+  const meta = S.meta || {}, corpus = S.offline ? S.offline.corpus_version : S.health && S.health.corpus.version;
+  return S.full.map((lane, L) => {
+    const m = lane.meta || {}, exp = S.experiments[L] || null, checks = [];
+    if (m.search && corpus) checks.push(m.search.startsWith(corpus) ? "✓ same corpus as loaded here: paragraph texts are exactly what the worker received" : `⚠ this run searched ${esc(m.search)}, the page has ${esc(corpus)}: texts may differ`);
+    if (m.prompt_id && meta.worker_prompt_id) checks.push(m.prompt_id === meta.worker_prompt_id ? `✓ worker instructions as in Prompts (id ${m.prompt_id})` : `⚠ the run used instructions ${m.prompt_id}; Prompts shows today's (${meta.worker_prompt_id})`);
+    if (m.code && meta.code_version) checks.push(m.code === meta.code_version ? `✓ made by today's code (${m.code})` : `⚠ made by other code (${m.code}; today ${meta.code_version}): a replay now may differ`);
+    const kv = [["model", m.model], ["key", m.profile], ["turn cap", m.max_steps], ["results per search", m.top_k], ["output limit", m.max_tokens],
+      ["salt", m.salt], ["search", m.search], ["code", m.code], ["trace file", lane.path], ["attempts", lane.attempts > 1 ? `${lane.attempts} (the earlier ended in an API error)` : null],
+      ["from the cache", lane.workerCalls ? `${lane.cachedCalls} of ${plural(lane.workerCalls, "worker model call")}` : null]]
+      .filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("");
+    return `<h3>${armChip(lane.arm || lane.name)}</h3><p class="fine">${esc(ARM_INFO[lane.arm] || "")}</p><table class="kv">${kv}
+      ${exp ? `<tr><td>command</td><td><code>py 03_smoke_test.py ${esc((exp.argv || []).join(" "))}</code></td></tr>` : ""}</table>
+      <ul class="checks">${checks.map((c) => `<li>${c}</li>`).join("")}</ul>`;
+  }).join("") || '<p class="empty">Open a question first.</p>';
 }
 
 function promptsHTML() {
   const m = S.meta;
-  if (!m) return '<div class="muted">loading…</div>';
-  const lanes = S.lanes, anyC = lanes.some((l) => isCglc(l.arm)), anyP = lanes.some((l) => l.arm === "prompted");
-  const block = (title, text, note) => `<div class="prompt"><div class="ptitle">${title}</div>${note ? `<div class="muted small">${note}</div>` : ""}<pre>${esc(text)}</pre></div>`;
-  let out = block("What the worker is told at the start (system message)", m.worker_system, `id ${m.worker_prompt_id} · the same for every arm`);
-  if (anyP) out += block("Added for the prompted arm", m.prompted_suffix);
-  out += block("The worker's tools", m.tools.map((t) => `${t.name}: ${t.description}`).join("\n"));
-  out += block("The loop's reminder after a reply with no tool call", m.reminder);
-  out += block("The note on the last turn (forced and cglc)", m.last_turn_note);
-  if (anyC) {
-    out += block("The contract writer's instructions (sees only the question)", m.extract_system);
-    out += block("The judge's instructions (at each check)", m.judge_system, "The judge also gets the packet listed under 'What the judge saw' on each check card.");
-  }
+  if (!m) return '<p class="muted">loading…</p>';
+  const block = (title, text, note) => `<div class="prompt"><h3>${title}</h3>${note ? `<p class="fine">${note}</p>` : ""}<pre>${esc(text)}</pre></div>`;
+  let out = block("Worker: system message", m.worker_system, `id ${m.worker_prompt_id} · the same for every arm`);
+  if (S.full.some((l) => l.arm === "prompted")) out += block("Added for the prompted arm", m.prompted_suffix);
+  out += block("Worker: tools", m.tools.map((t) => `${t.name}: ${t.description}`).join("\n"));
+  out += block("Reminder after a reply with no tool call", m.reminder);
+  out += block("Note on the last turn (forced and cglc)", m.last_turn_note);
+  out += block("Contract writer (sees only the question)", m.extract_system);
+  out += block("Judge (at each check)", m.judge_system);
   return out;
 }
 
-// ============================================================================ the report on a whole run (Report tab)
-// Right or wrong is computed by the server (metrics.run_metrics, as in the text report); this only draws it.
-// Blue = right, orange = wrong, grey = no answer; the word is always written next to the colour.
-const RESULT_CLS = { right: "e-right", wrong: "e-wrong", "no answer": "e-none" };
-const RFILTERS = [
-  ["all", "All", () => true],
-  ["won", "cglc right, forced wrong", (r) => r.pair === "cglc won"],
-  ["lost", "cglc wrong, forced right", (r) => r.pair === "cglc lost"],
-  ["bwrong", "both wrong", (r) => r.pair === "both wrong"],
-];
+function drawerHTML() {
+  const tabs = [["glossary", "Glossary"], ["prompts", "Prompts"], ["record", "Run record"], ["steps", "Raw steps"]];
+  if (S.live) tabs.push(["console", "Console"]);
+  const tab = tabs.some((t) => t[0] === S.ui.tab) ? S.ui.tab : "glossary";
+  let body = "";
+  if (tab === "glossary") body = `<dl class="gloss">${GLOSSARY.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl>`;
+  else if (tab === "prompts") body = promptsHTML();
+  else if (tab === "record") body = recordHTML();
+  else if (tab === "steps") {
+    const out = [];
+    for (let i = Math.max(0, S.pos - 300); i < S.pos; i++) {
+      const { lane, e } = S.queue[i];
+      out.push(`<details class="ev"><summary>${esc(S.infos[lane].name)} · ${e.step !== undefined ? "turn " + e.step + " · " : ""}${esc(e.kind)}</summary><pre>${esc(JSON.stringify(e, null, 1))}</pre></details>`);
+    }
+    body = `<p class="fine">The trace lines played so far, newest last. Everything on the page is built from these.</p>${out.join("")}`;
+  } else if (tab === "console") {
+    body = S.infos.map((info, L) => `<h3>${esc(info.name)}</h3><pre class="console">${esc((S.live.console[L] || []).join("\n"))}</pre>`).join("")
+      + (S.live.revealed ? "" : '<p class="fine">The line that prints the reference answer is held back until Reveal.</p>');
+  }
+  return `<div class="drawer-tabs">${tabs.map(([k, w]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${w}</button>`).join("")}
+    <span class="grow"></span><button class="icon-btn" data-act="closeDrawer" title="Close (Esc)">${icon("x")}</button></div><div class="drawer-body">${body}</div>`;
+}
 
-function reportHTML(R, ui) {
-  if (!R) return `<div class="panel empty">Pick a forced file and a cglc file above, then <b>Show report</b>.<br>
-    It shows right or wrong for every question, so open it only when the answers may be seen.</div>`;
-  const [F, C] = R.sides;
-  let h = `<section class="panel"><div class="vhead">cglc was right on ${C.right} of ${C.n} questions, forced on ${F.right} of ${F.n}.</div>`;
-  if (R.pairs) h += `<div class="vsub">cglc got ${R.pairs["cglc won"] || 0} right that forced got wrong, and ${R.pairs["cglc lost"] || 0} wrong that forced got right.
-    It used ${kTok(Math.round(C.tokens))} tokens a question; forced used ${kTok(Math.round(F.tokens))}.</div>`;
-  h += R.notes.map((n) => `<div class="vcaveat">${esc(n)}</div>`).join("")
-    + `<div class="muted small rnote">One run of each: a look at what happened, not a finding.</div></section>`;
+// ============================================================================ run files → run sets
+/** Files that belong together: same folder, model, turn cap and stamp. Shown: forced on the left, cglc on the right. */
+function buildSets(traces) {
+  const by = new Map();
+  for (const t of traces) {
+    const parts = t.name.replace(/\.jsonl$/, "").split("_");
+    const stamp = parts.length > 2 ? parts[parts.length - 1] : "";
+    const model = parts.length > 1 ? parts[1].replace(/^nvidia-/, "").split("-").slice(0, 3).join("-") : "";
+    const cap = ((parts[0] || "").match(/(\d+)/) || [])[1] || "";
+    const key = [t.folder, model, cap, stamp].join("|");
+    if (!by.has(key)) by.set(key, { key, folder: t.folder, model, cap, stamp, mtime: 0, files: [] });
+    const s = by.get(key);
+    s.files.push(t);
+    s.mtime = Math.max(s.mtime, t.mtime || 0);
+  }
+  const rank = (t) => (t.arm === "forced" ? 0 : isCglc(t.arm) ? 1 : 2);
+  return [...by.values()].map((s) => {
+    s.files.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    const f = s.files.find((t) => t.arm === "forced"), c = s.files.find((t) => isCglc(t.arm));
+    s.shown = f && c ? [f, c] : s.files.slice(0, 2);
+    const date = s.mtime ? new Date(s.mtime * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    s.label = [s.folder.replace(/^runs\//, ""), s.model, s.cap ? `cap ${s.cap}` : "", date].filter(Boolean).join(" · ");
+    return s;
+  }).sort((a, b) => b.mtime - a.mtime);
+}
 
-  const f = RFILTERS.find((x) => x[0] === ui.filter) || RFILTERS[0], rows = R.rows.filter(f[2]);
-  const cell = (c) => !c ? `<td class="muted">did not finish</td>`
-    : `<td><span class="sw ${RESULT_CLS[c.result]}"></span>${c.result}${c.unverified ? ' <span class="muted small">not verified</span>' : ""}</td>`;
-  h += `<section class="panel"><div class="panel-head"><div class="rfilters">${RFILTERS.map(([k, lab, pred]) =>
-      `<button data-rfilter="${k}" class="${k === f[0] ? "on" : ""}">${esc(lab)} <span class="muted">${R.rows.filter(pred).length}</span></button>`).join("")}</div>
-      <span class="muted small">Click a question to watch it step by step.</span></div>
-    <table class="rtable rows"><thead><tr><th>Question</th><th class="arm-name">forced</th><th class="arm-name c">cglc</th></tr></thead><tbody>`
-    + rows.map((r) => `<tr data-open="${esc(r.task)}" tabindex="0"><td>${esc(r.question)}</td>${cell(r.sides[0])}${cell(r.sides[1])}</tr>`).join("")
-    + `</tbody></table>${rows.length ? "" : '<div class="empty">No question in this group.</div>'}</section>`;
-  return h;
+/** A run of one question in a few numbers, for the list. */
+function summarize(evs, arm) {
+  const end = evs.filter((e) => e.kind === "run_end").pop();
+  let ctl = 0, checks = 0, refused = 0;
+  for (const e of evs) {
+    if ((e.kind === "cglc_start" || e.kind === "cglc_checkpoint") && e.cost) ctl = e.cost.prompt + e.cost.completion;
+    if (e.kind === "cglc_checkpoint") checks += 1;
+    if (e.kind === "answer_rejected") refused += 1;
+  }
+  const out = { loaded: true, answer: end ? end.answer : null, tokens: end ? (end.prompt_tokens || 0) + (end.completion_tokens || 0) + ctl : null,
+    checks: isCglc(arm) ? checks : null, refused };
+  if (end) out.outcome = end.outcome;
+  return out;
 }
 
 // ============================================================================ the browser part
@@ -1056,68 +1090,88 @@ if (typeof document !== "undefined") {
     if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
     return data;
   };
+  const narrow = () => window.matchMedia("(max-width: 899px)").matches;
 
-  function render() {
-    $("qId").textContent = S.task || "";
-    $("qText").textContent = S.question || (S.task ? "" : "Pick a run or a question above.");
-    $("outcome").innerHTML = outcomeHTML();
-    $("hero").innerHTML = heroHTML();
-    $("contractPanel").innerHTML = contractPanelHTML();
-    $("focus").innerHTML = focusHTML();
-    $("timeline").innerHTML = S.ui.log ? timelineHTML() : "";
-    const nEv = S.full.reduce((n, l) => n + l.items.length, 0);
-    $("logBtn").textContent = S.ui.log ? "Hide" : `Show all ${nEv} events`;
-    $("logBtn").setAttribute("aria-expanded", String(S.ui.log));
-    $("sideBody").innerHTML = sideHTML();
-    document.body.classList.toggle("presenter", S.ui.presenter);
-    $("presenterBtn").textContent = S.ui.presenter ? "All events" : "Presenter";
-    $("posTxt").textContent = S.queue.length ? `event ${S.visibleQ.filter((q) => q < S.pos).length} of ${S.visibleQ.length}` : "";
-    $("playBtn").textContent = S.playing ? "⏸ Pause" : "▶ Play";
-    $("revealBtn").textContent = S.reveal ? "Answer revealed" : "Reveal answer";
-    $("revealBtn").disabled = !!S.reveal || !S.task;
-    $("side").classList.toggle("hidden", !S.ui.side);
-    document.querySelectorAll("#sideTabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.ui.tab));
+  // ---------------------------------------------------------------- rendering
+  function renderView() {
+    $("qhead").innerHTML = headHTML();
+    $("strip").innerHTML = stripHTML();
+    $("story").innerHTML = storyHTML();
+    const c = contractHTML();
+    $("contract").innerHTML = c;
+    $("view").classList.toggle("no-contract", !c);
+    $("view").classList.toggle("no-question", !S.task);
+    const n = S.visibleQ.length, done = S.visibleQ.filter((q) => stepEnd(q) < S.pos).length;
+    $("posTxt").textContent = S.queue.length ? `step ${done} of ${n}` : "";
+    $("playBtn").innerHTML = icon(S.playing ? "pause" : "play") + (S.playing ? "Pause" : "Play");
+    if (S.ui.drawer) $("drawer").innerHTML = drawerHTML();
     fetchMissingParas();
   }
-
-  // Follow: with the event log open, scroll to the newest card in it; otherwise keep the current-event panel in view.
-  function scrollToLatest() {
-    if (!S.ui.follow) return;
-    const k = latestKey();
-    const el = S.ui.log && k ? document.getElementById(`c-${k.replace(":", "-")}`) : $("focus");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: S.ui.log ? "center" : "nearest" });
+  function renderList() {
+    $("runSum").innerHTML = runSumHTML();
+    $("filters").innerHTML = filtersHTML();
+    $("qList").innerHTML = listHTML();
   }
+  function renderChrome() {
+    document.documentElement.classList.toggle("presenter", S.ui.presenter);
+    document.body.classList.toggle("list-off", !S.ui.list || S.ui.presenter);
+    document.body.classList.toggle("list-on", S.ui.list && !S.ui.presenter);
+    $("drawer").classList.toggle("hidden", !S.ui.drawer);
+    if (S.ui.drawer) $("drawer").innerHTML = drawerHTML();
+  }
+  function renderAll() { renderChrome(); renderList(); renderView(); }
 
-  function setPos(p, scroll = true) {
+  // Follow the current step, unless the reader has scrolled away themselves (the next step they take follows again).
+  function scrollToNow() {
+    if (!S.ui.follow) return;
+    const el = document.querySelector("#story .cur") || document.querySelector("#story .blk.now");
+    if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const col = document.querySelector("#strip .trk-turn.now");
+    const box = document.querySelector("#strip .trk-scroll");
+    if (col && box) box.scrollLeft = Math.max(0, col.offsetLeft - box.clientWidth / 2);
+  }
+  ["wheel", "touchmove"].forEach((t) => document.addEventListener(t, (ev) => { if (ev.target.closest && ev.target.closest("#story, .view")) S.ui.follow = false; }, { passive: true }));
+
+  // ---------------------------------------------------------------- playback
+  function setPos(p, follow = true) {
     S.pos = Math.max(0, Math.min(p, S.queue.length));
     S.lanes = lanesAt(S.infos, S.queue, S.pos);
-    render();
-    if (scroll) scrollToLatest();
+    if (follow) S.ui.follow = true;
+    renderView();
+    if (follow) scrollToNow();
   }
-
-  const DELAY = { cglc_start: 2200, cglc_contract_fallback: 1800, search: 1600, note: 2000, cglc_checkpoint: 2600, answer_rejected: 2200,
-    submit: 1600, run_end: 1400, invalid_turn: 1400, tool_error: 1200 };
-  const nextVisible = () => S.visibleQ.find((q) => q >= S.pos);
-  function next() { const q = nextVisible(); setPos(q === undefined ? S.queue.length : q + 1); }
-  function back() { const prev = S.visibleQ.filter((q) => q < S.pos - 1); setPos(prev.length ? prev[prev.length - 1] + 1 : 0); }
+  const DELAY = { cglc_start: 2200, cglc_contract_fallback: 1800, search: 1400, note: 2000, cglc_checkpoint: 3200, answer_rejected: 2200,
+    submit: 1600, run_end: 1400, invalid_turn: 1200, tool_error: 1200 };
+  const nextVisible = () => S.visibleQ.find((q) => stepEnd(q) >= S.pos);
+  function next() { const q = nextVisible(); setPos(q === undefined ? S.queue.length : stepEnd(q) + 1); }
+  function back() {
+    const prev = S.visibleQ.filter((q) => stepEnd(q) < S.pos - 1);
+    setPos(prev.length ? stepEnd(prev[prev.length - 1]) + 1 : 0);
+  }
   function tick() {
     clearTimeout(S.timer);
     if (!S.playing) return;
     const q = nextVisible();
     if (q === undefined) {
       if (S.live && !S.live.finished) { S.timer = setTimeout(tick, 300); return; }   // waiting for the run to write more
-      S.pos = S.queue.length; S.playing = false; setPos(S.pos); return;
+      S.playing = false; setPos(S.queue.length); return;
     }
-    setPos(q + 1);
+    setPos(stepEnd(q) + 1);
     S.timer = setTimeout(tick, (DELAY[S.queue[q].e.kind] || 600) * Number($("speedSel").value));
   }
-  function play(on) { S.playing = on ?? !S.playing; if (S.playing && nextVisible() === undefined && !S.live) setPos(0, false); render(); tick(); }
+  function play(on) {
+    S.playing = on ?? !S.playing;
+    if (S.playing && nextVisible() === undefined && !S.live) setPos(0);
+    renderView(); tick();
+  }
+  function jumpTo(q) { play(false); setPos(stepEnd(q) + 1); }
 
-  // ---------------------------------------------------------------- opening a view
+  // ---------------------------------------------------------------- opening a question
   function load(infos, laneEvents, task, question, experiments, startAt) {
     clearTimeout(S.timer);
+    S.playing = false;
     S.infos = infos; S.task = task; S.question = question; S.experiments = experiments; S.reveal = null;
-    S.ui.open = new Set(); S.ui.details = new Set();
+    S.ui.open = new Set(); S.ui.details = new Set(); S.ui.storyArm = "all"; S.ui.follow = true;
     S.queue = mergeQueue(laneEvents);
     S.pos = startAt === "end" ? S.queue.length : 0;
     recompute();
@@ -1126,67 +1180,155 @@ if (typeof document !== "undefined") {
       S.question = c ? c.contract.goal : (S.questions.find((q) => q.id === task) || {}).question || "";
     }
     prefetchParas(laneEvents.flat());
-    S.playing = false;
-    render();
+    renderList();
+    renderView();
+    $("story").scrollTop = 0;
   }
 
-  async function openSaved(paths, task, startAt = 0) {
-    const res = await Promise.all(paths.map((p) => api(`/api/events?path=${encodeURIComponent(p)}&task=${encodeURIComponent(task)}`)));
-    const infos = paths.map((p, i) => ({ name: (res[i].experiment || {}).arm || p.split("/").pop().split("_")[0], path: p }));
-    const evs = res.map((r) => lastAttempt(r.events).events);
+  async function getEvents(path, task) {
+    const key = `${path}|${task}`;
+    if (S.cache.has(key)) return S.cache.get(key);
+    const r = await api(`/api/events?path=${enc(path)}&task=${enc(task)}`);
+    const d = { events: lastAttempt(r.events).events, experiment: r.experiment || null };
+    if (d.events.some((e) => e.kind === "run_end")) S.cache.set(key, d);   // an unfinished run may still grow
+    return d;
+  }
+
+  async function openQuestion(task, startAt = "end") {
+    const files = S.set.shown;
+    const ds = await Promise.all(files.map((f) => getEvents(f.path, task)));
     S.live = null;
-    const q = (S.questions.find((x) => x.id === task) || {}).question || "";
-    load(infos, evs, task, q, res.map((r) => r.experiment), startAt);
-    location.hash = `task=${encodeURIComponent(task)}&paths=${paths.map(encodeURIComponent).join(",")}`;
+    const row = S.rows.find((r) => r.task === task);
+    const q = (row && row.question) || (S.questions.find((x) => x.id === task) || {}).question || "";
+    load(files.map((f, i) => ({ name: (ds[i].experiment || {}).arm || f.arm, path: f.path })), ds.map((d) => d.events), task, q, ds.map((d) => d.experiment), startAt);
+    history.replaceState(null, "", `#task=${enc(task)}&paths=${files.map((f) => enc(f.path)).join(",")}`);
+    if (narrow() && S.ui.list) { S.ui.list = false; renderChrome(); }
+    const on = document.querySelector("#qList .qrow.on");
+    if (on) on.scrollIntoView({ block: "nearest" });
+  }
+
+  function visibleRows() {
+    const f = FILTERS.find((x) => x[0] === S.ui.filter) || FILTERS[0], q = S.ui.search.trim().toLowerCase();
+    return S.rows.filter((r) => f[2](r) && (!q || r.task.toLowerCase().includes(q) || r.question.toLowerCase().includes(q)));
+  }
+  function moveQuestion(d) {
+    const rows = visibleRows(), i = rows.findIndex((r) => r.task === S.task);
+    const r = rows[i < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, i + d))];
+    if (r && r.task !== S.task) openQuestion(r.task).catch((e) => alert(e.message));
+  }
+
+  // ---------------------------------------------------------------- a run set: its questions, read in the background
+  async function loadSet(set, wantTask) {
+    const gen = ++S.gen;
+    S.set = set; S.rows = []; S.grades = null;
+    $("runSel").value = set.key;
+    renderList();
+    const lists = await Promise.all(set.shown.map((f) => api(`/api/tasks?path=${enc(f.path)}`)));
+    if (gen !== S.gen) return;
+    const by = new Map();
+    lists.forEach((list, i) => list.forEach((t) => {
+      if (!by.has(t.task)) by.set(t.task, { task: t.task, question: t.question, by: {}, g: null });
+      by.get(t.task).by[set.shown[i].arm] = { outcome: t.outcome, steps: t.steps };
+    }));
+    S.rows = [...by.values()].sort((a, b) => a.task.localeCompare(b.task));
+    renderList();
+    if (S.ui.grades) loadGrades();
+    const task = wantTask && by.has(wantTask) ? wantTask : S.task && by.has(S.task) ? S.task : (S.rows[0] || {}).task;
+    if (task) await openQuestion(task, "end");
+    else { S.task = null; renderView(); }
+    readRows(gen);
+  }
+
+  async function readRows(gen) {
+    const jobs = [];
+    S.rows.forEach((r) => S.set.shown.forEach((f) => jobs.push([r, f])));
+    let i = 0, pending = null;
+    const flush = () => { if (!pending) pending = setTimeout(() => { pending = null; if (gen === S.gen) renderList(); }, 300); };
+    const worker = async () => {
+      while (i < jobs.length && gen === S.gen) {
+        const [r, f] = jobs[i++];
+        try { const d = await getEvents(f.path, r.task); r.by[f.arm] = Object.assign(r.by[f.arm] || {}, summarize(d.events, f.arm)); flush(); } catch (e) { /* the row keeps what /api/tasks said */ }
+      }
+    };
+    await Promise.all([0, 1, 2, 3, 4, 5].map(worker));
+    if (gen === S.gen) renderList();
+  }
+
+  async function loadGrades() {
+    const set = S.set, f = set.shown.find((t) => t.arm === "forced"), c = set.shown.find((t) => isCglc(t.arm));
+    if (!f || !c) { S.grades = { error: "grades compare a forced and a cglc file" }; renderList(); return; }
+    try {
+      const data = await api(`/api/report?paths=${enc(f.path)},${enc(c.path)}`);
+      if (set !== S.set) return;
+      S.grades = new Map(data.rows.map((r) => [r.task, r]));
+      S.rows.forEach((r) => { r.g = S.grades.get(r.task) || null; });
+    } catch (e) { S.grades = { error: e.message }; }
+    renderList();
+  }
+
+  async function loadTraces() {
+    S.traces = await api("/api/traces");
+    S.sets = buildSets(S.traces);
+    $("runSel").innerHTML = S.sets.map((s) => `<option value="${esc(s.key)}">${esc(s.label)}</option>`).join("");
+    if (S.set) $("runSel").value = S.set.key;
   }
 
   // ---------------------------------------------------------------- live runs
+  function openLiveDialog() {
+    if (!S.meta || !S.task) return;
+    $("liveArms").innerHTML = S.meta.run_arms.map((a) => `<label class="check"><input type="checkbox" value="${esc(a)}"${a === "cglc" || a === "forced" ? " checked" : ""}> ${esc(a)}</label>`).join("");
+    $("liveCap").innerHTML = S.meta.caps.map((c) => `<option${c === (S.full[0] && S.full[0].maxSteps || 20) ? " selected" : ""}>${c}</option>`).join("");
+    $("liveTask").textContent = `${S.task} · ${clip(S.question, 90)}`;
+    $("liveDlg").showModal();
+  }
   async function startRun() {
-    const task = $("qSel").value, arm = $("armSel").value;
-    const arms = $("withForced").checked && arm !== "forced" ? ["forced", arm] : [arm];
-    if ($("modeSel").value === "fresh" && !confirm("A fresh run makes real API calls with your keys (a new salt, so nothing comes from the cache). Go on?")) return;
+    const chosen = [...document.querySelectorAll("#liveArms input:checked")].map((x) => x.value);
+    const arms = [...chosen.filter((a) => a === "forced"), ...chosen.filter((a) => a !== "forced")];
+    if (!arms.length) { alert("Pick at least one arm."); return; }
+    const mode = $("liveMode").value, task = S.task;
+    if (mode === "fresh" && !confirm("A fresh run makes real API calls with your keys (a new salt, so nothing comes from the cache). Go on?")) return;
     let run;
-    try {
-      run = await api("/api/run", { task, arms, cap: Number($("capSel").value), mode: $("modeSel").value });
-    } catch (e) { alert(e.message); return; }
-    $("cmdLine").innerHTML = Object.values(run.arms).map((a) => `<code>${esc(a.command)}</code>`).join("<br>");
-    S.live = { id: run.id, arms, off: arms.map(() => 0), coff: arms.map(() => 0), console: arms.map(() => []), status: run, finished: false, revealed: false };
-    load(arms.map((a) => ({ name: a, path: null })), arms.map(() => []), task, (S.questions.find((q) => q.id === task) || {}).question, arms.map(() => null), 0);
-    S.ui.side = true; S.ui.tab = "console";
-    $("stopBtn").classList.remove("hidden");
-    S.playing = true;
-    tick();
+    try { run = await api("/api/run", { task, arms, cap: Number($("liveCap").value), mode }); } catch (e) { alert(e.message); return; }
+    $("liveDlg").close();
+    const question = S.question;
+    S.live = { id: run.id, arms, off: arms.map(() => 0), coff: arms.map(() => 0), console: arms.map(() => []), status: run, finished: false, revealed: false, setKey: null };
+    const live = S.live;
+    load(arms.map((a) => ({ name: a, path: null })), arms.map(() => []), task, question, arms.map(() => null), 0);
+    S.live = live;
+    S.playing = true; renderView(); tick();
     pollLive();
   }
-
   async function pollLive() {
     const live = S.live;
     if (!live || live.finished) return;
     let st;
     try { st = await api(`/api/run/${live.id}`); } catch (e) { setTimeout(pollLive, 1500); return; }
+    if (S.live !== live) return;
     live.status = st;
     let fresh = false;
     for (const [L, arm] of live.arms.entries()) {
       const a = st.arms[arm];
       if (a.trace && !S.infos[L].path) S.infos[L].path = a.trace;
       if (S.infos[L].path) {
-        const r = await api(`/api/events?path=${encodeURIComponent(S.infos[L].path)}&task=${encodeURIComponent(S.task)}&offset=${live.off[L]}`);
+        const r = await api(`/api/events?path=${enc(S.infos[L].path)}&task=${enc(S.task)}&offset=${live.off[L]}`);
         live.off[L] = r.offset;
         if (r.experiment) S.experiments[L] = r.experiment;
         r.events.forEach((e) => S.queue.push({ lane: L, e }));
         if (r.events.length) { fresh = true; prefetchParas(r.events); }
       }
-      const c = await api(`/api/run/${live.id}/console?arm=${arm}&offset=${live.coff[L]}`);
+      const c = await api(`/api/run/${live.id}/console?arm=${enc(arm)}&offset=${live.coff[L]}`);
       live.coff[L] = c.offset;
       live.console[L].push(...c.lines);
     }
     if (fresh) recompute();
     if (!st.busy) {
       live.finished = true;
-      $("stopBtn").classList.add("hidden");
-      loadTraces();
+      await loadTraces().catch(() => {});
+      const p = S.infos.map((i) => i.path).filter(Boolean);
+      const set = S.sets.find((s) => p.length && p.every((x) => s.files.some((f) => f.path === x)));
+      live.setKey = set ? set.key : null;
     }
-    render();
+    renderView();
     if (!live.finished) setTimeout(pollLive, 500);
   }
 
@@ -1197,7 +1339,7 @@ if (typeof document !== "undefined") {
     getParas([...ids]);
   }
   function fetchMissingParas() {
-    const need = [...S.ui.open].filter((k) => !k.startsWith("s:")).map((k) => Number(k.split(":")[2])).filter((i) => !S.paras[i]);   // "s:" keys are open search cards
+    const need = [...S.ui.open].filter((k) => k.startsWith("h:")).map((k) => Number(k.split(":")[3])).filter((i) => !S.paras[i]);
     if (need.length) getParas(need);
   }
   async function getParas(ids) {
@@ -1213,287 +1355,190 @@ if (typeof document !== "undefined") {
         if (r.state === "loading" && part.some((x) => !r.paras[x])) setTimeout(() => getParas(part), 4000);
       } catch (e) { part.forEach((x) => S.pending.delete(x)); }
     }
-    if (need.length) render();
+    if (need.length) renderView();
   }
 
   async function doReveal() {
-    if (!S.task || S.reveal) return;
-    if (S.offline) { S.reveal = S.offline.reveal; render(); return; }
+    if (!S.task || S.reveal || S.pos < S.queue.length || (S.live && !S.live.finished)) return;
+    if (S.offline) { S.reveal = S.offline.reveal; renderView(); return; }
     try {
       S.reveal = await api("/api/reveal", { task: S.task, paths: S.infos.map((i) => i.path).filter(Boolean), run: S.live && S.live.id });
-      if (S.live) { S.live.revealed = true; S.live.coff = S.live.arms.map(() => 0); S.live.console = S.live.arms.map(() => []); if (S.live.finished) { S.live.finished = false; pollLive(); } }
+      if (S.live) { S.live.revealed = true; }
     } catch (e) { alert(e.message); }
-    render();
+    renderView();
   }
 
   async function doExport() {
     const paths = S.infos.map((i) => i.path).filter(Boolean);
     if (!paths.length) return;
-    const url = `/api/export?task=${encodeURIComponent(S.task)}&paths=${paths.map(encodeURIComponent).join(",")}`;
-    const r = await fetch(url);
+    const r = await fetch(`/api/export?task=${enc(S.task)}&paths=${paths.map(enc).join(",")}`);
     if (!r.ok) { alert((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`); return; }
     const blob = await r.blob(), a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = `cglc-demo-${S.task}.html`; a.click();
   }
-
   async function doPin() {
     const paths = S.infos.map((i) => i.path).filter(Boolean);
     if (!paths.length) return;
-    try { await api("/api/pin", { task: S.task, paths }); $("pinBtn").textContent = "Pinned ✓"; setTimeout(() => ($("pinBtn").textContent = "Pin"), 1500); }
-    catch (e) { alert(e.message); }
+    try { await api("/api/pin", { task: S.task, paths }); flash("This view now opens when the page loads."); } catch (e) { alert(e.message); }
+  }
+  function flash(text) {
+    const el = $("toast");
+    el.textContent = text; el.classList.remove("hidden");
+    clearTimeout(flash.t); flash.t = setTimeout(() => el.classList.add("hidden"), 2200);
   }
 
-  // ---------------------------------------------------------------- health and pickers
+  // ---------------------------------------------------------------- server health
   async function loadHealth() {
     if (S.offline) return;
     try { S.health = await api("/api/health"); } catch (e) { S.health = null; }
     const h = S.health, chip = $("health");
     let cls = "ok", txt = "Ready";
     if (!h) { cls = "bad"; txt = "Server not reachable"; }
-    else if (h.stale) { cls = "bad"; txt = "Restart the server: its code changed"; }
-    else if (h.corpus.state === "loading") { cls = "warn"; txt = "Loading the corpus…"; }
+    else if (h.stale) { cls = "bad"; txt = "Restart the server"; }
+    else if (h.corpus.state === "loading") { cls = "warn"; txt = "Loading corpus"; }
     else if (h.corpus.state === "error") { cls = "bad"; txt = "Corpus error"; }
-    else if (h.busy) { cls = "warn"; txt = "A run is going"; }
-    else if (!h.env.keys) { cls = "warn"; txt = "Ready (no API keys: saved runs only)"; }
+    else if (h.busy) { cls = "warn"; txt = "Run going"; }
+    else if (!h.env.keys) { cls = "warn"; txt = "No API keys"; }
     chip.className = `health ${cls}`;
     chip.querySelector(".txt").textContent = txt;
     if (h) {
-      $("healthPop").innerHTML = `<table class="kv">
+      $("healthBody").innerHTML = `<table class="kv">
         <tr><td>corpus</td><td>${esc(h.corpus.state)}${h.corpus.state === "ready" ? ` · ${num(h.corpus.chunks)} chunks · loaded in ${h.corpus.seconds}s` : ""}${h.corpus.error ? " · " + esc(h.corpus.error) : ""}<br>${esc(h.corpus.version)}</td></tr>
         <tr><td>keys file</td><td>${h.env.exists ? `${esc(h.env.file)}<br>${h.env.keys} key(s) · ${esc(h.env.models.join(", "))}` : "not found: live runs will fail; saved runs work"}</td></tr>
         <tr><td>cache</td><td>${num(h.cache_files)} saved model answers</td></tr>
         <tr><td>demo runs folder</td><td>${h.runs_writable ? "writable" : "NOT writable"}</td></tr>
-        <tr><td>code version</td><td>${esc(h.code_version)}</td></tr>
-        <tr><td>questions</td><td>${h.questions} FRAMES dev questions</td></tr></table>
-        <div class="muted small">No API call is made by this check.</div>`;
+        <tr><td>code version</td><td>${esc(h.code_version)}${h.stale ? " · the server is older than the code on disk: stop it and start it again" : ""}</td></tr>
+        <tr><td>questions</td><td>${h.questions} FRAMES dev questions</td></tr></table><p class="fine">No API call is made by this check.</p>`;
     }
     setTimeout(loadHealth, h && h.corpus.state === "loading" ? 3000 : 15000);
     if (h && h.corpus.state === "ready" && Object.keys(S.paras).length === 0 && S.queue.length) prefetchParas(S.queue.map((q) => q.e));
   }
 
-  async function loadTraces(selectPath) {
-    S.traces = await api("/api/traces");
-    const sel = $("traceSel"), keep = selectPath || sel.value;
-    const folders = [...new Set(S.traces.map((t) => t.folder))];
-    sel.innerHTML = folders.map((f) => `<optgroup label="${esc(f)}">${S.traces.filter((t) => t.folder === f).map((t) =>
-      `<option value="${esc(t.path)}">${esc(t.name.replace(/_nvidia-[^_]*/, "").replace(/\.jsonl$/, ""))}</option>`).join("")}</optgroup>`).join("");
-    if (keep && S.traces.some((t) => t.path === keep)) sel.value = keep;
-    fillReportPickers();
-  }
-
-  async function onTraceChange(selectTask, selectCompare) {
-    const path = $("traceSel").value;
-    if (!path) return;
-    const tasks = await api(`/api/tasks?path=${encodeURIComponent(path)}`);
-    const tr0 = S.traces.find((t) => t.path === path) || {};
-    const OUT = { submitted: isCglc(tr0.arm) ? "accepted" : "submitted", blocked: "not verified", capped: "no answer", error: "error", unfinished: "unfinished" };
-    $("taskSel").innerHTML = tasks.map((t) => `<option value="${esc(t.task)}">${esc(t.task)} · ${esc(OUT[t.outcome] || t.outcome)} · ${esc(t.question.slice(0, 80))}${t.question.length > 80 ? "…" : ""}</option>`).join("");
-    if (selectTask) $("taskSel").value = selectTask;
-    const tr = S.traces.find((t) => t.path === path);
-    const others = S.traces.filter((t) => t.folder === tr.folder && t.path !== path);
-    $("compareSel").innerHTML = `<option value="">nothing (one run)</option>` + others.map((t) => `<option value="${esc(t.path)}">${esc(t.name.replace(/_nvidia-[^_]*/, "").replace(/\.jsonl$/, ""))}</option>`).join("");
-    const forced = others.find((t) => /frames-forced\d+_/.test(t.name) && t.name.split("_").pop() === tr.name.split("_").pop());
-    $("compareSel").value = selectCompare !== undefined ? selectCompare : (isCglc(tr.arm) && forced ? forced.path : "");
-    $("savedHint").textContent = `${tasks.length} questions in this file`;
-  }
-
-  function fillQuestions() {
-    const f = $("qFilter").value.toLowerCase(), cur = $("qSel").value;
-    $("qSel").innerHTML = S.questions.filter((q) => !f || q.id.includes(f) || q.question.toLowerCase().includes(f))
-      .map((q) => `<option value="${esc(q.id)}">${esc(q.id)} · ${esc(q.question.slice(0, 110))}${q.question.length > 110 ? "…" : ""}</option>`).join("");
-    if (cur) $("qSel").value = cur;
-  }
-
-  function setMode(m) {
-    S.mode = m;
-    // The picker of the tab you switch to shows the question that is open, so the controls never disagree with the page.
-    if (S.task && m === "run" && [...$("qSel").options].some((o) => o.value === S.task)) $("qSel").value = S.task;
-    if (S.task && m === "saved" && [...$("taskSel").options].some((o) => o.value === S.task)) $("taskSel").value = S.task;
-    document.querySelectorAll("#modeTabs button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
-    $("savedControls").classList.toggle("hidden", m !== "saved");
-    $("runControls").classList.toggle("hidden", m !== "run");
-    $("reportControls").classList.toggle("hidden", m !== "report");
-    $("reportPage").classList.toggle("hidden", m !== "report");
-    ["questionBar", "player"].forEach((id) => $(id).classList.toggle("hidden", m === "report"));
-    document.querySelector("main.page").classList.toggle("hidden", m === "report");
-  }
-
-  // ---------------------------------------------------------------- the report on a whole run
-  const short = (t) => `${t.folder.replace(/^runs\//, "")} / ${t.name.replace(/_nvidia-[^_]*/, "").replace(/\.jsonl$/, "")}`;
-  function fillReportPickers() {
-    const keepF = $("repForced").value, keepC = $("repCglc").value;
-    const opts = (list) => list.map((t) => `<option value="${esc(t.path)}">${esc(short(t))}</option>`).join("");
-    const cglc = S.traces.filter((t) => isCglc(t.arm)).sort((a, b) => b.mtime - a.mtime);
-    $("repForced").innerHTML = opts(S.traces.filter((t) => t.arm === "forced").sort((a, b) => b.mtime - a.mtime));
-    $("repCglc").innerHTML = opts(cglc);
-    if (keepC && cglc.some((t) => t.path === keepC)) $("repCglc").value = keepC;
-    if (keepF && [...$("repForced").options].some((o) => o.value === keepF)) $("repForced").value = keepF;
-    else matchForced();
-  }
-  function matchForced() {   // the forced file made next to the chosen cglc file, with the same stamp, if there is one
-    const c = S.traces.find((t) => t.path === $("repCglc").value);
-    const f = c && S.traces.find((t) => t.arm === "forced" && t.folder === c.folder && t.name.split("_").pop() === c.name.split("_").pop());
-    if (f) $("repForced").value = f.path;
-  }
-  async function showReport() {
-    const paths = [$("repForced").value, $("repCglc").value];
-    if (!paths[0] || !paths[1]) { alert("Pick a forced file and a cglc file."); return; }
-    $("repBtn").disabled = true; $("repBtn").textContent = "Reading…";
-    try {
-      const data = await api(`/api/report?paths=${paths.map(encodeURIComponent).join(",")}`);
-      if (!data.sides || data.sides[0].right === undefined) throw new Error("STALE");   // a server from before this page
-      S.report = { data, filter: "all" };
-      renderReport();
-    } catch (e) {
-      // the page is read from disk on every load, the server's code only when it starts: after an edit they can differ
-      alert(["STALE", "not found"].includes(e.message) ? "The server is running older code than the files on disk. Stop the demo server (Ctrl-C in its window) and start it again: py demo/server.py" : e.message);
-    }
-    $("repBtn").disabled = false; $("repBtn").textContent = "Show report";
-  }
-  function renderReport() { $("reportPage").innerHTML = reportHTML(S.report && S.report.data, S.report || {}); }
-  async function openFromReport(task) {
-    const [f, c] = S.report.data.sides.map((s) => s.path);
-    setMode("saved");
-    $("traceSel").value = c;
-    await onTraceChange(task, f);
-    await openSaved([f, c], task, "end");
-    window.scrollTo(0, 0);
-  }
-
-  // ---------------------------------------------------------------- events
+  // ---------------------------------------------------------------- input
   document.addEventListener("click", (ev) => {
-    const tog = ev.target.closest(".search-toggle");
+    const t = ev.target;
+    const tog = t.closest("[data-toggle]");
     if (tog) {
       const key = tog.dataset.toggle;
       S.ui.open.has(key) ? S.ui.open.delete(key) : S.ui.open.add(key);
-      render();
+      renderView();
       return;
     }
-    const hit = ev.target.closest(".hit-row");
-    if (hit) {
-      const key = hit.parentElement.dataset.hit;
-      S.ui.open.has(key) ? S.ui.open.delete(key) : S.ui.open.add(key);
-      render();
+    const q = t.closest(".mk[data-q]");
+    if (q) { jumpTo(Number(q.dataset.q)); return; }
+    const row = t.closest("[data-task]");
+    if (row) { openQuestion(row.dataset.task).catch((e) => alert(e.message)); return; }
+    const f = t.closest("[data-filter]");
+    if (f) { S.ui.filter = f.dataset.filter; renderList(); return; }
+    const sa = t.closest("[data-story-arm]");
+    if (sa) { S.ui.storyArm = sa.dataset.storyArm; renderView(); return; }
+    const tab = t.closest("[data-tab]");
+    if (tab) { S.ui.tab = tab.dataset.tab; renderChrome(); return; }
+    const quote = t.closest(".quote");
+    if (quote) { quote.classList.toggle("full"); return; }
+    const m = t.closest("[data-menu]");
+    if (m) {
+      $("menu").open = false;
+      const k = m.dataset.menu;
+      if (k === "pin") doPin();
+      if (k === "link") navigator.clipboard.writeText(location.href).then(() => flash("Link copied."), () => alert(location.href));
+      if (k === "export") doExport();
+      if (k === "keys") $("keysDlg").showModal();
       return;
     }
-    const mk = ev.target.closest("[data-q]");
-    if (mk) {
-      const q = Number(mk.dataset.q);
-      play(false);
-      setPos((S.mergeTo.get(q) ?? q) + 1, false);    // a merged search plays with its twin
-      const el = S.ui.log ? document.getElementById(mk.dataset.card) : $("focus");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: S.ui.log ? "center" : "nearest" });
-      return;
-    }
-    const rf = ev.target.closest("[data-rfilter]");
-    if (rf) { S.report.filter = rf.dataset.rfilter; renderReport(); return; }
-    const ro = ev.target.closest("#reportPage tr[data-open]");
-    if (ro) { openFromReport(ro.dataset.open).catch((e) => alert(e.message)); return; }
-    const act = ev.target.closest("#player [data-act]");
-    if (act) {
-      const a = act.dataset.act;
-      if (a === "play") play();
-      else { play(false); if (a === "home") setPos(0); if (a === "end") setPos(S.queue.length); if (a === "next") next(); if (a === "back") back(); }
-    }
+    const a = t.closest("[data-act]");
+    if (!a) { if (!t.closest("#menu")) $("menu").open = false; return; }
+    const act = a.dataset.act;
+    if (act === "play") play();
+    else if (act === "first") { play(false); setPos(0); }
+    else if (act === "last") { play(false); setPos(S.queue.length); }
+    else if (act === "next") { play(false); next(); }
+    else if (act === "back") { play(false); back(); }
+    else if (act === "reveal") doReveal();
+    else if (act === "live") openLiveDialog();
+    else if (act === "startRun") startRun();
+    else if (act === "stop") { if (S.live) api(`/api/run/${S.live.id}/stop`, {}).catch(() => {}); }
+    else if (act === "openLiveSet") { const s = S.sets.find((x) => x.key === S.live.setKey); if (s) loadSet(s, S.task); }
+    else if (act === "list") { S.ui.list = !S.ui.list; if (S.ui.presenter) S.ui.presenter = false; renderChrome(); }
+    else if (act === "present") { S.ui.presenter = !S.ui.presenter; renderChrome(); scrollToNow(); }
+    else if (act === "drawer") { S.ui.drawer = !S.ui.drawer; renderChrome(); }
+    else if (act === "closeDrawer") { S.ui.drawer = false; renderChrome(); }
+    else if (act === "health") $("healthDlg").showModal();
+    else if (act === "closeDlg") a.closest("dialog").close();
   });
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id === "gradeChk") {
+      S.ui.grades = ev.target.checked;
+      try { localStorage.setItem("cglc.grades", S.ui.grades ? "1" : "0"); } catch (e) { /* storage may be off */ }
+      if (!S.ui.grades && FILTERS.find((x) => x[0] === S.ui.filter)[4]) S.ui.filter = "all";
+      if (S.ui.grades && !S.grades) loadGrades(); else renderList();
+    }
+    if (ev.target.id === "runSel") { const s = S.sets.find((x) => x.key === ev.target.value); if (s) loadSet(s, S.task).catch((e) => alert(e.message)); }
+  });
+  $("qSearch").addEventListener("input", (ev) => { S.ui.search = ev.target.value; renderList(); });
   document.addEventListener("toggle", (ev) => {
     const k = ev.target.dataset && ev.target.dataset.key;
     if (k) ev.target.open ? S.ui.details.add(k) : S.ui.details.delete(k);
   }, true);
   document.addEventListener("keydown", (ev) => {
-    if (["INPUT", "SELECT", "TEXTAREA"].includes(ev.target.tagName)) return;
-    if (S.mode === "report") {      // the step-by-step keys belong to the other tabs
-      if (ev.key === "Enter" && ev.target.dataset && ev.target.dataset.open) openFromReport(ev.target.dataset.open).catch((e) => alert(e.message));
-      return;
-    }
+    const tag = ev.target.tagName;
+    if (["INPUT", "SELECT", "TEXTAREA"].includes(tag)) { if (ev.key === "Escape") ev.target.blur(); return; }
+    if (document.querySelector("dialog[open]") || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const k = ev.key;
     if (k === " " || k === "ArrowRight") { ev.preventDefault(); play(false); next(); }
     else if (k === "ArrowLeft") { ev.preventDefault(); play(false); back(); }
     else if (k === "p" || k === "P") play();
-    else if (k === "Home") { play(false); setPos(0); }
-    else if (k === "End") { play(false); setPos(S.queue.length); }
+    else if (k === "Home") { ev.preventDefault(); play(false); setPos(0); }
+    else if (k === "End") { ev.preventDefault(); play(false); setPos(S.queue.length); }
+    else if (k === "j" || k === "J") moveQuestion(1);
+    else if (k === "k" || k === "K") moveQuestion(-1);
+    else if (k === "/") { ev.preventDefault(); if (!S.ui.list || S.ui.presenter) { S.ui.list = true; S.ui.presenter = false; renderChrome(); } $("qSearch").focus(); }
+    else if (k === "l" || k === "L") { S.ui.list = !S.ui.list; renderChrome(); }
     else if (k === "r" || k === "R") doReveal();
-    else if (k === "f" || k === "F") { S.ui.presenter = !S.ui.presenter; render(); scrollToLatest(); }
-    else if (k === "s" || k === "S") { S.ui.side = !S.ui.side; render(); }
-    else if (k === "l" || k === "L") { S.ui.log = !S.ui.log; render(); }
+    else if (k === "f" || k === "F") { S.ui.presenter = !S.ui.presenter; renderChrome(); scrollToNow(); }
+    else if (k === "?") $("keysDlg").showModal();
+    else if (k === "Escape") { $("menu").open = false; if (S.ui.drawer) { S.ui.drawer = false; renderChrome(); } else if (narrow() && S.ui.list) { S.ui.list = false; renderChrome(); } }
   });
-
-  $("presenterBtn").onclick = () => { S.ui.presenter = !S.ui.presenter; render(); scrollToLatest(); };
-  $("sideBtn").onclick = () => { S.ui.side = !S.ui.side; render(); };
-  $("sideTabs").onclick = (ev) => {
-    const b = ev.target.closest("button");
-    if (!b) return;
-    if (b.id === "sideClose") S.ui.side = false; else S.ui.tab = b.dataset.tab;
-    render();
-  };
-  $("modeTabs").onclick = (ev) => { const b = ev.target.closest("button"); if (b) setMode(b.dataset.mode); };
-  $("health").onclick = () => $("healthPop").classList.toggle("hidden");
-  $("followChk").onchange = (ev) => (S.ui.follow = ev.target.checked);
-  $("logBtn").onclick = () => { S.ui.log = !S.ui.log; render(); };
-  $("revealBtn").onclick = doReveal;
-  $("exportBtn").onclick = doExport;
-  $("pinBtn").onclick = doPin;
-  $("openBtn").onclick = () => {
-    const paths = [$("compareSel").value, $("traceSel").value].filter(Boolean);    // the comparison on the left, the chosen run on the right
-    openSaved(paths, $("taskSel").value).catch((e) => alert(e.message));
-  };
-  $("traceSel").onchange = () => onTraceChange();
-  $("qFilter").oninput = fillQuestions;
-  $("armSel").onchange = () => { $("withForced").disabled = $("armSel").value === "forced"; };
-  $("runBtn").onclick = startRun;
-  $("repBtn").onclick = showReport;
-  $("repCglc").onchange = matchForced;
-  $("stopBtn").onclick = async () => { if (S.live) await api(`/api/run/${S.live.id}/stop`, {}).catch(() => {}); };
 
   // ---------------------------------------------------------------- start
   async function boot() {
+    document.querySelectorAll("[data-icon]").forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.icon)));
+    $("keysBody").innerHTML = `<table class="kv">${KEYS.map(([k, w]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(w)}</td></tr>`).join("")}</table>`;
+    S.ui.list = !narrow();
+    try { S.ui.grades = localStorage.getItem("cglc.grades") === "1"; } catch (e) { /* storage may be off */ }
     if (window.DEMO_DATA) {                 // the exported file: everything is inside it, no server
       const d = window.DEMO_DATA;
-      S.offline = d; S.meta = d.meta; S.paras = d.paragraphs;
+      S.offline = d; S.meta = d.meta; S.paras = d.paragraphs; S.ui.list = false;
       document.body.classList.add("offline");
       $("health").className = "health ok";
-      $("health").querySelector(".txt").textContent = `Offline copy · exported ${d.exported}`;
+      $("health").querySelector(".txt").textContent = `Offline copy · ${d.exported}`;
+      renderChrome();
       const infos = d.lanes.map((l, i) => ({ name: (d.experiments[i] || {}).arm || l.path.split("/").pop().split("_")[0], path: l.path }));
       load(infos, d.lanes.map((l) => lastAttempt(l.events).events), d.task, d.question, d.experiments, 0);
       return;
     }
+    renderChrome();
     loadHealth();
     const [meta, questions] = await Promise.all([api("/api/meta"), api("/api/questions")]);
     S.meta = meta; S.questions = questions;
-    $("armSel").innerHTML = meta.run_arms.map((a) => `<option>${a}</option>`).join("");
-    $("capSel").innerHTML = meta.caps.map((c) => `<option${c === 20 ? " selected" : ""}>${c}</option>`).join("");
-    fillQuestions();
     await loadTraces();
-    // what to open first: the address (a refresh), then the pinned view, then the main FRAMES stage
+    // what to open first: the address (a refresh), then the pinned view, then the main FRAMES run
     const h = new URLSearchParams(location.hash.slice(1));
     let task = h.get("task"), paths = h.get("paths") ? h.get("paths").split(",").map(decodeURIComponent) : null;
     if (!task) {
       const pin = await api("/api/pinned").catch(() => null);
       if (pin) { task = pin.task; paths = pin.paths; }
     }
-    if (!task) {
-      const c = S.traces.find((t) => isCglc(t.arm) && t.folder.endsWith("frames-dev")) || S.traces.find((t) => isCglc(t.arm)) || S.traces[0];
-      if (c) {
-        const f = S.traces.find((t) => t.folder === c.folder && /frames-forced\d+_/.test(t.name));
-        const tasks = await api(`/api/tasks?path=${encodeURIComponent(c.path)}`);
-        const done = tasks.find((t) => t.outcome !== "unfinished");
-        if (done) { task = done.task; paths = f ? [f.path, c.path] : [c.path]; }
-      }
-    }
-    if (task && paths) {
-      const right = paths[paths.length - 1];
-      $("traceSel").value = right;
-      await onTraceChange(task, paths.length > 1 ? paths[0] : "");
-      await openSaved(paths, task, "end").catch((e) => { S.question = e.message; render(); });
-    } else {
-      await onTraceChange();
-      render();
-    }
+    let set = paths ? S.sets.find((s) => paths.every((p) => s.files.some((f) => f.path === p))) : null;
+    if (!set) set = S.sets.find((s) => s.folder.endsWith("frames-dev") && s.shown.some((f) => isCglc(f.arm))) || S.sets.find((s) => s.shown.some((f) => isCglc(f.arm))) || S.sets[0];
+    if (!set) { renderAll(); return; }
+    await loadSet(set, task);
   }
-  boot().catch((e) => { $("qText").textContent = "Could not start: " + e.message; });
+  boot().catch((e) => { $("qhead").innerHTML = `<p class="empty">Could not start: ${esc(e.message)}</p>`; });
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { reduce, newLane, lastAttempt, mergeQueue, lanesAt, splitPoint, mergedRows, verdictHTML, checkHeadline, S, recompute,
-    timelineHTML, summaryHTML, contractPanelHTML, stripHTML, sideHTML, itemHTML, outcomeHTML, heroHTML, focusHTML, reportHTML };
+  module.exports = { reduce, newLane, lastAttempt, mergeQueue, lanesAt, splitPoint, mergedRows, checkHeadline, checkBadge, checkReason, S, recompute,
+    twinPairs, storyUnits, storyBlocks, storyHTML, stripHTML, contractHTML, headHTML, whyText, outcomeOf, outcomeInfo, runSumHTML, listHTML,
+    filtersHTML, buildSets, summarize, drawerHTML };
 }

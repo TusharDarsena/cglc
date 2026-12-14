@@ -1,0 +1,51 @@
+{
+ "task": "frames_0291",
+ "arms": [
+  "forced",
+  "cglc"
+ ],
+ "cap": 20,
+ "mode": "fresh",
+ "commands": {
+  "forced": [
+   "03_smoke_test.py",
+   "--corpus",
+   "data/frames",
+   "--data",
+   "runs/demo/20261214_114620/input/question.jsonl",
+   "--n",
+   "0",
+   "--arm",
+   "forced",
+   "--max-steps",
+   "20",
+   "--out-dir",
+   "runs/demo/20261214_114620/forced",
+   "--stamp",
+   "20261214_114620",
+   "--salt",
+   "20261214_114620"
+  ],
+  "cglc": [
+   "03_smoke_test.py",
+   "--corpus",
+   "data/frames",
+   "--data",
+   "runs/demo/20261214_114620/input/question.jsonl",
+   "--n",
+   "0",
+   "--arm",
+   "cglc",
+   "--max-steps",
+   "20",
+   "--out-dir",
+   "runs/demo/20261214_114620/cglc",
+   "--stamp",
+   "20261214_114620",
+   "--contract",
+   "extract",
+   "--salt",
+   "20261214_114620"
+  ]
+ }
+}

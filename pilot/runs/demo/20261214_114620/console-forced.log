@@ -1,0 +1,23 @@
+loaded 11 variables from C:\Users\asus\Downloads\cglc\inspect dataset\env.env
+
+model nvidia/nemotron-3.5-lightning-30b-a3b: checking 6 key(s) ...
+  p1: ok
+  p2: ok
+  p3: ok
+  p4: ok
+  p5: ok
+  p6: ok
+  the 6 keys share the work: each request goes to whichever key has room
+
+running 1 questions, arm 'forced', cap 20 ...
+
+[  1/1] allframes_0291                   submitted steps  6 srch  4 bad 1   [gold check and reference answer held back until Reveal]
+
+=== nvidia/nemotron-3.5-lightning-30b-a3b: 1/1 finished, 0.2 min
+  all: 1 questions, 0 errors, 18 HTTP requests, 0 rate-limited (429)
+
+  Requests sent per key in each minute of the run (worker and controller together; a failed try counts):
+   min     p1    p2    p3    p4    p5    p6   total  of cap   questions unfinished
+     0      1     1     1     1     1     1       6     15%            1
+  (a key can send up to 30 a minute. Low use while many questions are unfinished means idle keys; low use with few unfinished means the last questions are each waiting on one slow reply after another.)
+  analyse: py 04_analyze.py --trace "runs\demo\20261214_114620\forced\frames-forced20_nvidia-nemotron-3.5-lightning-30b-a3b_20261214_114620.jsonl" --diagnose
