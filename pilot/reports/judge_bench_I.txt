@@ -1,0 +1,34 @@
+250 judge calls rebuilt from runs/musique-dev/cglc16-benchmark_nvidia-nemotron-3.5-lightning-30b-a3b_mdev.jsonl (101 answer checks); judge model in the trace: nvidia/nemotron-3.5-super-vl-120b-a12b
+loaded 11 variables from C:\Users\asus\Downloads\cglc\inspect dataset\env.env
+
+model nvidia/nemotron-3.5-lightning-30b-a3b: checking 6 key(s) ...
+  p1: ok
+  p2: ok
+  p3: ok
+  p4: ok
+  p5: ok
+  p6: ok
+  the 6 keys share the work: each request goes to whichever key has room
+reproduction: 250 of 250 rebuilt packets match a saved judge reply exactly
+
+--- variant I  (94 s): 250 calls, 0 unusable
+  recall, gold read      mid-run:  55% sup  40% unseen (n=358)    answer checks:  73% sup  20% unseen (n=239)
+  question first:  90% sup   9% unseen (n=176)   later, deps supported:  67% sup  28% unseen (n=149)
+  triple   first:  74% sup  23% unseen (n=110)   later, deps supported:  41% sup  49% unseen (n=79)
+  sticky (UNSEEN kept, gold read at the last call): 112/134 (84%)   precision of SUPPORTED values: 340/401 (85%)   SUPPORTED without gold read: 30/170 (18%)
+  precision, items listed weak: 12/14 (86%)   not listed weak: 328/387 (85%)
+  mid-run: next gap note would name only already-read items: 97/131 (74%)   'productive' agrees with gold: 110/149 (74%)
+           angle given: 134/149 (90%)   REDIRECT rated above CONTINUE: 112/149 (75%)
+  answer checks: allow a right answer 40, allow a wrong answer 4, refuse a right answer 41, refuse a wrong answer 16
+
+--- variant I+C  (108 s): 250 calls, 0 unusable
+  recall, gold read      mid-run:  58% sup  39% unseen (n=358)    answer checks:  79% sup  18% unseen (n=239)
+  question first:  92% sup   6% unseen (n=176)   later, deps supported:  71% sup  28% unseen (n=157)
+  triple   first:  76% sup  24% unseen (n=110)   later, deps supported:  43% sup  51% unseen (n=83)
+  sticky (UNSEEN kept, gold read at the last call): 100/134 (75%)   precision of SUPPORTED values: 362/421 (86%)   SUPPORTED without gold read: 27/170 (16%)
+  precision, items listed weak: 8/8 (100%)   not listed weak: 354/413 (86%)
+  mid-run: next gap note would name only already-read items: 94/125 (75%)   'productive' agrees with gold: 113/149 (76%)
+           angle given: 127/149 (85%)   REDIRECT rated above CONTINUE: 105/149 (70%)
+  answer checks: allow a right answer 46, allow a wrong answer 4, refuse a right answer 35, refuse a wrong answer 16
+
+scores written to reports/judge_bench_I.json

@@ -1,0 +1,196 @@
+{
+  "_about": "MuSiQue sub-questions written as Wikidata triples ('X >> relation') and the answer form of a contract's last item. Used by musique.rewrite_item and musique.answer_form (plan: musique-full-contracts.md sections 6.1 and 6.3). A fixed table, not a model, so a rewrite can add no knowledge. A relation that is not listed here stops the build.",
+  "person": [
+    "performer",
+    "creator",
+    "composer",
+    "author",
+    "child",
+    "spouse",
+    "mother",
+    "producer",
+    "screenwriter",
+    "director",
+    "cast member",
+    "father",
+    "sibling"
+  ],
+  "default": [
+    "country",
+    "place of birth",
+    "place of death",
+    "headquarters location",
+    "operator",
+    "record label",
+    "country of citizenship",
+    "platform",
+    "manufacturer",
+    "capital",
+    "location of formation",
+    "work location",
+    "religion",
+    "location",
+    "continent",
+    "production company",
+    "employer",
+    "original broadcaster",
+    "mouth of the watercourse",
+    "residence",
+    "movement",
+    "developer",
+    "publisher",
+    "field of work",
+    "country of origin",
+    "parent taxon",
+    "military branch",
+    "main subject"
+  ],
+  "special": {
+    "located in the administrative territorial entity": "In which administrative territorial entity is {X} located?",
+    "shares border with": "What shares a border with {X}?",
+    "contains administrative territorial entity": "Which administrative territorial entity does {X} contain?",
+    "member of sports team": "Which sports team was {X} a member of?",
+    "winner": "Who was the winner of {X}?",
+    "capital of": "What is {X} the capital of?",
+    "licensed to broadcast to": "Where is {X} licensed to broadcast to?",
+    "owned by": "Who owns {X}?",
+    "original language of film or TV show": "What is the original language of {X}?",
+    "member of": "What is {X} a member of?",
+    "located in or next to body of water": "Which body of water is {X} located in or next to?",
+    "named after": "What is {X} named after?",
+    "part of": "What is {X} part of?",
+    "part of the series": "Which series is {X} part of?",
+    "located on terrain feature": "On which terrain feature is {X} located?",
+    "distributed by": "Who distributed {X}?",
+    "languages spoken, written or signed": "Which languages did {X} speak, write or sign?",
+    "participant": "Who was a participant in {X}?",
+    "conflict": "Which conflict did {X} take part in?",
+    "award received": "Which award did {X} receive?",
+    "present in work": "Which work is {X} present in?",
+    "has part": "What is a part of {X}?",
+    "educated at": "Where was {X} educated?",
+    "crosses": "What does {X} cross?",
+    "participant in": "Which event did {X} take part in?",
+    "notable work": "What is a notable work of {X}?",
+    "member of political party": "Which political party was {X} a member of?",
+    "league": "Which league does {X} play in?",
+    "occupant": "Who occupies {X}?",
+    "place served by transport hub": "Which place does {X} serve?",
+    "founded by": "Who founded {X}?",
+    "instance of": "What is {X} an instance of?",
+    "followed by": "What followed {X}?",
+    "follows": "What did {X} follow?",
+    "drafted by": "Which team drafted {X}?",
+    "based on": "What is {X} based on?",
+    "position held": "Which position did {X} hold?",
+    "instrument": "Which instrument did {X} play?"
+  },
+  "forms": {
+    "date": "a date or year. The shortest phrase that answers the question.",
+    "number": "a number, with its unit if one is asked. The shortest phrase that answers the question.",
+    "duration": "a length of time. The shortest phrase that answers the question.",
+    "person": "a person's or group's name. The shortest phrase that answers the question.",
+    "place": "a place name. The shortest phrase that answers the question.",
+    "organisation": "an organisation's name. The shortest phrase that answers the question."
+  },
+  "relation_forms": {
+    "place": [
+      "country",
+      "capital",
+      "location",
+      "place of birth",
+      "place of death",
+      "headquarters location",
+      "located in the administrative territorial entity",
+      "location of formation",
+      "work location",
+      "continent",
+      "residence",
+      "country of citizenship",
+      "contains administrative territorial entity",
+      "shares border with",
+      "capital of",
+      "licensed to broadcast to",
+      "located in or next to body of water",
+      "located on terrain feature",
+      "mouth of the watercourse",
+      "place served by transport hub",
+      "country of origin"
+    ],
+    "organisation": [
+      "record label",
+      "operator",
+      "employer",
+      "manufacturer",
+      "production company",
+      "owned by",
+      "original broadcaster",
+      "member of sports team",
+      "distributed by",
+      "educated at",
+      "drafted by",
+      "league",
+      "member of political party",
+      "developer",
+      "publisher"
+    ]
+  },
+  "question_cues": [
+    [
+      "how many",
+      "number"
+    ],
+    [
+      "what number",
+      "number"
+    ],
+    [
+      "what percentage",
+      "number"
+    ],
+    [
+      "how much",
+      "number"
+    ],
+    [
+      "how long",
+      "duration"
+    ],
+    [
+      "what year",
+      "date"
+    ],
+    [
+      "which year",
+      "date"
+    ],
+    [
+      "in what year",
+      "date"
+    ],
+    [
+      "what date",
+      "date"
+    ],
+    [
+      "when",
+      "date"
+    ],
+    [
+      "whom",
+      "person"
+    ],
+    [
+      "whose",
+      "person"
+    ],
+    [
+      "who",
+      "person"
+    ],
+    [
+      "where",
+      "place"
+    ]
+  ]
+}

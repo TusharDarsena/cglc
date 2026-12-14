@@ -20,6 +20,9 @@
 | `base` | The plain worker with no forced last turn. It returns no answer if it runs out of turns, so it is not a fair comparison. Kept for the tests and the report. |
 | `prompted` | `forced` plus a generic instruction to check every fact. Tests "can a plain prompt do what the controller does". |
 | `closed` | No search at all. The floor, and on FRAMES a check on memorising. |
+| `postcheck` | Not a worker run: the `forced` run, then ONE call to CGLC's own judge on its final state, with CGLC's packet, prompt and gate (`08_postcheck.py`). The fair opponent: it asks whether CGLC's mid-run work adds anything beyond one final check by the same bigger model. |
+
+On every arm, a plain-text reply on the forced last turn is read as the answer (decision 2026-12-14; `worker.py`). The request sent to the model is unchanged.
 
 Stages run `forced` and `cglc`. `--tier full` adds `prompted`, `closed` and the settings sweeps.
 
@@ -28,6 +31,16 @@ Deleted on 2026-12-13: `cglc-lean`, `-gate`, `-nostall`, `-noscore`, `-fixed`, `
 ## 3. Data
 
 **MuSiQue.** Hard multi-hop questions. Each has 20 paragraphs, gold paragraphs and sub-questions. Dev sample: 100 questions (34 two-hop, 33 three-hop, 33 four-hop) in `pilot/data/musique_dev_100.jsonl`. The test sample (300 questions, `pilot/data/musique_test_300.jsonl`) is not made. Make it once, for the final run only: `py 01_make_sample.py --split test --final --per-hop 100 100 100`. Weakness: small pool, little room to improve (a hypothesis from the early pilot; those traces are gone).
+
+**MuSiQue-Full twin suite** (plan `musique-full-contracts.md`). Built from `musique_full_v1.0_dev.jsonl` (project root) by `py 01_make_sample.py --full ../musique_full_v1.0_dev.jsonl`, which writes `pilot/data/musique_full_dev_100.jsonl` (100 pairs = 200 rows), `.audit.json` and `.outside_facts.jsonl` (20 flagged rows for the hand check).
+- 3–4 hop pairs only; each pair is the answerable row (`<id>`) and its unanswerable twin (`<id>~u`), split by the shared id.
+- Dropped: 32 pairs whose last item is "shares border with", 129 whose twin still shows a missing hop's answer in the top 10 of a perfect query. Kept 1,004 pairs, 282 in dev.
+- Each pool: the own 20 plus up to 5 near-misses per hop (BM25 v1 over all 26,326 paragraphs; never gold for that hop in any row, never containing any gold answer of the row). The twin loses near-misses that are gold for a missing hop. Ids renumbered by a seeded hash. Pools are 26–40 paragraphs.
+- With perfect hop queries, gold is in the top 5 for 95% of hops on the own 20 and 85% on the built pool.
+- Contract: the question; one item per sub-question, triples rewritten by `data/musique_relations.json`; answer form from the last item; no duties, no blockers. Byte-identical for both twins (checked).
+- Search: `pool-bm25-v1+nm5+fresh0.5` (FreshSearch, every arm). Tags in `Gold.tags`: `musique-full`, `unanswerable`, `outside_facts`, `answer_words`.
+- Flagged pairs (an item names something the question hides, or uses part of a gold answer) run apart: about half the flags were real in a hand check of 20. The dev sample is drawn from the 240 clean dev pairs; the 42 flagged ones are `data/musique_full_dev_flagged.jsonl` (stage `mf-flagged`).
+- Cap 24 for every arm (forced-only pilot, `runs/mf-pilot`). The model grader is trusted for MuSiQue (28 of 30 hand-checked grades agreed).
 
 **FRAMES.** 824 questions over Wikipedia, free-form answers.
 - Corpus: a frozen snapshot (Hugging Face `khoaguin/frames-wikipedia-2024-09-19`, file hashes pinned in `frames.py`): 2,521 articles, tables kept, cut into 85,974 chunks of about 200 words. Each chunk starts with its article title and section.
@@ -66,6 +79,8 @@ Stages (each runs `forced` and `cglc`, so a stage is one comparison):
 | `m-sweep` | MuSiQue, one setting at a time (full tier) |
 | `m-replicates` | MuSiQue, same arms with other salts: the noise floor |
 | `m-test` | MuSiQue test sample, once, settings frozen on dev |
+| `mf-dev` | MuSiQue-Full twins: `forced`, `cglc` benchmark and extract, `postcheck` benchmark and extract |
+| `mf-replicates` | the same five arms at salts 1 and 2 |
 | `f-main` | FRAMES, extracted contract |
 | `f-stress` | FRAMES with one gold article hidden: a verified answer there is suspect |
 | `f-sweep`, `f-replicates`, `f-test` | the same ladder on FRAMES |
@@ -80,4 +95,6 @@ Options: `--n 20` fewer questions, `--only cglc` one arm, `--tier full`, `--redo
 
 Reading a FRAMES run: `py tools/trace_view.py timeline RUN... --task frames_0090 --text 150` (also `check`, `find`, `rank`, `shown`, `chunk`, `replay` for the repeated-query paging test; details at the top of `tools/trace_view.py`). It shows the chunk text, gold flags, controller verdicts, redirect notes and the BM25 rank of any chunk for every query. Read-only, FRAMES only, caches its index in `pilot/cache/`.
 
-Scripts: `01_make_sample` (MuSiQue sample), `02_check_search` (search behaves as expected), `03_smoke_test` (one arm), `04_analyze` (report, compare arms), `05_sufficiency` (can a model tell if evidence is enough), `06_grade` (grade answers), `07_experiment` (a whole stage).
+Scripts: `01_make_sample` (MuSiQue sample; `--full` the MuSiQue-Full suite), `02_check_search` (search behaves as expected), `03_smoke_test` (one arm), `04_analyze` (report, compare arms; on suite data also the twin report of plan section 9), `05_sufficiency` (can a model tell if evidence is enough), `06_grade` (grade answers, MuSiQue too since 2026-12-14), `07_experiment` (a whole stage), `08_postcheck` (the post-check arm from a forced trace).
+
+Diagnosis tools that read gold (in `pilot/tools/`, outside the code-version hash): `decision_audit.py` (every CGLC decision scored against gold), `judge_bench.py` (the judge rerun offline on saved packets, with prompt variants).

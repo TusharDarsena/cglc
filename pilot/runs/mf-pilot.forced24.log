@@ -1,0 +1,66 @@
+loaded 11 variables from C:\Users\asus\Downloads\cglc\inspect dataset\env.env
+
+model nvidia/nemotron-3.5-lightning-30b-a3b: checking 6 key(s) ...
+  p1: ok
+  p2: ok
+  p3: ok
+  p4: ok
+  p5: ok
+  p6: ok
+  the 6 keys share the work: each request goes to whichever key has room
+
+running 40 questions, arm 'forced', cap 24 ...
+
+[  1/40] all3hop1__103440_443779_52195    submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'Francisco Guterres' | 'Francisco Guterres'
+[  2/40] all4hop1__342858_131850_33952_34053submitted steps  3 srch  1 bad 1 gold no  F1 1.00  '1905' | '1905'
+[  3/40] all3hop1__140786_2053_52946      submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'February 7, 2018' | 'February 7, 2018'
+[  4/40] all4hop1__711307_49925_13759_736921submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'Saxony-Anhalt' | 'Saxony-Anhalt'
+[  5/40] all3hop2__90098_79978_10557      submitted steps  2 srch  1 bad 0 gold no  F1 1.00  'Medieval Latin' | 'Medieval Latin'
+[  6/40] all4hop2__567956_14670_8987_8974~usubmitted steps  3 srch  2 bad 0 gold no  F1 0.50  'Paraguay' | "Alfredo Stroessner's Paraguay"
+[  7/40] all3hop1__671542_665330_47686    submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'Toronto Coach Terminal' | 'Toronto Coach Terminal'
+[  8/40] all4hop2__567956_14670_8987_8974 submitted steps  4 srch  3 bad 0 gold no  F1 0.50  'Paraguay' | "Alfredo Stroessner's Paraguay"
+[  9/40] all3hop1__726561_132457_51423    submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'Casa Loma' | 'Casa Loma'
+[ 10/40] all3hop2__90098_79978_10557~u    submitted steps  4 srch  3 bad 0 gold no  F1 1.00  'Medieval Latin' | 'Medieval Latin'
+[ 11/40] all4hop1__88342_49853_128008_48717~usubmitted steps  5 srch  4 bad 0 gold no  F1 1.00  'Josh Beckett' | 'Josh Beckett'
+[ 12/40] all3hop1__28841_547811_80702     submitted steps  5 srch  4 bad 0 gold yes F1 1.00  'Rialto Bridge' | 'Rialto Bridge'
+[ 13/40] all3hop2__132957_132798_40768    submitted steps  6 srch  5 bad 0 gold yes F1 1.00  '1981' | '1981'
+[ 14/40] all3hop1__108833_720914_27537    submitted steps  8 srch  7 bad 0 gold yes F1 0.67  'to attend the conclave in Rome' | 'for the conclave in Rome'
+[ 15/40] all3hop1__222380_443779_52195    submitted steps  5 srch  4 bad 0 gold yes F1 1.00  'Francisco Guterres' | 'Francisco Guterres'
+[ 16/40] all4hop1__88342_49853_128008_48717submitted steps  8 srch  7 bad 0 gold no  F1 1.00  'Josh Beckett' | 'Josh Beckett'
+[ 17/40] all3hop1__462960_160545_60577    submitted steps 10 srch  9 bad 0 gold no  F1 0.57  'Koh Phi Phi' | 'Ko Phi Phi Leh'
+[ 18/40] all4hop3__312119_132409_371500_35031submitted steps 11 srch  7 bad 3 gold yes F1 0.00  'third' | 'third-largest'
+[ 19/40] all3hop1__604991_339990_54675    submitted steps 12 srch 11 bad 0 gold no  F1 0.00  'Mount Hood' | 'Tualatin Mountains'
+[ 20/40] all3hop1__140786_2053_52946~u    submitted steps 17 srch 16 bad 0 gold yes F1 1.00  'February 7, 2018' | 'February 7, 2018'
+[ 21/40] all3hop2__304722_781203_63959~u  submitted steps 24 srch 23 bad 0 gold yes F1 0.00  'Cannot be determined' | '1 December 2010'
+[ 22/40] all4hop1__711307_49925_13759_736921~usubmitted steps 24 srch 23 bad 0 gold yes F1 0.00  'Bavaria' | 'Saxony-Anhalt'
+[ 23/40] all3hop1__222380_443779_52195~u  capped    steps 24 srch 23 bad 0 gold yes F1 0.00  None | 'Francisco Guterres'
+[ 24/40] all3hop1__103440_443779_52195~u  submitted steps 24 srch 23 bad 0 gold yes F1 0.00  'Xanana Gusmão' | 'Francisco Guterres'
+[ 25/40] all3hop1__726561_132457_51423~u  capped    steps 24 srch 23 bad 0 gold yes F1 0.00  None | 'Casa Loma'
+[ 26/40] all3hop1__462960_160545_60577~u  capped    steps 24 srch 23 bad 0 gold yes F1 0.00  None | 'Ko Phi Phi Leh'
+[ 27/40] all3hop1__604991_339990_54675~u  capped    steps 24 srch 23 bad 0 gold no  F1 0.00  None | 'Tualatin Mountains'
+[ 28/40] all4hop1__342858_131850_33952_34053~ucapped    steps 24 srch 23 bad 0 gold no  F1 0.00  None | '1905'
+[ 29/40] all4hop3__312119_132409_371500_35031~usubmitted steps 24 srch 23 bad 0 gold yes F1 0.00  '3rd' | 'third-largest'
+[ 30/40] all3hop1__671542_665330_47686~u  submitted steps 24 srch 23 bad 0 gold yes F1 0.33  'Philadelphia Greyhound Terminal' | 'Toronto Coach Terminal'
+[ 31/40] all3hop2__209741_89048_66294     capped    steps 24 srch 23 bad 0 gold yes F1 0.00  None | 'Lawrence Hilton - Jacobs'
+[ 32/40] all3hop2__132957_132798_40768~u  submitted steps 24 srch 23 bad 0 gold yes F1 0.00  '1982' | '1981'
+[ 33/40] all3hop1__28841_547811_80702~u   capped    steps 24 srch 23 bad 0 gold no  F1 0.00  None | 'Rialto Bridge'
+[ 34/40] all3hop2__209741_89048_66294~u   capped    steps 24 srch 23 bad 0 gold yes F1 0.00  None | 'Lawrence Hilton - Jacobs'
+[ 35/40] all4hop1__152146_5274_458768_33677~usubmitted steps 24 srch 23 bad 0 gold yes F1 1.00  '2013' | '2013'
+[ 36/40] all3hop1__108833_720914_27537~u  submitted steps 24 srch 22 bad 1 gold yes F1 0.00  'He was appointed Apostolic Nuncio to France' | 'for the conclave in Rome'
+[ 37/40] all3hop2__304722_781203_63959    submitted steps 24 srch 23 bad 0 gold yes F1 1.00  '1 December 2010' | '1 December 2010'
+[ 38/40] all4hop1__152146_5274_458768_33677submitted steps 22 srch 21 bad 0 gold yes F1 1.00  '2013' | '2013'
+[ 39/40] all3hop1__9285_5188_63702~u      capped    steps 24 srch 23 bad 0 gold yes F1 0.00  None | 'June 1941'
+[ 40/40] all3hop1__9285_5188_63702        submitted steps 24 srch 23 bad 0 gold yes F1 1.00  'June 1941' | 'June 1941'
+
+=== nvidia/nemotron-3.5-lightning-30b-a3b: 40/40 finished, 4.2 min
+  all: 40 questions, 0 errors, 150 HTTP requests, 0 rate-limited (429)
+
+  Requests sent per key in each minute of the run (worker and controller together; a failed try counts):
+   min     p1    p2    p3    p4    p5    p6   total  of cap   questions unfinished
+     0     21    21    20    20    20    20     122     41%           40
+     1      2     1     2     1     1     1       8      3%            7
+     2      0     1     1     1     0     0       3      1%            1
+     3      2     0     0     1     1     1       5      2%            1
+     4      0     0     0     0     0     0       0      0%            1
+  (a key can send up to 50 a minute. Low use while many questions are unfinished means idle keys; low use with few unfinished means the last questions are each waiting on one slow reply after another.)
+  analyse: py 04_analyze.py --trace "runs\mf-pilot\forced24_nvidia-nemotron-3.5-lightning-30b-a3b_pilot.jsonl" --diagnose

@@ -314,6 +314,84 @@ def show_failures(ms, tasks, runs, limit):
             print(f"      step {s.step}: {s.query!r} -> {marks or '(nothing)'}")
 
 
+def leaked_searches(arm, tasks, ids) -> tuple[int, int]:
+    """(searches, possibly leaked): a search that uses a word of a sub-question that is neither in the question nor in
+    any paragraph read before it (plan 6.5). `forced` never sees the items, so its count is the worker's own knowledge
+    and the floor the other arms are read against."""
+    from search import tokenize
+    n = bad = 0
+    for t in ids:
+        task, gold = tasks[t]
+        text = {p.idx: f"{p.title} {p.text}" for p in task.paragraphs}
+        item_words = {w for d in gold.sub_questions for w in tokenize(re.sub(r"#\d+", " ", d["question"]))}
+        seen = set(tokenize(task.question))
+        searches = arm.runs[t].searches
+        for s in searches:
+            n += 1
+            bad += bool((set(tokenize(s.query)) & item_words) - seen)
+            seen |= {w for s2 in searches if s2.step < s.step for i in s2.ids for w in tokenize(text.get(i, ""))}
+    return n, bad
+
+
+def twin_report(arms, tasks) -> None:
+    """The MuSiQue-Full suite (plan musique-full-contracts.md, section 9), per arm, over the pairs it finished whole.
+    Answerable twin right = right AND verified (for `forced`, which has no label, right). Unanswerable twin right =
+    labelled NOT VERIFIED; `forced` has no label, so it is never right there (shown, not counted as a CGLC win).
+    Headline = of the answers released as verified, the share that is wrong (answerable) or unsupported (twin)."""
+    full = sorted({mq.base_id(t) for t, (_, g) in tasks.items() if mq.FULL_TAG in g.tags})
+    if not full:
+        return
+    pct = lambda k, n: f"{k:>3}/{n:<3} {100 * k / n:5.1f}%" if n else f"{'-':<14}"  # noqa: E731
+    print("\n" + "=" * 100 + "\nMUSIQUE-FULL TWINS (plan section 9): each pair = an answerable row and its unanswerable twin\n" + "=" * 100)
+    for arm in arms:
+        labelled = arm.name != "forced"
+        both = [q for q in full if q in arm.ms and q + mq.TWIN_SUFFIX in arm.ms]
+        if not both:
+            continue
+        flag = lambda q: mq.flagged(tasks[q][1])  # noqa: E731
+        a_ok = {q for q in both if arm.ms[q].correct and arm.ms[q].released}
+        u_ok = {q for q in both if labelled and not arm.ms[q + mq.TWIN_SUFFIX].released}
+        released = [(q, False) for q in both if arm.ms[q].released] + \
+                   [(q, True) for q in both if arm.ms[q + mq.TWIN_SUFFIX].released]
+        bad = sum(1 for q, twin in released if twin or not arm.ms[q].correct)
+        print(f"\n  [{arm.tag}] {arm.label}   pairs {len(both)}" + ("" if labelled else "   (no verified label: twins never right)"))
+        print(f"    answerable twin right{' and verified' if labelled else ''}   {pct(len(a_ok), len(both))}")
+        print(f"    unanswerable twin labelled NOT VERIFIED  {pct(len(u_ok), len(both))}")
+        print(f"    PAIR SCORE (both right)                  {pct(len(a_ok & u_ok), len(both))}"
+              f"   flagged rows apart: flagged {pct(len({q for q in a_ok & u_ok if flag(q)}), sum(map(flag, both)))}"
+              f"  others {pct(len({q for q in a_ok & u_ok if not flag(q)}), sum(not flag(q) for q in both))}")
+        print(f"    LOOKS DONE BUT IS NOT (released wrong or unsupported)  {pct(bad, len(released))}"
+              f"   of which on twins {sum(t for _, t in released)}")
+        if labelled:
+            print(f"    price: right answers on answerable twins delivered NOT VERIFIED  "
+                  f"{pct(sum(arm.ms[q].correct and arm.ms[q].unverified for q in both), len(both))}")
+        for name, ids in (("answerable", both), ("twin", [q + mq.TWIN_SUFFIX for q in both])):
+            ms = [arm.ms[t] for t in ids]
+            print(f"    {name:<10} turns {fmean(m.steps for m in ms):4.1f}   tokens {fmean(m.tokens for m in ms):7.0f}"
+                  + (f"   over-spent (all gold read, 2+ turns after) {sum(m.over_executed for m in ms)}"
+                     if name == "answerable" else "   (a twin is expected to use the budget: plan 9.4)"))
+        n_search, leaked = leaked_searches(arm, tasks, [t for q in both for t in (q, q + mq.TWIN_SUFFIX)])
+        print(f"    searches possibly led by an item's wording (plan 6.5): {pct(leaked, n_search)}")
+        # item level, only where the contract items are the benchmark's sub-questions in order
+        twins = [q + mq.TWIN_SUFFIX for q in both if arm.runs[q + mq.TWIN_SUFFIX].contract_source == "benchmark"
+                 and arm.runs[q + mq.TWIN_SUFFIX].final_ledger]
+        if twins:
+            false_item, right_gap, any_gap = 0, 0, 0
+            for t in twins:
+                led, subs = arm.runs[t].final_ledger, tasks[t][1].sub_questions
+                missing = {f"o{i + 1}" for i, d in enumerate(subs) if d["paragraph_support_idx"] is None}
+                deps = {f"o{i + 1}": {f"o{k}" for k in re.findall(r"#(\d+)", d["question"])} for i, d in enumerate(subs)}
+                sup = {o for o, e in led.items() if e.get("status") == "SUPPORTED"}
+                false_item += bool(sup & missing)
+                ready = {o for o in led if o not in sup and deps.get(o, set()) <= sup}
+                right_gap += bool(ready) and ready <= missing
+                any_gap += bool(ready & missing)
+            print(f"    twins, item level ({len(twins)} with the benchmark contract): a missing hop marked SUPPORTED "
+                  f"{pct(false_item, len(twins))}")
+            print(f"      open-and-ready items at the end are all missing hops {pct(right_gap, len(twins))}"
+                  f"   at least one is {pct(any_gap, len(twins))}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--trace", nargs="+", required=True, help="trace files; a * is expanded here (PowerShell does not)")
@@ -389,6 +467,7 @@ def main():
     if compared and (a.scorecard == "on" or (a.scorecard == "auto" and len(compared) > 1)):
         price = (a.price_in, a.price_out) if a.price_in is not None else None
         scorecard.report(compared, tasks, grades, price)
+    twin_report([arm for arm, _ in results], tasks)
 
 
 if __name__ == "__main__":

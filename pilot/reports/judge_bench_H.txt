@@ -1,0 +1,44 @@
+250 judge calls rebuilt from runs/musique-dev/cglc16-benchmark_nvidia-nemotron-3.5-lightning-30b-a3b_mdev.jsonl (101 answer checks); judge model in the trace: nvidia/nemotron-3.5-super-vl-120b-a12b
+loaded 11 variables from C:\Users\asus\Downloads\cglc\inspect dataset\env.env
+
+model nvidia/nemotron-3.5-lightning-30b-a3b: checking 6 key(s) ...
+  p1: ok
+  p2: ok
+  p3: ok
+  p4: ok
+  p5: ok
+  p6: ok
+  the 6 keys share the work: each request goes to whichever key has room
+reproduction: 250 of 250 rebuilt packets match a saved judge reply exactly
+
+--- variant A  (0 s): 250 calls, 0 unusable
+  recall, gold read      mid-run:  60% sup  33% unseen (n=358)    answer checks:  76% sup  17% unseen (n=239)
+  question first:  94% sup   5% unseen (n=176)   later, deps supported:  68% sup  23% unseen (n=161)
+  triple   first:  75% sup  20% unseen (n=110)   later, deps supported:  47% sup  45% unseen (n=86)
+  sticky (UNSEEN kept, gold read at the last call): 109/134 (81%)   precision of SUPPORTED values: 364/429 (85%)   SUPPORTED without gold read: 32/170 (19%)
+  precision, items listed weak: 8/8 (100%)   not listed weak: 356/421 (85%)
+  mid-run: next gap note would name only already-read items: 90/123 (73%)   'productive' agrees with gold: 117/149 (79%)
+           angle given: 123/149 (83%)   REDIRECT rated above CONTINUE: 100/149 (67%)
+  answer checks: allow a right answer 39, allow a wrong answer 5, refuse a right answer 42, refuse a wrong answer 15
+
+--- variant H  (128 s): 250 calls, 0 unusable
+  recall, gold read      mid-run:  59% sup  35% unseen (n=358)    answer checks:  77% sup  17% unseen (n=239)
+  question first:  94% sup   5% unseen (n=176)   later, deps supported:  68% sup  26% unseen (n=160)
+  triple   first:  74% sup  20% unseen (n=110)   later, deps supported:  45% sup  48% unseen (n=88)
+  sticky (UNSEEN kept, gold read at the last call): 113/134 (84%)   precision of SUPPORTED values: 364/427 (85%)   SUPPORTED without gold read: 31/170 (18%)
+  precision, items listed weak: 5/5 (100%)   not listed weak: 359/422 (85%)
+  mid-run: next gap note would name only already-read items: 93/125 (74%)   'productive' agrees with gold: 114/149 (77%)
+           angle given: 129/149 (87%)   REDIRECT rated above CONTINUE: 108/149 (72%)
+  answer checks: allow a right answer 40, allow a wrong answer 6, refuse a right answer 41, refuse a wrong answer 14
+
+--- variant H+C  (167 s): 250 calls, 0 unusable
+  recall, gold read      mid-run:  60% sup  37% unseen (n=358)    answer checks:  82% sup  14% unseen (n=239)
+  question first:  96% sup   4% unseen (n=176)   later, deps supported:  72% sup  27% unseen (n=162)
+  triple   first:  75% sup  22% unseen (n=110)   later, deps supported:  49% sup  44% unseen (n=85)
+  sticky (UNSEEN kept, gold read at the last call): 101/134 (75%)   precision of SUPPORTED values: 383/443 (86%)   SUPPORTED without gold read: 32/170 (19%)
+  precision, items listed weak: 2/2 (100%)   not listed weak: 381/441 (86%)
+  mid-run: next gap note would name only already-read items: 88/120 (73%)   'productive' agrees with gold: 114/149 (77%)
+           angle given: 122/149 (82%)   REDIRECT rated above CONTINUE: 106/149 (71%)
+  answer checks: allow a right answer 47, allow a wrong answer 6, refuse a right answer 34, refuse a wrong answer 14
+
+scores written to reports/judge_bench_H.json

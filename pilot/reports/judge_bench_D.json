@@ -1,0 +1,198 @@
+{
+ "A": {
+  "calls": {
+   "n": 101
+  },
+  "precision": {
+   "right": 173,
+   "wrong": 29
+  },
+  "precision not weak": {
+   "right": 173,
+   "wrong": 29
+  },
+  "recall answer": {
+   "SUPPORTED": 182,
+   "UNSEEN": 40,
+   "PARTIAL": 17
+  },
+  "recall triple first": {
+   "SUPPORTED": 40,
+   "UNSEEN": 4,
+   "PARTIAL": 3
+  },
+  "recall triple later, deps supported": {
+   "SUPPORTED": 22,
+   "UNSEEN": 10,
+   "PARTIAL": 3
+  },
+  "gate": {
+   "refuse a right answer": 42,
+   "refuse a wrong answer": 15,
+   "allow a right answer": 39,
+   "allow a wrong answer": 5
+  },
+  "recall question first": {
+   "SUPPORTED": 65,
+   "UNSEEN": 5
+  },
+  "recall question later, deps supported": {
+   "SUPPORTED": 55,
+   "UNSEEN": 7,
+   "PARTIAL": 4
+  },
+  "false supported": {
+   "n": 50,
+   "supported": 20
+  },
+  "sticky": {
+   "n": 43,
+   "kept UNSEEN": 35
+  },
+  "recall triple later, a dep not supported": {
+   "UNSEEN": 2,
+   "PARTIAL": 4
+  },
+  "recall question later, a dep not supported": {
+   "PARTIAL": 3,
+   "UNSEEN": 12
+  },
+  "precision weak": {},
+  "gap named": {},
+  "productive": {},
+  "direction": {}
+ },
+ "D": {
+  "calls": {
+   "n": 101
+  },
+  "precision": {
+   "right": 160,
+   "wrong": 23
+  },
+  "precision not weak": {
+   "right": 152,
+   "wrong": 21
+  },
+  "recall answer": {
+   "SUPPORTED": 170,
+   "UNSEEN": 42,
+   "PARTIAL": 27
+  },
+  "recall triple first": {
+   "SUPPORTED": 36,
+   "UNSEEN": 8,
+   "PARTIAL": 3
+  },
+  "recall triple later, deps supported": {
+   "SUPPORTED": 21,
+   "UNSEEN": 11,
+   "PARTIAL": 2
+  },
+  "gate": {
+   "refuse a right answer": 46,
+   "refuse a wrong answer": 16,
+   "allow a right answer": 35,
+   "allow a wrong answer": 4
+  },
+  "recall question first": {
+   "SUPPORTED": 64,
+   "PARTIAL": 1,
+   "UNSEEN": 5
+  },
+  "recall question later, deps supported": {
+   "SUPPORTED": 49,
+   "UNSEEN": 8,
+   "PARTIAL": 3
+  },
+  "false supported": {
+   "n": 50,
+   "supported": 13
+  },
+  "sticky": {
+   "n": 43,
+   "kept UNSEEN": 26
+  },
+  "recall question later, a dep not supported": {
+   "PARTIAL": 14,
+   "UNSEEN": 7
+  },
+  "recall triple later, a dep not supported": {
+   "UNSEEN": 3,
+   "PARTIAL": 4
+  },
+  "precision weak": {
+   "right": 8,
+   "wrong": 2
+  },
+  "gap named": {},
+  "productive": {},
+  "direction": {}
+ },
+ "C+D": {
+  "calls": {
+   "n": 101
+  },
+  "precision": {
+   "right": 158,
+   "wrong": 18
+  },
+  "precision not weak": {
+   "right": 156,
+   "wrong": 14
+  },
+  "recall answer": {
+   "SUPPORTED": 165,
+   "UNSEEN": 49,
+   "PARTIAL": 25
+  },
+  "recall triple first": {
+   "SUPPORTED": 39,
+   "UNSEEN": 8
+  },
+  "recall triple later, deps supported": {
+   "SUPPORTED": 18,
+   "UNSEEN": 9,
+   "PARTIAL": 4
+  },
+  "gate": {
+   "refuse a right answer": 46,
+   "allow a wrong answer": 4,
+   "allow a right answer": 35,
+   "refuse a wrong answer": 16
+  },
+  "recall question first": {
+   "SUPPORTED": 58,
+   "PARTIAL": 2,
+   "UNSEEN": 10
+  },
+  "recall question later, deps supported": {
+   "SUPPORTED": 50,
+   "UNSEEN": 9,
+   "PARTIAL": 1
+  },
+  "false supported": {
+   "n": 50,
+   "supported": 11
+  },
+  "sticky": {
+   "n": 43,
+   "kept UNSEEN": 23
+  },
+  "recall question later, a dep not supported": {
+   "PARTIAL": 16,
+   "UNSEEN": 5
+  },
+  "recall triple later, a dep not supported": {
+   "UNSEEN": 8,
+   "PARTIAL": 2
+  },
+  "precision weak": {
+   "wrong": 4,
+   "right": 2
+  },
+  "gap named": {},
+  "productive": {},
+  "direction": {}
+ }
+}

@@ -374,6 +374,15 @@ class CGLC(Controller):
             self.refusals += 1
             if cfg.max_refusals and self.refusals >= cfg.max_refusals and decision.type not in ("REPORT_BLOCKED", "ASK_USER"):
                 decision = Decision("REPORT_BLOCKED", ["REFUSAL_LIMIT", *gate.reasons], scores=decision.scores)
+        elif skipped is not None and decision.issues_lease and decision.intent != "FINALIZE" and state.turns_left > 1:
+            # Nothing was read that the last judge call had not seen, so its report cannot change and the controller
+            # has nothing new to say. Renew the lease in force (same items, same size) instead of deciding afresh on a
+            # stale report: that report always reads "not productive", which turned into a new REDIRECT repeating the
+            # old angle (191 of 309 REDIRECTs on the MuSiQue dev run). The note says only what the controller counted.
+            old = self.lease
+            decision = Decision("CONTINUE", ["NOTHING_NEW_READ"], intent=old.intent,
+                                cap=max(1, min(old.cap, state.turns_left - 1)), targets=old.targets,
+                                tools=old.tools, test=old.test, scores=decision.scores)
 
         if decision.issues_lease:
             # While an answer is being refused this turn is spent, so the lease starts with the next one.
@@ -499,7 +508,8 @@ class CGLC(Controller):
             if "blocker" in triggers and empty >= self.cfg.blocker_patience:
                 parts.append(f"Your last {empty} search{'' if empty == 1 else 'es'} matched no paragraph at all.")
                 kinds.append("empty")
-            if decision.issues_lease and (note := self._lease_note(decision, alternative)):
+            renewed = "NOTHING_NEW_READ" in decision.reasons      # a renewed lease: its items were already named
+            if decision.issues_lease and not renewed and (note := self._lease_note(decision, alternative)):
                 parts.append(note)
                 kinds.append("lease")
         if "tier" in triggers:
@@ -526,6 +536,8 @@ class CGLC(Controller):
             why.append(self._duty_text())
         if c.gate.blocker:
             why.append("A condition that blocks this task applies.")
+        if d.type == "REDIRECT" and c.alternative:          # the refusal's lease is a REDIRECT: pass on its angle
+            why.append(self._stop("A different angle the check suggests: " + c.alternative))
         if "REFUSAL_LIMIT" in d.reasons:
             tail = f"{self.refusals} answers did not pass, so your answer is passed on marked NOT VERIFIED."
         elif "NO_NEW_EVIDENCE" in d.reasons:

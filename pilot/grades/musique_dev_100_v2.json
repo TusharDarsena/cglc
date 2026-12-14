@@ -1,0 +1,748 @@
+{
+ "meta": {
+  "grader": "96f10efd",
+  "data": "data/musique_dev_100.jsonl"
+ },
+ "grades": {
+  "2hop__132929_120537": {
+   "30 November 1999": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__136214_483189": {
+   "Greek mythology": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__156044_57816": {
+   "100": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__158010_58067": {
+   "A.P.J. Abdul Kalam": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__16844_42173": {
+   "1599": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "2hop__168816_144857": {
+   "Clatskanie, Oregon": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__301011_820181": {
+   "Norton County": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__312223_144857": {
+   "Clatskanie": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__37353_23241": {
+   "48.8%": {
+    "correct": true,
+    "method": "typed"
+   }
+  },
+  "2hop__44259_747874": {
+   "Jamie Murray": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__45296_83837": {
+   "Karen Fairchild": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "2hop__47712_25719": {
+   "406": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "2hop__501624_181960": {
+   "Slade School of Art": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__569582_304416": {
+   "Derrty Entertainment": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__647996_551681": {
+   "Emilia Galotti": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__669837_31270": {
+   "45": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "2hop__68162_482364": {
+   "Aeson": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__690412_526810": {
+   "Chao Phraya River": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__7046_44085": {
+   "The Mickey Mouse Club": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__763380_74735": {
+   "Hey Jude": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__785711_63853": {
+   "Thaba Putsoa": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__846388_19320": {
+   "74th": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__86458_20273": {
+   "1572": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__88372_83837": {
+   "Karen Fairchild": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__89764_827343": {
+   "Lana Wood": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__92051_827343": {
+   "Lana Wood": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__95970_456836": {
+   "La Goulette": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__106042_64399_59680": {
+   "14": {
+    "correct": true,
+    "method": "typed"
+   },
+   "Jerusalem": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names a city rather than giving the number fourteen required by the question."
+   },
+   "Judea": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Judea instead of the number fourteen, so it does not state the same fact as the reference."
+   }
+  },
+  "3hop1__106847_160713_77246": {
+   "India": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   },
+   "Al-Hind": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   }
+  },
+  "3hop1__120881_2053_5289": {
+   "Oriole Records": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__127837_157828_239539": {
+   "Pristina": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__135659_87694_124169": {
+   "1952": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__140786_2053_5289": {
+   "Oriole Records": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__163024_443779_52195": {
+   "Francisco Guterres": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__186307_503371_21711": {
+   "15th century": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__273571_834494_34053": {
+   "1905": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__305282_282081_73772": {
+   "December 14, 1814": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__346416_831637_91775": {
+   "Sea, Air, and Land": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__438364_443779_52195": {
+   "Francisco Guterres": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__487301_443779_52195": {
+   "Francisco Guterres": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__53690_161697_85460": {
+   "$59,039": {
+    "correct": true,
+    "method": "exact"
+   },
+   "59039": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__567955_503371_21711": {
+   "15th century": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__635099_131926_89261": {
+   "Mississippi River Delta": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   },
+   "Mississippi River": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names the river rather than the specific delta where it empties into the Gulf of Mexico, so it does not state the same fact as the reference."
+   }
+  },
+  "3hop1__850160_15840_36014": {
+   "five": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__857_846_7888": {
+   "lush green parks, natural scenic lakes, small mountains": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Xuanwu Lake, Purple Mountain, Mochou Lake": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer lists three specific natural attractions in Nanjing, matching the reference's categories of parks, scenic lakes, and mountains."
+   }
+  },
+  "3hop2__132957_51933_40768": {
+   "1981": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop2__156850_90098_10557": {
+   "Medieval Latin": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__304722_689786_63959": {
+   "1 December 2010": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__57233_11282_56883": {
+   "1964": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__90327_89854_76291": {
+   "January 2015": {
+    "correct": true,
+    "method": "exact"
+   },
+   "2015": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same year as the reference answer, which is acceptable as a different format of the same date."
+   }
+  },
+  "4hop1__13170_32392_823060_610794": {
+   "Richland County": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   },
+   "The first state to formally secede was South Carolina, and its capital is Columbia. Among the cities bordering Columbia is Forest Acres, which the provided text identifies as being in Richland County.\n\nRichland County": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer correctly identifies Richland County as the county containing Forest Acres, a city bordering Columbia, South Carolina."
+   }
+  },
+  "4hop1__152562_5274_458768_33677": {
+   "2013": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__199881_765799_282674_759393": {
+   "Green Bay": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__320457_508773_85832_745702": {
+   "Sebastian Cabot": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "4hop1__37608_32392_823060_610794": {
+   "Richland County": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__429751_32392_823060_610794": {
+   "Richland County": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "4hop1__58323_375563_161848_67585": {
+   "4": {
+    "correct": true,
+    "method": "typed"
+   }
+  },
+  "4hop1__668178_765799_282674_759393": {
+   "Green Bay": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__711307_49925_13759_736921": {
+   "Saxony-Anhalt": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__726391_153080_33897_81096": {
+   "Mario Andretti": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "4hop1__726391_153080_33952_33939": {
+   "7531": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__88342_49853_128008_48717": {
+   "Josh Beckett": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "4hop2__103790_14670_8987_8529": {
+   "1943–1992": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "4hop3__524186_219173_128875_72134": {
+   "1839": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "2hop__496732_658428": {
+   "Bohol Island": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states Bohol Island, which is not the same fact as the reference answer Panglao Island."
+   }
+  },
+  "2hop__283298_22402": {
+   "25,000": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states 25,000, which matches the reference value of nearly 25,000 students at the University of Zurich."
+   }
+  },
+  "2hop__61714_53995": {
+   "Season 4": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states Season 4, while the reference answer specifies the hour-long episode \"Niagara,\" which is not Season 4."
+   }
+  },
+  "2hop__135336_461854": {
+   "Herbert Leigh Holman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Herbert Leigh Holman, not Laurence Olivier, so it does not state the same fact as the reference."
+   }
+  },
+  "2hop__135029_712629": {
+   "Prince Philip, Duke of Edinburgh": {
+    "correct": true,
+    "method": "model",
+    "reason": "Prince Philip, Duke of Edinburgh is Philip Mountbatten, so the submitted answer states the same fact as the reference."
+   }
+  },
+  "2hop__32441_274635": {
+   "Army": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"Army\" states the same fact as the reference answer \"United States Army | USA\"."
+   }
+  },
+  "3hop1__132967_40769_64047": {
+   "Lexus 2012": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer identifies Lexus as the luxury division and 2012 as the year of the body-style change, matching the reference fact that sales began worldwide in April 2012."
+   },
+   "2012": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same year as the reference answer, which is sufficient."
+   }
+  },
+  "2hop__200391_44187": {
+   "Wilson": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"Wilson\" states the same fact as the reference answer \"a Wilson volleyball,\" identifying the object by its name."
+   }
+  },
+  "3hop1__158139_19788_15107": {
+   "36%": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 36%, which does not match the reference answer of 48%."
+   },
+   "36": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 36 does not match the reference answer 48%."
+   }
+  },
+  "3hop1__159802_39743_24526": {
+   "upper 40s to lower 50s °F": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference, with only a minor wording difference (\"to\" instead of an en dash)."
+   }
+  },
+  "3hop1__465684_160545_34754": {
+   "Japanese blackmail": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference, with only an added descriptor that does not change the meaning."
+   }
+  },
+  "3hop1__742464_15840_36002": {
+   "improved graphics and sound": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference answer."
+   }
+  },
+  "3hop1__354480_834494_34099": {
+   "four-year terms": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference answer, with only extra words that do not change the meaning."
+   }
+  },
+  "3hop1__841091_339990_54675": {
+   "Mount Hood": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Mount Hood, which is not the same fact as the reference answer Tualatin Mountains."
+   }
+  },
+  "3hop2__127483_19639_10557": {
+   "Latin": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"Latin\" states the same fact as the reference answer \"Medieval Latin\" in a more general form, which is acceptable since it does not contradict the reference."
+   }
+  },
+  "3hop2__326964_7855_7713": {
+   "400 years": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference, with only a minor wording difference (\"about\" omitted)."
+   }
+  },
+  "4hop1__105002_17130_70784_61381": {
+   "Lebanon": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names a country rather than the year 1932 requested by the question."
+   },
+   "1926": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1926 does not match the reference answer 1932."
+   }
+  },
+  "4hop1__130404_59747_211319_557671": {
+   "DeKalb County": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer DeKalb County does not match the reference answer Presque Isle County."
+   }
+  },
+  "4hop1__391525_49925_13759_736921": {
+   "Saxony-Anhalt, Germany": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states Saxony-Anhalt, Germany, which matches the reference answer Saxony-Anhalt with an added country that does not change the meaning."
+   }
+  },
+  "4hop1__638988_17130_70784_61381": {
+   "1916": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1916 does not match the reference answer 1932."
+   }
+  },
+  "4hop1__129682_59747_211319_557671": {
+   "DeKalb County": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   }
+  },
+  "3hop2__57238_1926_54362": {
+   "William Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names William Sherman, but the reference answer is Confederate Gen. John Bell Hood, so it does not state the same fact."
+   }
+  },
+  "4hop1__580153_49925_13759_736921": {
+   "Saxony-Anhalt, Germany": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states Saxony-Anhalt, Germany, which includes the same fact as the reference answer Saxony-Anhalt with an added country that does not change the meaning."
+   }
+  },
+  "4hop1__89530_624859_355213_203322": {
+   "Lake County": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   },
+   "Lorain County": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Lorain County does not match the reference answer Cabarrus County."
+   }
+  },
+  "4hop2__105527_39078_8987_8974": {
+   "Paraguay": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer Paraguay matches the reference answer's country, which is the required fact."
+   }
+  },
+  "4hop2__161602_474028_88460_21062": {
+   "No": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"No\" correctly states that foreign tourists cannot cruise to Myanmar, matching the reference answer's fact."
+   }
+  },
+  "4hop2__567956_14670_8987_8974": {
+   "Paraguay": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer Paraguay matches the reference answer's country, which is the required fact."
+   }
+  },
+  "4hop2__71753_158985_70784_61381": {
+   "1943": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1943 does not match the reference answer 1932."
+   },
+   "1920": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1920 does not match the reference answer 1932."
+   }
+  },
+  "4hop2__9988_158985_70784_61381": {
+   "1876": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1876 does not match the reference answer 1932."
+   },
+   "1923": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1923 does not match the reference answer 1932."
+   }
+  },
+  "4hop2__567956_39078_8987_8974": {
+   "Paraguay": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer Paraguay matches the reference answer's country, which is the required fact."
+   }
+  },
+  "4hop2__71753_685934_70784_61381": {
+   "1923": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1923, which does not match the reference answer of 1932."
+   }
+  },
+  "4hop2__9988_685934_70784_61381": {
+   "1923": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1923 does not match the reference answer 1932."
+   },
+   "October 29, 1923": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer gives 1923, which does not match the reference year 1932."
+   }
+  },
+  "4hop3__152056_698586_89595_54362": {
+   "General William Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names General William Sherman, but the reference answer is Confederate Gen. John Bell Hood, so it does not state the same fact."
+   },
+   "William Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names William Sherman, but the reference answer is Confederate Gen. John Bell Hood, so it does not state the same fact."
+   }
+  },
+  "4hop3__519729_88460_30152_20999": {
+   "defeated by the Toungoo dynasty": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names the wrong dynasty and does not state the same fact as the reference."
+   },
+   "Toungoo dynasty": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names a dynasty rather than stating how the people were expelled, so it does not state the same fact as the reference."
+   }
+  },
+  "4hop3__312119_132409_223216_35031": {
+   "third": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"third\" states the same fact as the reference answer \"third-largest\" with only a minor wording difference that does not change the meaning."
+   }
+  },
+  "4hop3__630723_88460_30152_20999": {
+   "Mekong River": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   }
+  }
+ }
+}

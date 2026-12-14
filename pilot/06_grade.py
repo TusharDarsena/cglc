@@ -1,4 +1,4 @@
-"""Step 6: grade the answers in one or more traces, for datasets whose answers are free-form (FRAMES).
+"""Step 6: grade the answers in one or more traces (FRAMES, and MuSiQue since 2026-12-14; exact match is reported beside).
 
   py 06_grade.py --trace runs/frames-base20_....jsonl runs/frames-cglc20_....jsonl --data data/frames/frames_dev_100.jsonl
   py 04_analyze.py --trace ... --data ... --grades grades/frames_dev_100.json

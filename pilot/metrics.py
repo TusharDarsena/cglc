@@ -84,6 +84,7 @@ class Run:
     contract_source: str | None = None     # CGLC only: benchmark, extracted, fallback, benchmark-vague, ...
     latency: list[tuple[bool, float]] = field(default_factory=list)       # (cached, seconds) per worker model call
     drafts: list[tuple[int, str, bool]] = field(default_factory=list)     # (step, answer, accepted): every answer proposed
+    final_ledger: dict | None = None       # CGLC and post-check: {item: {"status", "value"}} at the last judge report
 
     @property
     def finished(self) -> bool:
@@ -196,6 +197,10 @@ def load_runs(path: str | Path) -> dict[str, Run]:
             run.drafts.append((e.get("step", 0), e.get("answer") or "", False))
         elif kind == "run_end":
             run.end = e
+        elif kind == "postcheck":            # 08_postcheck.py: one judge call after a forced run
+            run.controller_cost = e.get("cost") or {"calls": 0, "prompt": 0, "completion": 0, "latency_s": 0.0}
+            run.final_ledger = e.get("ledger") or run.final_ledger
+            run.contract_source = (e.get("contract") or {}).get("source")
         elif kind == "cglc_judge_skipped":
             run.judge_skips.append(e.get("saved") or {})
         elif kind in ("cglc_start", "cglc_checkpoint"):
@@ -204,6 +209,7 @@ def load_runs(path: str | Path) -> dict[str, Run]:
                 run.config = e.get("config")
                 run.contract_source = (e.get("contract") or {}).get("source")
             else:
+                run.final_ledger = e.get("ledger") or run.final_ledger
                 run.checkpoints.append({"step": e.get("step"), "triggers": e.get("triggers") or [],
                                         "decision": e.get("decision"), "reasons": e.get("reasons") or [],
                                         "draft": e.get("draft"), "reused": e.get("reused") or e.get("reused_judgment"),

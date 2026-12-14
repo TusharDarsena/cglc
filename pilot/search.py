@@ -62,8 +62,10 @@ def _tiebreak(salt: str, query: str, idx: int) -> str:
 class PoolSearch:
     version = "pool-bm25-v1"
 
-    def __init__(self, task: Task):
+    def __init__(self, task: Task, tag: str = ""):
+        """`tag` marks a pool that is not MuSiQue's own 20 (the MuSiQue-Full suite adds near-misses: "+nm5")."""
         self._task = task
+        self.version = PoolSearch.version + tag
         docs = [tokenize(f"{p.title} {p.text}") for p in task.paragraphs]
         n = len(docs)
         self._len = [len(d) for d in docs]

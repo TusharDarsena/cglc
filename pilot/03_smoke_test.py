@@ -50,13 +50,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import frames  # noqa: E402
 import musique as mq  # noqa: E402
 from arms import ARMS  # noqa: E402
-from contract import (ContractError, check_no_answers, contains_seq, extract_contract, from_texts,  # noqa: E402
-                      toks)
+from contract import ContractError, check_no_answers, extract_contract, from_texts  # noqa: E402
 from policy import Config  # noqa: E402
 from runner import (Pool, add_client_args, connect_models, interleave_by_hops, key_use, key_use_lines,  # noqa: E402
                     run_pools, trace_path)
 from scoring import score_answer  # noqa: E402
-from search import PoolSearch  # noqa: E402
+from search import FreshSearch, PoolSearch  # noqa: E402
 from tracelog import Trace, code_version  # noqa: E402
 from worker import MAX_STEPS, SYSTEM as MUSIQUE_SYSTEM, TOP_K, prompt_id_of, run_worker  # noqa: E402
 
@@ -145,10 +144,13 @@ def benchmark_contracts(pairs, damage: str | None = None):
     contracts, leaks = {}, []
     for n, (task, gold) in enumerate(pairs):
         texts = [d["question"] for d in gold.sub_questions]
-        contract = from_texts(task.question, texts, source="benchmark")
-        in_question = toks(task.question)
-        answers = [a for a in (gold.answer, *gold.aliases, *(d["answer"] for d in gold.sub_questions))
-                   if not contains_seq(toks(a), in_question)]
+        if mq.FULL_TAG in gold.tags:         # the suite's contract (plan section 6): triples rewritten, answer form set
+            if damage:
+                raise SystemExit("the damaged contracts are not defined for the MuSiQue-Full suite")
+            contract = mq.suite_contract(task.question, texts)
+        else:
+            contract = from_texts(task.question, texts, source="benchmark")
+        answers = mq.contract_answers(task, gold)
         leaks += [f"{task.id}:{oid}" for oid in check_no_answers(contract, answers)]
         if damage:                           # the leak check above ran on the intact contract; damage adds no answer
             stranger = next((d["question"] for _, g in pairs[n + 1:] + pairs[:n] for d in g.sub_questions[:1]),
@@ -180,15 +182,24 @@ def frozen_file(a) -> Path:
 
 
 def is_test_file(data: str, fr) -> bool:
-    return Path(data).name.lower().startswith(("frames_test", "musique_test"))    # either name, whatever --corpus says
+    return Path(data).name.lower().startswith(("frames_test", "musique_test", "musique_full_test"))  # whatever --corpus says
 
 
-def settings_of(a, fr, options) -> dict:
+MF_POOL_TAG = "+nm5"            # MuSiQue-Full: the own 20 plus 5 near-misses per hop
+
+
+def musique_searcher(task, full: bool):
+    """MuSiQue's own pool; for the MuSiQue-Full suite the built pool, searched with FreshSearch (decision 2026-12-14:
+    a repeated query returns paragraphs not shown yet, the same for every arm)."""
+    return FreshSearch(PoolSearch(task, MF_POOL_TAG)) if full else None
+
+
+def settings_of(a, fr, options, search_version: str | None = None) -> dict:
     """Everything chosen on the dev set that a test run must repeat exactly. `fr` is the FRAMES data, or None for MuSiQue."""
     cglc = Config.make(options).to_json() if a.arm.startswith("cglc") else None
     suffix = ARMS[a.arm].system_suffix
     found = {"max_steps": a.max_steps, "top_k": TOP_K, "max_tokens": a.max_tokens,
-             "corpus": fr.corpus.version if fr else PoolSearch.version,
+             "corpus": fr.corpus.version if fr else (search_version or PoolSearch.version),
              "system": prompt_id_of(frames.SYSTEM if fr else MUSIQUE_SYSTEM),
              "arm_prompt": prompt_id_of(suffix) if suffix else "",
              "contract": a.contract if a.arm.startswith("cglc") else None, "hide_gold": a.hide_gold,
@@ -320,14 +331,22 @@ def main():
     fr = frames.build(Path(a.corpus)) if a.corpus else None
     data = a.data or (str(Path(a.corpus) / "frames_dev_100.jsonl") if a.corpus else "data/musique_dev_100.jsonl")
     pairs = mq.load_jsonl(Path(data))
-    if 0 < a.n < len(pairs):  # evenly spread over the whole file; --n 0 (or >= file size) means all
+    full = any(mq.FULL_TAG in g.tags for _, g in pairs)
+    if full and not all(mq.FULL_TAG in g.tags for _, g in pairs):
+        raise SystemExit(f"{data} mixes MuSiQue-Full suite rows with other rows")
+    if full and 0 < a.n < len(pairs):    # whole pairs only: a twin is never run without its answerable row
+        groups = list({mq.base_id(t.id): [p for p in pairs if mq.base_id(p[0].id) == mq.base_id(t.id)]
+                       for t, _ in pairs}.values())
+        k = max(1, a.n // 2)
+        pairs = [p for i in range(k) for p in groups[i * len(groups) // k]]
+    elif 0 < a.n < len(pairs):  # evenly spread over the whole file; --n 0 (or >= file size) means all
         pairs = [pairs[i * len(pairs) // a.n] for i in range(a.n)]
     pairs = interleave_by_hops(pairs)
     if a.contracts_only:
         if is_test_file(data, fr):
             raise SystemExit("--contracts-only is not run on a test file: the test set is used once, in the frozen test run")
         return contracts_only(a, pairs, options, fr)
-    now = settings_of(a, fr, options)
+    now = settings_of(a, fr, options, musique_searcher(pairs[0][0], True).version if full else None)
     key = (f"{a.arm}@{a.max_steps}" + (f"/{a.contract}" if is_cglc else "")      # one record per arm, cap, contract
            + (f"+hide{a.hide_gold}" if a.hide_gold else ""))                     # and number of hidden gold articles
     if is_test_file(data, fr):
@@ -358,7 +377,8 @@ def main():
             controller = (ARMS[a.arm](client, contract=contracts.get(task.id), judge_client=getattr(client, "judge", None), **options)
                           if is_cglc else ARMS[a.arm](client))
             return run_worker(task, client, trace, controller=controller, max_steps=a.max_steps, salt=a.salt,
-                              searcher=fr.searcher(task.id, hidden.get(task.id, frozenset())) if fr else None,
+                              searcher=(fr.searcher(task.id, hidden.get(task.id, frozenset())) if fr
+                                        else musique_searcher(task, full)),
                               system=frames.SYSTEM if fr else None)
 
         pool = Pool(keys.model, keys.clients, keys.concurrency, pairs, run,

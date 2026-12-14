@@ -1,10 +1,10 @@
 """Step 7: run one experiment stage: every arm on the same questions with the same settings, then grade and report.
 
-  py 07_experiment.py all    f-main      run, grade (FRAMES) and report: the usual command
+  py 07_experiment.py all    f-main      run, grade and report: the usual command
   py 07_experiment.py list               the stages and what each is for
   py 07_experiment.py plan   m-extract   print the commands of a stage; runs nothing
   py 07_experiment.py run    m-extract   run the arms (resumable: finished arms are skipped)
-  py 07_experiment.py grade  f-main      grade the free-form answers (FRAMES; needs a model)
+  py 07_experiment.py grade  f-main      grade the answers with the model grader (FRAMES and MuSiQue; needs a model)
   py 07_experiment.py report f-main      paired comparison and scorecard (no model calls)
   py 07_experiment.py freeze m-extract   record the dev settings for the test run (f-main -> f-test)
   py 07_experiment.py run    m-test      the frozen test run (refused unless the settings match)
@@ -53,6 +53,18 @@ DATASETS = {d.name: d for d in (
     Dataset("musique-dev", "data/musique_dev_100.jsonl", None, 16, "mdev", "py 01_make_sample.py"),
     Dataset("musique-test", "data/musique_test_300.jsonl", None, 16, "mtest",
             "py 01_make_sample.py --split test --final --per-hop 100 100 100", test=True),
+    # MuSiQue-Full twin suite (plan musique-full-contracts.md): 100 pairs = 200 rows. The cap is set by the forced-only
+    # budget pilot (plan section 7, step 8) before any CGLC run, then frozen.
+    # Cap 24 from the pilot of 2026-12-14 (runs/mf-pilot, 20 pairs): forced ran out of turns on 4 of 20 answerable rows
+    # at 20 and 2 of 19 at 24 (rule: the smallest cap with at most about 15%).
+    Dataset("musique-full-dev", "data/musique_full_dev_100.jsonl", None, 24, "mfdev",
+            "py 01_make_sample.py --full ../musique_full_v1.0_dev.jsonl"),
+    # Pairs whose items name something the question hides or use part of a gold answer: run apart (hand check 2026-12-14).
+    Dataset("musique-full-flagged", "data/musique_full_dev_flagged.jsonl", None, 24, "mfflag",
+            "py 01_make_sample.py --full ../musique_full_v1.0_dev.jsonl"),
+    Dataset("musique-full-test", "data/musique_full_test_all.jsonl", None, 24, "mftest",
+            "py 01_make_sample.py --full ../musique_full_v1.0_dev.jsonl --split test --final --n 10000 "
+            "--out data/musique_full_test_all.jsonl", test=True),
     Dataset("frames-dev", "data/frames/frames_dev_100.jsonl", "data/frames", 20, "fdev", "py frames.py prepare"),
     Dataset("frames-test", "data/frames/frames_test.jsonl", "data/frames", 20, "ftest",
             "py frames.py prepare --final", test=True),
@@ -82,6 +94,15 @@ class Spec:
                 f"{'-' + self.tag if self.tag else ''}")
 
     def command(self, ds: Dataset, n: int, extra: list[str]) -> list[str]:
+        if self.arm == "postcheck":          # computed from the stage's forced trace (08_postcheck.py), no worker runs
+            # The traces it reads are made earlier in the same stage; `plan` shows a placeholder until they exist.
+            forced = Spec("forced", self.cap, salt=self.salt).traces(ds) or ["<the stage's forced trace>"]
+            c = [sys.executable, str(HERE / "08_postcheck.py"), "--trace", forced[-1], "--data", ds.data,
+                 "--tag", self.tag]
+            if self.contract != "benchmark":
+                cglc = Spec("cglc", self.cap, self.contract, salt=self.salt).traces(ds) or [f"<the cglc-{self.contract} trace>"]
+                c += ["--contracts-from", cglc[-1]]
+            return c + extra
         c = [sys.executable, str(HERE / "03_smoke_test.py"), "--arm", self.arm, "--max-steps", str(self.cap),
              "--n", str(n), "--data", ds.data, "--out-dir", f"runs/{ds.name}", "--stamp", ds.stamp]
         if ds.corpus:
@@ -136,8 +157,16 @@ def replicates(ds: Dataset, contract: str | None) -> list[Spec]:
            [Spec(a, ds.cap, c, salt=s) for s in ("1", "2") for a, c in (("forced", None), ("cglc", contract))]
 
 
+def mf_arms(cap: int, salt: str = "0") -> list[Spec]:
+    """The MuSiQue-Full arms, in the order they must run: the post-checks read the forced and cglc-extract traces."""
+    return [Spec("forced", cap, salt=salt, ref=salt == "0"), Spec("cglc", cap, "benchmark", salt=salt),
+            Spec("cglc", cap, "extract", salt=salt), Spec("postcheck", cap, "benchmark", salt=salt),
+            Spec("postcheck", cap, "extract", salt=salt)]
+
+
 def stages() -> dict[str, tuple[Dataset, list[Spec], str]]:
     m, mt, f, ft = (DATASETS[k] for k in ("musique-dev", "musique-test", "frames-dev", "frames-test"))
+    mf, mft, mff = DATASETS["musique-full-dev"], DATASETS["musique-full-test"], DATASETS["musique-full-flagged"]
     mmain, fmain = m.cap, f.cap
     return {
         "m-bench": (m, references(m) + controllers(m, "benchmark"),
@@ -150,6 +179,14 @@ def stages() -> dict[str, tuple[Dataset, list[Spec], str]]:
         "m-replicates": (m, replicates(m, "extract"), "MuSiQue, same arms with other salts: the noise floor"),
         "m-test": (mt, [Spec("forced", mmain, ref=True), Spec("cglc", mmain, "extract")],
                    "MuSiQue test sample, once, with the dev settings frozen"),
+        "mf-dev": (mf, mf_arms(mf.cap),
+                   "MuSiQue-Full twin suite: forced, cglc (benchmark and extracted contract), and the post-check (one "
+                   "judge call on forced's final state) with each contract"),
+        "mf-replicates": (mf, mf_arms(mf.cap) + [x for s in ("1", "2") for x in mf_arms(mf.cap, s)],
+                          "MuSiQue-Full, the same five arms with salts 1 and 2: the noise floor (plan 9.5: 3 salts per arm)"),
+        "mf-flagged": (mff, mf_arms(mff.cap), "MuSiQue-Full dev pairs with a flagged item (a hidden entity or part of a gold "
+                       "answer), run apart so a leak cannot lift the main result"),
+        "mf-test": (mft, mf_arms(mft.cap), "MuSiQue-Full test pairs (clean ones; flagged ones go to their own file), once, with the mf-dev settings frozen"),
         "f-main": (f, references(f) + controllers(f, "extract"), "FRAMES, extracted contract"),
         "f-stress": (f, [Spec(a, fmain, "extract" if a.startswith("cglc") else None, hide=1, ref=a == "forced")
                          for a in ("forced", "cglc")],
@@ -256,11 +293,10 @@ def cmd_run(a, extra) -> None:
         if errors:
             print(f"  WARNING: {errors} question(s) of {s.label(ds)} still end in an error (see the trace). Running the stage "
                   "again tries them again; the report counts them as unfinished.")
-    print(f"\ndone. Next:  py 07_experiment.py report {a.stage}"
-          + ("   (FRAMES answers are free-form: run  py 07_experiment.py grade " + a.stage + "  first)" if ds.corpus else ""))
+    print(f"\ndone. Next:  py 07_experiment.py grade {a.stage}, then  py 07_experiment.py report {a.stage}")
 
 
-TEST_OF = {"m-extract": "m-test", "f-main": "f-test"}     # the dev stage whose settings a test stage uses
+TEST_OF = {"m-extract": "m-test", "f-main": "f-test", "mf-dev": "mf-test"}     # the dev stage whose settings a test stage uses
 
 
 def cmd_freeze(a, extra) -> None:
@@ -270,7 +306,8 @@ def cmd_freeze(a, extra) -> None:
         sys.exit(f"freeze applies to {' or '.join(TEST_OF)}: the dev stage that a test stage follows")
     wanted = {(s.arm, s.cap, s.contract) for s in stages()[TEST_OF[a.stage]][1]}
     ds, specs, why = stages()[a.stage]
-    keep = [s for s in specs if (s.arm, s.cap, s.contract) in wanted and not s.opts and s.salt == "0"]
+    keep = [s for s in specs if (s.arm, s.cap, s.contract) in wanted and not s.opts and s.salt == "0"
+            and s.arm != "postcheck"]     # the post-check has no worker settings: it reads the frozen forced run
     print(f"freezing {len(keep)} arms for {TEST_OF[a.stage]}: " + ", ".join(s.label(ds) for s in keep))
     need_data(ds)
     n = n_questions(ds, a.n)
@@ -303,14 +340,13 @@ def cmd_grade(a, extra) -> None:
 
 
 def cmd_all(a, extra) -> None:
-    """run, then grade (only where answers are free-form), then report. Stops at the first step that fails."""
+    """run, then grade, then report. Stops at the first step that fails. MuSiQue is graded too (decision 2026-12-14):
+    exact match calls right answers wrong ("4" vs "four"), and the report prints exact match beside the grade."""
     if extra:
         sys.exit(f"`all` takes no extra options ({' '.join(extra)}); give them to run, grade or report one at a time")
-    ds = stages()[a.stage][0]
     cmd_run(a, [])
-    if ds.corpus:
-        print("\n--- grading the free-form answers ---", flush=True)
-        cmd_grade(a, [])
+    print("\n--- grading the answers ---", flush=True)
+    cmd_grade(a, [])
     print("\n--- report ---", flush=True)
     cmd_report(a, [])
 
@@ -323,9 +359,9 @@ def cmd_report(a, extra) -> None:
     cmd = [sys.executable, str(HERE / "04_analyze.py"), "--trace", *files, "--data", ds.data, "--scorecard", "on", *extra]
     if grades.exists():
         cmd += ["--grades", str(grades)]
-    elif ds.corpus:
-        print(f"note: {grades.name} not found, so FRAMES answers are scored by exact match, which calls most right answers "
-              f"wrong (many answers are a calculation or a sentence). Run  py 07_experiment.py grade {a.stage}")
+    else:
+        print(f"note: {grades.name} not found, so answers are scored by exact match only, which calls some right answers "
+              f"wrong ('4' vs 'four'; on FRAMES most of them). Run  py 07_experiment.py grade {a.stage}")
     out = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace")
     print(out.stdout)
     if out.stderr.strip():

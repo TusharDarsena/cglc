@@ -24,6 +24,8 @@ CGLC = Contract-Gated Lease Controller. It wraps a worker model that researches 
 | The controller itself (triggers, gate, notes to the worker) | `cglc.py` |
 | Stall signal (repeated queries, nothing new) | `signals.py` |
 | Comparison arms (`base`, `forced`, `prompted`, `closed`, `cglc`) | `arms.py` |
+| Post-check arm: one judge call with CGLC's packet and gate on a finished `forced` run | `08_postcheck.py` |
+| MuSiQue-Full suite build (twins, near-misses, suite contract) | `musique.py` |
 | Reading a FRAMES trace (chunk text, gold flags, BM25 ranks, replay check, repeated-query paging test). Read-only, outside the code-version hash | `tools/trace_view.py` |
 
 ## 3. How one run goes

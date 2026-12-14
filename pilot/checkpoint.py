@@ -189,9 +189,15 @@ def build_packet(contract: Contract, ledger: Ledger, searches: list, paragraphs:
     if contract.blockers:
         lines.append("BLOCKERS (report the numbers of any that now apply): "
                      + "; ".join(f"{i}. {b}" for i, b in enumerate(contract.blockers, 1)))
-    lines += ["", "LEDGER SO FAR:"]
+    # An item not yet SUPPORTED is shown as OPEN, without its old status, value or quote: shown the old UNSEEN or
+    # PARTIAL, the judge tended to repeat it even with the evidence now read (tools/judge_bench.py variant C:
+    # right answers allowed 39 -> 47 of 101 answer checks, wrong answers allowed 5 -> 6).
+    lines += ["", "LEDGER SO FAR (OPEN = not established yet; judge it from the paragraphs):"]
     for o in contract.obligations:
         e = ledger.entries[o.id]
+        if e.status != "SUPPORTED":
+            lines.append(f"{o.id}: OPEN")
+            continue
         row = f"{o.id}: {e.status}"
         if e.value:
             row += f"  value={e.value!r}"

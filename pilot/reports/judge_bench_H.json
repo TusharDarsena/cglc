@@ -1,0 +1,244 @@
+{
+ "A": {
+  "calls": {
+   "n": 250
+  },
+  "precision": {
+   "right": 364,
+   "wrong": 65
+  },
+  "precision not weak": {
+   "right": 356,
+   "wrong": 65
+  },
+  "recall mid-run": {
+   "SUPPORTED": 215,
+   "UNSEEN": 119,
+   "PARTIAL": 24
+  },
+  "recall triple first": {
+   "SUPPORTED": 82,
+   "UNSEEN": 22,
+   "PARTIAL": 6
+  },
+  "recall triple later, deps supported": {
+   "UNSEEN": 39,
+   "SUPPORTED": 40,
+   "PARTIAL": 7
+  },
+  "gap named": {
+   "n": 123,
+   "all named gaps already read": 90
+  },
+  "productive": {
+   "n": 149,
+   "agrees with gold": 117
+  },
+  "direction": {
+   "n": 149,
+   "angle given": 123,
+   "REDIRECT rated above CONTINUE": 100
+  },
+  "sticky": {
+   "n": 134,
+   "kept UNSEEN": 109
+  },
+  "recall answer": {
+   "SUPPORTED": 182,
+   "UNSEEN": 40,
+   "PARTIAL": 17
+  },
+  "gate": {
+   "refuse a right answer": 42,
+   "refuse a wrong answer": 15,
+   "allow a right answer": 39,
+   "allow a wrong answer": 5
+  },
+  "recall question first": {
+   "SUPPORTED": 166,
+   "UNSEEN": 9,
+   "PARTIAL": 1
+  },
+  "recall question later, deps supported": {
+   "SUPPORTED": 109,
+   "UNSEEN": 37,
+   "PARTIAL": 15
+  },
+  "false supported": {
+   "n": 170,
+   "supported": 32
+  },
+  "recall triple later, a dep not supported": {
+   "UNSEEN": 14,
+   "PARTIAL": 8
+  },
+  "precision weak": {
+   "right": 8
+  },
+  "recall question later, a dep not supported": {
+   "PARTIAL": 4,
+   "UNSEEN": 38
+  }
+ },
+ "H": {
+  "calls": {
+   "n": 250
+  },
+  "precision": {
+   "right": 364,
+   "wrong": 63
+  },
+  "precision not weak": {
+   "right": 359,
+   "wrong": 63
+  },
+  "recall mid-run": {
+   "SUPPORTED": 213,
+   "UNSEEN": 125,
+   "PARTIAL": 20
+  },
+  "recall triple first": {
+   "SUPPORTED": 81,
+   "PARTIAL": 7,
+   "UNSEEN": 22
+  },
+  "recall triple later, deps supported": {
+   "UNSEEN": 42,
+   "SUPPORTED": 40,
+   "PARTIAL": 6
+  },
+  "gap named": {
+   "n": 125,
+   "all named gaps already read": 93
+  },
+  "productive": {
+   "n": 149,
+   "agrees with gold": 114
+  },
+  "direction": {
+   "n": 149,
+   "angle given": 129,
+   "REDIRECT rated above CONTINUE": 108
+  },
+  "sticky": {
+   "n": 134,
+   "kept UNSEEN": 113
+  },
+  "recall answer": {
+   "SUPPORTED": 183,
+   "UNSEEN": 40,
+   "PARTIAL": 16
+  },
+  "gate": {
+   "refuse a right answer": 41,
+   "refuse a wrong answer": 14,
+   "allow a right answer": 40,
+   "allow a wrong answer": 6
+  },
+  "recall question first": {
+   "SUPPORTED": 166,
+   "PARTIAL": 1,
+   "UNSEEN": 9
+  },
+  "recall question later, deps supported": {
+   "SUPPORTED": 109,
+   "UNSEEN": 41,
+   "PARTIAL": 10
+  },
+  "false supported": {
+   "n": 170,
+   "supported": 31
+  },
+  "recall triple later, a dep not supported": {
+   "UNSEEN": 12,
+   "PARTIAL": 8
+  },
+  "precision weak": {
+   "right": 5
+  },
+  "recall question later, a dep not supported": {
+   "PARTIAL": 4,
+   "UNSEEN": 39
+  }
+ },
+ "H+C": {
+  "calls": {
+   "n": 250
+  },
+  "precision": {
+   "right": 383,
+   "wrong": 60
+  },
+  "precision not weak": {
+   "right": 381,
+   "wrong": 60
+  },
+  "recall mid-run": {
+   "SUPPORTED": 216,
+   "UNSEEN": 131,
+   "PARTIAL": 11
+  },
+  "recall triple first": {
+   "SUPPORTED": 83,
+   "UNSEEN": 24,
+   "PARTIAL": 3
+  },
+  "recall triple later, deps supported": {
+   "UNSEEN": 37,
+   "SUPPORTED": 42,
+   "PARTIAL": 6
+  },
+  "gap named": {
+   "n": 120,
+   "all named gaps already read": 88
+  },
+  "productive": {
+   "n": 149,
+   "agrees with gold": 114
+  },
+  "direction": {
+   "n": 149,
+   "angle given": 122,
+   "REDIRECT rated above CONTINUE": 106
+  },
+  "sticky": {
+   "n": 134,
+   "kept UNSEEN": 101
+  },
+  "recall answer": {
+   "SUPPORTED": 195,
+   "UNSEEN": 34,
+   "PARTIAL": 10
+  },
+  "gate": {
+   "refuse a right answer": 34,
+   "refuse a wrong answer": 14,
+   "allow a right answer": 47,
+   "allow a wrong answer": 6
+  },
+  "recall question first": {
+   "SUPPORTED": 169,
+   "UNSEEN": 7
+  },
+  "recall question later, deps supported": {
+   "SUPPORTED": 117,
+   "UNSEEN": 43,
+   "PARTIAL": 2
+  },
+  "false supported": {
+   "n": 170,
+   "supported": 32
+  },
+  "recall triple later, a dep not supported": {
+   "UNSEEN": 15,
+   "PARTIAL": 8
+  },
+  "precision weak": {
+   "right": 2
+  },
+  "recall question later, a dep not supported": {
+   "UNSEEN": 39,
+   "PARTIAL": 2
+  }
+ }
+}

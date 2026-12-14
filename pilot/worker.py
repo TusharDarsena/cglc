@@ -251,8 +251,19 @@ class _Run:
         self.messages.append(_assistant_message(reply.message))
 
         if not calls:
+            text = (reply.message.get("content") or "").strip()
+            if text and turn.forced and turn.tools == ("submit_answer",):
+                # An answer was demanded and only submit_answer was offered, but the worker wrote it as plain
+                # text. Read it as the answer, for every arm (decision 2026-12-14: 7 of 13 `forced` runs with no
+                # answer on the MuSiQue dev run were this). Only how the reply is read changes, not the request.
+                self.log("text_answer", step=step, text=text[:300])
+                answer, feedback = self.review(text)
+                if feedback is None:
+                    return answer
+                self.messages.append({"role": "user", "content": feedback})
+                return None
             self.invalid += 1
-            self.log("invalid_turn", step=step, text=(reply.message.get("content") or "")[:300])
+            self.log("invalid_turn", step=step, text=text[:300])
             self.messages.append({"role": "user", "content": REMINDER})
             return None
 
@@ -260,16 +271,21 @@ class _Run:
             name, args = parse_call(call)
             answer = _text_arg(args, "answer")
             if name == "submit_answer" and name in turn.tools and answer:
-                feedback = self.controller.review_answer(self.state, answer)
-                if feedback is None:
+                answer, result = self.review(answer)
+                if result is None:
                     return answer
-                self.refused = answer
-                self.log("answer_rejected", step=step, answer=answer, feedback=feedback)
-                result = feedback
             else:
                 result = self.run_tool(name, args, turn.tools)
             self.messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": result})
         return None
+
+    def review(self, answer: str) -> tuple[str, str | None]:
+        """The controller's verdict on a proposed answer: (answer, None) accepts it, (answer, feedback) refuses."""
+        feedback = self.controller.review_answer(self.state, answer)
+        if feedback is not None:
+            self.refused = answer
+            self.log("answer_rejected", step=self.state.step, answer=answer, feedback=feedback)
+        return answer, feedback
 
     def run_tool(self, name: str | None, args: dict | None, offered: tuple[str, ...]) -> str:
         step, query = self.state.step, _text_arg(args, "query")

@@ -168,7 +168,8 @@ class Ctx:
     alternative: str
     stalled: bool
     productive: bool
-    prev_effective: bool               # did the last lease raise any item's status or resolve a contradiction?
+    prev_effective: bool               # did the last lease raise any item's status or resolve a contradiction? (kept in the
+                                       # context; no longer part of the score, see _score's loop penalty)
     progress: dict                     # action -> LOW/MEDIUM/HIGH from the semantic controller
     confidence: str
     finalize_nudges: int               # how many "answer now" leases were already issued
@@ -257,7 +258,9 @@ def _score(action: str, c: Ctx, cap: int) -> dict:
     v = 1.0 if action == "VERIFY" and c.verify else 0.0
     r = 1.0 if action == "REDIRECT" and (c.stalled or not c.productive) else 0.0
     g = 1.0 if ((action in ("CONTINUE", "REDIRECT") and c.ready) or (action == "VERIFY" and c.verify)) else 0.0
-    l = 1.0 if action == "CONTINUE" and (c.stalled or not c.prev_effective) else 0.0
+    # The loop penalty is for "repeating a stalled path" (doc 14.5), so only a stall counts. It used to fire also when
+    # the last lease raised no item, which counted the same "no progress" a second time beside R (the REDIRECT bonus).
+    l = 1.0 if action == "CONTINUE" and c.stalled else 0.0
     delta = LEVEL[c.progress.get(action, "LOW")]
     psi = cfg.lam_verify * v + cfg.lam_redirect * r + cfg.lam_gap * g - cfg.lam_loop * l
     d = cap / c.max_steps
