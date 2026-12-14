@@ -216,3 +216,78 @@ running 200 questions, arm 'forced', cap 24 ...
 [197/200] all3hop2__31398_2130_2232~u      submitted steps 24 srch 23 bad 0 gold yes F1 1.00  'New York City FC' | 'New York City FC'
 [198/200] all4hop2__161602_426860_88460_21057~usubmitted steps 24 srch 23 bad 0 gold yes F1 0.40  'teak' | "75% of the world's teak"
 [199/200] all4hop1__88342_49853_128008_92225~usubmitted steps 24 srch 23 bad 0 gold yes F1 0.00  'April' | 'March 29, 2018'
+[200/200] all3hop1__17192_78396_54865~u    submitted steps 24 srch 23 bad 0 gold yes F1 1.00  '1776' | '1776'
+
+=== nvidia/nemotron-3.5-lightning-30b-a3b: 200/200 finished, 17.4 min
+  all: 200 questions, 0 errors, 2117 HTTP requests, 206 rate-limited (429)
+
+  Requests sent per key in each minute of the run (worker and controller together; a failed try counts):
+   min     p1    p2    p3    p4    p5    p6   total  of cap   questions unfinished
+     0     50    50    50    50    50    50     300    100%          200
+     1     50    50    50    50    50    50     300    100%          139
+     2     50    50    50    50    50    50     300    100%          120
+     3     50    50    50    50    50    50     300    100%          101
+     4     18    17    17    17    17    17     103     34%           87
+     5     50    50    50    50    50    50     300    100%           85
+     6     46    46    47    47    46    46     278     93%           65
+     7      6     5     5     5     5     4      30     10%           51
+     8      5     4     4     4     2     3      22      7%           36
+     9     12    13    13    12    12    12      74     25%           36
+    10     13    13    13    13    13    13      78     26%           30
+    11      2     2     0     1     4     1      10      3%           11
+    12      0     0     1     1     0     0       2      1%            1
+    13      1     0     0     0     0     0       1      0%            1
+    14      1     1     0     0     0     0       2      1%            1
+    15      1     0     1     0     0     0       2      1%            1
+    16      1     1     0     0     0     0       2      1%            1
+    17      0     0     1     0     0     0       1      1%            1
+  (a key can send up to 50 a minute. Low use while many questions are unfinished means idle keys; low use with few unfinished means the last questions are each waiting on one slow reply after another.)
+  p1: failed requests 429 38, timeout/network 13
+  p2: failed requests 429 89, timeout/network 13
+  p3: failed requests 429 16, timeout/network 13
+  p4: failed requests 429 12, timeout/network 9
+  p5: failed requests 429 29, 5xx 1, timeout/network 9
+  p6: failed requests 429 22, timeout/network 11
+  analyse: py 04_analyze.py --trace "runs\musique-full-dev\forced24_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl" --diagnose
+
+[2/5] cglc24-benchmark
+
+$ C:\Users\asus\Downloads\cglc\pilot\03_smoke_test.py --arm cglc --max-steps 24 --n 200 --data data/musique_full_dev_100.jsonl --out-dir runs/musique-full-dev --stamp mfdev --contract benchmark --tag benchmark --rpm 50 --concurrency 18
+contract leak check: 0 of 670 sub-questions contain an answer string
+loaded 11 variables from C:\Users\asus\Downloads\cglc\inspect dataset\env.env
+
+model nvidia/nemotron-3.5-lightning-30b-a3b: checking 6 key(s) ...
+  p1: ok
+  p2: ok
+  p3: ok
+  p4: ok
+  p5: ok
+  p6: ok
+  the 6 keys share the work: each request goes to whichever key has room
+
+running 200 questions, arm 'cglc', cap 24, contract benchmark ...
+
+[  1/200] all3hop1__103890_10659_83548     submitted steps  5 srch  4 bad 0 gold yes F1 1.00  'Lech Wa??sa' | 'Lech Wa??sa'
+[  2/200] all3hop1__273571_834494_34099    submitted steps  3 srch  2 bad 0 gold yes F1 0.00  'four years' | 'four-year'
+[  3/200] all4hop1__391525_49925_13759_736921submitted steps  4 srch  3 bad 0 gold no  F1 0.67  'Saxony-Anhalt, Germany' | 'Saxony-Anhalt'
+[  4/200] all3hop1__273571_834494_34053    submitted steps  3 srch  2 bad 0 gold yes F1 1.00  '1905' | '1905'
+[  5/200] all3hop1__140786_2053_52946      submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'February 7, 2018' | 'February 7, 2018'
+[  6/200] all3hop1__123190_519940_18967    submitted steps  5 srch  3 bad 1 gold yes F1 1.00  'Dutch East Indies' | 'Dutch East Indies'
+[  7/200] all3hop1__285585_538202_84283    submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'Warner Music Group' | 'Warner Music Group'
+[  8/200] all3hop1__346416_831637_91775    submitted steps  5 srch  3 bad 1 gold yes F1 1.00  'Sea, Air, and Land' | 'Sea, Air, and Land'
+[  9/200] all4hop2__567956_14670_8987_8974 submitted steps  4 srch  3 bad 0 gold no  F1 0.50  'Paraguay' | "Alfredo Stroessner's Paraguay"
+[ 10/200] all3hop1__140855_2053_52946      submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'February 7, 2018' | 'February 7, 2018'
+[ 11/200] all3hop1__524212_831637_91775    submitted steps  4 srch  3 bad 0 gold no  F1 1.00  'Sea, Air, and Land' | 'Sea, Air, and Land'
+[ 12/200] all3hop1__518381_709625_84283    submitted steps  4 srch  3 bad 0 gold yes F1 1.00  'Warner Music Group' | 'Warner Music Group'
+[ 13/200] all4hop1__788226_32392_823060_610794submitted steps  3 srch  2 bad 0 gold yes F1 1.00  'Richland County' | 'Richland County'
+[ 14/200] all3hop1__45612_502967_84283     submitted steps  5 srch  3 bad 1 gold yes F1 1.00  'Warner Music Group' | 'Warner Music Group'
+[ 15/200] all4hop1__711307_49925_13759_736921submitted steps  3 srch  2 bad 0 gold no  F1 1.00  'Saxony-Anhalt' | 'Saxony-Anhalt'
+[ 16/200] all4hop2__103790_14670_8987_8529 submitted steps  5 srch  4 bad 0 gold no  F1 1.00  '1943–1992' | '1943–1992'
+[ 17/200] all4hop3__160230_470287_128875_72134submitted steps  4 srch  3 bad 0 gold yes F1 1.00  '1839' | '1839'
+[ 18/200] all3hop1__28841_547811_80702     submitted steps  7 srch  6 bad 0 gold yes F1 1.00  'Rialto Bridge' | 'Rialto Bridge'
+[ 19/200] all4hop3__312119_132409_371500_35031submitted steps  6 srch  4 bad 1 gold yes F1 0.00  'third' | 'third-largest'
+[ 20/200] all3hop1__373866_5189_63702      submitted steps  6 srch  5 bad 0 gold yes F1 1.00  'June 1941' | 'June 1941'
+[ 21/200] all3hop1__17192_78396_54865      submitted steps  6 srch  5 bad 0 gold no  F1 1.00  '1776' | '1776'
+[ 22/200] all3hop1__512574_42197_18397     submitted steps  8 srch  6 bad 1 gold yes F1 0.00  'Korea' | 'the Politburo'
+[ 23/200] all4hop1__88342_49853_128008_92225submitted steps  7 srch  5 bad 0 gold no  F1 0.00  'first week of April' | 'March 29, 2018'
+[ 24/200] all4hop3__131775_29339_508306_70744submitted steps  8 srch  6 bad 1 gold yes F1 1.00  'University of South Carolina' | 'University of South Carolina'

@@ -11,7 +11,7 @@
 
 Options: --tier core|full (default core: `forced` and `cglc`; full adds `prompted`, `closed` and the sweeps),
 --only ARM,ARM (`report` still adds the reference arm), --n N (default: all questions), --redo, --keep-going,
---rpm N (per key, default 50), --concurrency N (questions in flight per key),
+--rpm N (per key, default 70), --concurrency N (questions in flight per key),
 --scratch (write to runs/<dataset>-scratch/ so a trial run such as --n 8 never mixes with a real one).
 Any other option goes to the script the command calls: 03_smoke_test.py (run, freeze), 06_grade.py (grade),
 04_analyze.py (report).
@@ -396,7 +396,7 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=0, help="questions per run; 0 = all in the file")
     ap.add_argument("--redo", action="store_true", help="run an arm again even if its trace is complete")
     ap.add_argument("--keep-going", action="store_true", help="go on to the next arm if one fails")
-    ap.add_argument("--rpm", type=int, default=50, help="requests a minute per key")
+    ap.add_argument("--rpm", type=int, default=70, help="requests a minute per key")
     ap.add_argument("--concurrency", type=int, default=0, help="questions in flight per key per arm; 0 = enough for the rate")
     ap.add_argument("--cap", type=int, default=0, help="turn cap for every arm, instead of the dataset's own (20 on FRAMES); 0 = the dataset's")
     ap.add_argument("--scratch", action="store_true", help="a trial: traces and reports go to separate '-scratch' folders")
