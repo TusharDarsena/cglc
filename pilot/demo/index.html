@@ -13,6 +13,7 @@
   <label class="runpick"><span class="sr">Run</span><select id="runSel" title="Which run to look at: folder · model · turn cap · when it was written"></select></label>
   <span class="grow"></span>
   <button class="icon-btn" data-act="present" data-icon="present" title="Presenter view (F)" aria-label="Presenter view"></button>
+  <button id="contractBtn" class="icon-btn" data-act="contract" data-icon="panelRight" title="Show or hide the contract column" aria-label="Show or hide the contract column"></button>
   <button class="btn ghost" data-act="drawer" title="Glossary, prompts, run record, raw steps">Details</button>
   <details id="menu" class="menu">
     <summary class="icon-btn" data-icon="dots" title="More" aria-label="More"></summary>
@@ -50,9 +51,10 @@
     <section id="strip" class="strip" aria-label="Turn by turn"></section>
     <div class="cols">
       <section id="story" class="story" aria-label="What happened" aria-live="polite"></section>
-      <aside id="contract" class="contract" aria-label="The contract"></aside>
     </div>
   </main>
+
+  <aside id="contract" class="contract" aria-label="The contract"></aside>
 </div>
 
 <aside id="drawer" class="drawer hidden" aria-label="Details"></aside>

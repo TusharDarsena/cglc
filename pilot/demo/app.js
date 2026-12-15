@@ -119,6 +119,9 @@ const ICON = {
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" fill="currentColor"/>',
   dots: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
   list: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
+  panelRight: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  right: '<path d="m9 6 6 6-6 6"/>',
   present: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
   zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9Z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/>',
@@ -423,6 +426,12 @@ function outcomeInfo(outcome, arm) {
 function outcomeOf(lane) {
   const o = outcomeInfo(lane.end ? lane.end.outcome : "running", lane.arm);
   if (lane.end && lane.end.outcome === "error") o.title = lane.end.error || o.title;
+  // A cglc answer that ended Not verified but was right (known only after Reveal, like every grade on this page): a plain
+  // green tick, no circle, in place of the warning triangle. It is still Not verified; the circled tick stays for Accepted.
+  const rl = revealLane(lane);
+  if (o.key === "blocked" && isCglc(lane.arm) && rl && rl.grade && rl.grade.correct === true) {
+    return { ...o, icon: "check", tone: "t-ok", sub: "right", title: "Ended without the gate passing, so it is marked Not verified, but the answer is right." };
+  }
   return o;
 }
 
@@ -433,6 +442,7 @@ const S = {
   infos: [], queue: [], pos: 0, lanes: [], full: [], sp: null, twins: [], unitEnd: new Map(), task: null, question: "",
   experiments: [], visibleQ: [], mergeTo: new Map(), reveal: null, live: null, playing: false, timer: null,
   ui: { open: new Set(), details: new Set(), list: true, presenter: false, follow: true, filter: "all", search: "", grades: false,
+    strip: true, contract: true,      // the turn grid and the right-hand contract column: open until the reader folds them
     drawer: false, tab: "glossary", storyArm: "all" },
 };
 
@@ -637,8 +647,10 @@ function stripHTML() {
   const shown = new Set();
   const legend = key.filter(([k, , w]) => seen.has(k) && !shown.has(w) && shown.add(w)).map(([, g, w]) => `<span>${g}${w}</span>`).join("")
     + (shared.size ? '<span><i class="m-shared"></i>same in both arms</span>' : "");
-  return `<div class="trk-scroll"><div class="trk" style="grid-template-columns: 6.2rem repeat(${rows.length}, minmax(1.9rem, max-content))">${h}</div></div>
-    <div class="trk-legend">${legend}</div>`;
+  const open = S.ui.strip;
+  return `<button class="strip-toggle" data-act="strip" aria-expanded="${open}" title="Show or hide the turn-by-turn grid">${icon(open ? "down" : "right")}<span>Turn by turn</span></button>`
+    + (open ? `<div class="trk-scroll"><div class="trk" style="grid-template-columns: 6.2rem repeat(${rows.length}, minmax(1.9rem, max-content))">${h}</div></div>
+    <div class="trk-legend">${legend}</div>` : "");
 }
 
 // ============================================================================ the story (one column, in the order things happened)
@@ -886,7 +898,7 @@ function contractHTML() {
   const lane = S.lanes.find((l) => isCglc(l.arm || l.name));
   if (!lane) return "";
   const where = lane.end ? "final" : `at turn ${lane.step || 0}`;
-  const head = `<div class="pane-head"><h2 title="Written by a model from the question alone, before any search. The worker never sees it.">Contract</h2><span class="muted">${lane.contract ? where : ""}</span></div>`;
+  const head = `<div class="pane-head"><h2 title="Written by a model from the question alone, before any search. The worker never sees it.">Contract</h2><span class="muted">${lane.contract ? where : ""}</span><span class="grow"></span><button class="icon-btn" data-act="contract" title="Fold this column away (the button in the top bar brings it back)" aria-label="Hide the contract column">${icon("x")}</button></div>`;
   if (!lane.contract) return head + '<p class="empty">Written before turn 1, from the question alone.</p>';
   const c = lane.contract, cfg = lane.config || {}, led = lane.ledger;
   const checks = lane.items.filter((i) => i.kind === "check"), lastCk = checks[checks.length - 1];
@@ -919,8 +931,6 @@ function contractHTML() {
 const FILTERS = [
   ["all", "All", () => true],
   ["acted", "Controller stepped in", (r) => r.by.cglc && r.by.cglc.checks > 1, "The controller did more than check the final answer"],
-  ["unverified", "Not verified", (r) => r.by.cglc && r.by.cglc.outcome === "blocked"],
-  ["differ", "Answers differ", (r) => r.by.forced && r.by.cglc && r.by.forced.loaded && r.by.cglc.loaded && norm(r.by.forced.answer) !== norm(r.by.cglc.answer)],
   ["won", "cglc right, forced wrong", (r) => r.g && r.g.pair === "cglc won", "", true],
   ["lost", "cglc wrong, forced right", (r) => r.g && r.g.pair === "cglc lost", "", true],
   ["bothwrong", "Both wrong", (r) => r.g && r.g.pair === "both wrong", "", true],
@@ -934,22 +944,22 @@ function headlineHTML() {
   const f = h.forced, c = h.cglc, n = h.n;
   const row = (label, a, b, title = "", cls = "") => `<tr${title ? ` title="${esc(title)}"` : ""}${cls ? ` class="${cls}"` : ""}><th scope="row">${label}</th><td>${a}</td><td class="g">${b}</td></tr>`;
   const tw = c.twins;
-  const upper = S.report.contract === "benchmark";
-  return `<div class="hl"><div class="rs-head"><b>The saved report, ${n} questions</b><span class="muted">forced → cglc</span></div>
+  const upper = S.report.contract === "benchmark", slice = S.set && S.set.order > 0;      // the server lists the full run first
+  return `<div class="hl"><div class="rs-head"><b>Headline numbers, ${n} questions</b><span class="muted">forced → cglc</span></div>
     <table class="rs hl-t"><thead><tr><th></th><th scope="col">forced</th><th scope="col">cglc</th></tr></thead><tbody>
-    ${row("Wrong answers released as final", `${f.wrong_released}`, `${c.wrong_released}`, "Wrong answers handed over as the final answer. Forced has no check, so every wrong answer counts; for cglc only the ones the controller accepted.")}
-    ${row("No answer at all", `${f.no_answer}`, `${c.no_answer}`, "The run ended without any answer")}
-    ${row("Right answers delivered", `${f.right}`, `${c.right}`, "Right by the grade, whether the controller accepted it or delivered it marked NOT verified")}
-    ${row("Unanswerable twins caught", "–", `${tw.twin_flagged}/${tw.pairs}`, "Questions with no answer in the paragraphs, labelled NOT VERIFIED. Forced has no label, so it cannot catch any.")}
-    ${row("cglc right, forced wrong", "", `${h.won}`, "Questions where only cglc was right")}
-    ${row("forced right, cglc wrong", `${h.lost}`, "", "Questions where only forced was right")}
+    ${row("Wrong, released as final", `${f.wrong_released}`, `${c.wrong_released}`, "Wrong answers handed over as the final answer. Forced has no check, so every wrong answer counts; for cglc only the ones the controller accepted.")}
+    ${row("No answer", `${f.no_answer}`, `${c.no_answer}`, "The run ended without any answer")}
+    ${row("Right answers", `${f.right}`, `${c.right}`, "Right by the grade, whether the controller accepted it or delivered it marked NOT verified")}
+    ${row("Twins caught", "–", `${tw.twin_flagged}/${tw.pairs}`, "Unanswerable twins (no answer in the paragraphs) labelled NOT VERIFIED. Forced has no label, so it cannot catch any.")}
+    ${row("Only cglc right", "", `${h.won}`, "Questions where only cglc was right")}
+    ${row("Only forced right", `${h.lost}`, "", "Questions where only forced was right")}
     <tr class="sep-row"><td colspan="3"></td></tr>
-    ${row("Tokens per question", num(Math.round(f.tokens)), `${num(Math.round(c.tokens))}`, `${(100 * (c.tokens / f.tokens - 1)).toFixed(0)}% more for cglc; the controller's own tokens are counted`, "cost")}
-    ${row("Model calls per question", f.calls.toFixed(1), c.calls.toFixed(1), "", "cost")}
-    ${row("Right and verified", "–", `${c.right_released}`, "Right answers that the controller accepted. Forced has no check, so it has none (the saved text report counts all its right answers here: " + f.right_released + ").", "cost")}
-    ${row("Right but NOT verified", "–", `${c.right_unverified}`, "Right answers delivered with the NOT verified label", "cost")}
+    ${row("Tokens / question", num(Math.round(f.tokens)), `${num(Math.round(c.tokens))}`, `${(100 * (c.tokens / f.tokens - 1)).toFixed(0)}% more for cglc; the controller's own tokens are counted`, "cost")}
+    ${row("Calls / question", f.calls.toFixed(1), c.calls.toFixed(1), "Model calls, the controller's included", "cost")}
+    ${row("Right, verified", "–", `${c.right_released}`, "Right answers that the controller accepted. Forced has no check, so it has none (the saved text report counts all its right answers here: " + f.right_released + ").", "cost")}
+    ${row("Right, NOT verified", "–", `${c.right_unverified}`, "Right answers delivered with the NOT verified label", "cost")}
     </tbody></table>
-    <p class="fine hl-note">${esc(h.verdict)}: ${h.won} won, ${h.lost} lost. This p is not corrected for comparing several arms (the saved text report corrects it). One run per arm: a hint, not a finding.${upper ? " The benchmark contract is the benchmark's own decomposition, so read this arm as an upper bound; the extracted contract is the real test." : ""}</p></div>`;
+    <p class="fine hl-note" title="This p is not corrected for comparing several arms; the saved text report corrects it.">${esc(h.verdict)}: ${h.won} won, ${h.lost} lost. One run per arm: a hint, not a finding.${upper ? " Benchmark contract: an upper bound; the extracted one is the real test." : ""}${slice ? " This is only a slice of the 200-question run: quote the full run." : ""}</p></div>`;
 }
 
 function runSumHTML() {
@@ -957,28 +967,9 @@ function runSumHTML() {
   if (!set) return "";
   const arms = set.shown.map((f) => f.arm), rows = S.rows, n = rows.length;
   const loaded = rows.filter((r) => arms.every((a) => r.by[a] && r.by[a].loaded)).length;
-  const count = (a, k) => rows.filter((r) => r.by[a] && outcomeInfo(r.by[a].outcome, a).key === k).length;
-  const cell = (a, k) => (k === "submitted" && isCglc(a)) || (["accepted", "blocked"].includes(k) && !isCglc(a)) ? '<td class="muted">–</td>' : `<td>${count(a, k)}</td>`;
-  const tok = (a) => { const v = rows.map((r) => r.by[a] && r.by[a].tokens).filter((x) => x != null); return v.length ? kTok(Math.round(v.reduce((s, x) => s + x, 0) / v.length)) : "…"; };
-  const line = (label, cells, title = "") => `<tr${title ? ` title="${esc(title)}"` : ""}><th scope="row">${label}</th>${cells}</tr>`;
-  let body = line("Unchecked", arms.map((a) => cell(a, "submitted")).join(""), "submitted with nothing checking it")
-    + line("Accepted", arms.map((a) => cell(a, "accepted")).join(""), "every item has a quote checked by code; not the same as correct")
-    + line("Not verified", arms.map((a) => cell(a, "blocked")).join(""))
-    + line("No answer", arms.map((a) => cell(a, "capped")).join(""))
-    + line("Tokens / question", arms.map((a) => `<td>${tok(a)}</td>`).join(""), "worker and controller together");
-  if (S.ui.grades && S.grades && !S.grades.error) {
-    const g = [...S.grades.values()];
-    const right = (i) => g.filter((x) => x.sides[i] && x.sides[i].result === "right").length;
-    const ver = (i) => g.filter((x) => x.sides[i] && x.sides[i].result === "right" && !x.sides[i].unverified).length;
-    const out = (i) => g.filter((x) => x.sides[i] && x.sides[i].result === "wrong" && !x.sides[i].unverified).length;
-    body += `<tr class="sep-row"><td colspan="${arms.length + 1}"></td></tr>`
-      + line("Right", arms.map((a, i) => `<td class="g">${right(i)}</td>`).join(""))
-      + line("Right, verified", arms.map((a, i) => isCglc(a) ? `<td class="g">${ver(i)}</td>` : '<td class="muted">–</td>').join(""))
-      + line("Wrong, passed on", arms.map((a, i) => `<td class="g">${out(i)}</td>`).join(""), "a wrong answer that was not marked not verified");
-  }
   const gradesNote = S.ui.grades && S.grades && S.grades.error ? `<p class="fine">No grades for this run: ${esc(S.grades.error)}</p>` : "";
-  return `${headlineHTML()}<div class="rs-head"><b>${n} questions</b>${loaded < n ? `<span class="muted">reading ${loaded} of ${n}…</span>` : ""}</div>
-    <table class="rs"><thead><tr><th></th>${arms.map((a) => `<th scope="col">${armChip(a)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
+  const reading = loaded < n ? `<p class="fine">reading ${loaded} of ${n} questions…</p>` : "";
+  return `${headlineHTML()}${reading}
     <label class="switch" title="Right or wrong for every question. Leave off while presenting."><input type="checkbox" id="gradeChk"${S.ui.grades ? " checked" : ""}> Show grades</label>${gradesNote}`;
 }
 
@@ -996,17 +987,22 @@ function listHTML() {
   const f = FILTERS.find((x) => x[0] === S.ui.filter) || FILTERS[0], q = S.ui.search.trim().toLowerCase();
   const rows = S.rows.filter((r) => f[2](r) && (!q || r.task.toLowerCase().includes(q) || r.question.toLowerCase().includes(q)));
   const arms = set.shown.map((f) => f.arm), withGrades = S.ui.grades && S.grades && !S.grades.error;
-  const hdr = `<div class="qrow qhdr"><span></span><span>Question</span>${arms.map((a) => `<span class="col">${esc(a)}</span>`).join("")}<span class="col" title="checks by the controller">checks</span></div>`;
+  const hdr = `<div class="qrow qhdr"><span>Question</span>${arms.map((a) => `<span class="col">${esc(a)}</span>`).join("")}<span class="col" title="checks by the controller">checks</span></div>`;
   const body = rows.map((r) => {
     const cells = arms.map((a, i) => {
       const x = r.by[a];
       if (!x) return '<span class="col muted">–</span>';
       const o = outcomeInfo(x.outcome, a), g = withGrades && r.g && r.g.sides[i];
+      // A right answer that the controller could not verify: one plain green tick (no circle) in place of the warning triangle.
+      // The circled tick stays for an answer the controller accepted, so the two differ at a glance.
+      if (g && g.result === "right" && isCglc(a) && o.key === "blocked") {
+        return `<span class="col tick t-ok" title="${esc(a)}: right, but not verified${x.answer ? ` “${esc(x.answer)}”` : ""}">${icon("check")}</span>`;
+      }
       const gm = g ? (g.result === "right" ? `<span class="gm g-ok">${icon("check")}</span>` : `<span class="gm g-bad">${icon("x")}</span>`) : "";
       return `<span class="col ${o.tone}" title="${esc(a)}: ${esc(o.label)}${x.answer ? ` “${esc(x.answer)}”` : ""}${g ? ` · ${g.result}` : ""}">${icon(o.icon)}${gm}</span>`;
     }).join("");
     const c = r.by.cglc && r.by.cglc.checks;
-    return `<button class="qrow${r.task === S.task ? " on" : ""}" data-task="${esc(r.task)}"><span class="qid">${esc(r.task.replace(/^frames_/, ""))}</span><span class="qt">${esc(r.question)}</span>${cells}<span class="col cnt">${c > 1 ? c : ""}</span></button>`;
+    return `<button class="qrow${r.task === S.task ? " on" : ""}" data-task="${esc(r.task)}"><span class="qmain"><span class="qid">${esc(r.task)}</span><span class="qt">${esc(r.question)}</span></span>${cells}<span class="col cnt">${c > 1 ? c : ""}</span></button>`;
   }).join("");
   return hdr + (body || '<p class="empty">No question in this group.</p>');
 }
@@ -1092,13 +1088,15 @@ function buildSets(traces) {
     const groups = f && cs.length ? cs.map((c) => [f, c]) : [g.files.slice(0, 2)];
     for (const files of groups) {
       const c = files.find((t) => isCglc(t.arm)), tag = c && c.tag ? c.tag : "";
-      const s = { ...g, files, shown: files, key: tag ? `${g.key}|${tag}` : g.key, tag, mtime: Math.max(...files.map((t) => t.mtime || 0)) };
+      const s = { ...g, files, shown: files, key: tag ? `${g.key}|${tag}` : g.key, tag, mtime: Math.max(...files.map((t) => t.mtime || 0)),
+        order: Math.min(...files.map((t) => t.order ?? 0)) };      // the server's order of runs: the main run first, whatever the file dates
       const date = s.mtime ? new Date(s.mtime * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-      s.label = [s.folder.replace(/^runs\//, ""), s.model, s.cap ? `cap ${s.cap}` : "", date, CONTRACT[tag] || tag].filter(Boolean).join(" · ");
+      const title = (files[0] && files[0].title) || s.folder.replace(/^runs\//, "");
+      s.label = [title, s.model, s.cap ? `cap ${s.cap}` : "", date, CONTRACT[tag] || tag].filter(Boolean).join(" · ");
       sets.push(s);
     }
   }
-  return sets.sort((a, b) => b.mtime - a.mtime);
+  return sets.sort((a, b) => a.order - b.order || b.mtime - a.mtime);
 }
 
 /** A run of one question in a few numbers, for the list. */
@@ -1134,7 +1132,7 @@ if (typeof document !== "undefined") {
     $("story").innerHTML = storyHTML();
     const c = contractHTML();
     $("contract").innerHTML = c;
-    $("view").classList.toggle("no-contract", !c);
+    document.body.classList.toggle("no-contract", !c);       // nothing to show (no cglc arm): the column is gone, not just empty
     $("view").classList.toggle("no-question", !S.task);
     const n = S.visibleQ.length, done = S.visibleQ.filter((q) => stepEnd(q) < S.pos).length;
     $("posTxt").textContent = S.queue.length ? `step ${done} of ${n}` : "";
@@ -1151,6 +1149,8 @@ if (typeof document !== "undefined") {
     document.documentElement.classList.toggle("presenter", S.ui.presenter);
     document.body.classList.toggle("list-off", !S.ui.list || S.ui.presenter);
     document.body.classList.toggle("list-on", S.ui.list && !S.ui.presenter);
+    document.body.classList.toggle("contract-off", !S.ui.contract);
+    $("contractBtn").classList.toggle("on", S.ui.contract);
     $("drawer").classList.toggle("hidden", !S.ui.drawer);
     if (S.ui.drawer) $("drawer").innerHTML = drawerHTML();
   }
@@ -1500,6 +1500,8 @@ if (typeof document !== "undefined") {
     else if (act === "openLiveSet") { const s = S.sets.find((x) => x.key === S.live.setKey); if (s) loadSet(s, S.task); }
     else if (act === "list") { S.ui.list = !S.ui.list; if (S.ui.presenter) S.ui.presenter = false; renderChrome(); }
     else if (act === "present") { S.ui.presenter = !S.ui.presenter; renderChrome(); scrollToNow(); }
+    else if (act === "contract") { S.ui.contract = !S.ui.contract; renderChrome(); }
+    else if (act === "strip") { S.ui.strip = !S.ui.strip; renderView(); }
     else if (act === "drawer") { S.ui.drawer = !S.ui.drawer; renderChrome(); }
     else if (act === "closeDrawer") { S.ui.drawer = false; renderChrome(); }
     else if (act === "health") $("healthDlg").showModal();

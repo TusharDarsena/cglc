@@ -4,8 +4,8 @@
   py demo/server.py --port 8001       another port
 
 What this page shows, and nothing else (decision 2026-12-15): the saved MuSiQue-Full mf-dev run,
-runs/musique-full-dev/*_mfdev.jsonl, the one that reports/mf-dev_20261215_085511.txt describes. FRAMES traces are not
-listed. Live runs are off (start_run refuses): the FRAMES live code below is kept but nothing reaches it.
+runs/musique-full-dev/*_mfdev.jsonl, the one that reports/mf-dev_20261215_085511.txt describes, and the 100-question
+copy of it in runs/musique-full-dev-subset (see SHOWN). FRAMES traces are not listed. Live runs are off (start_run refuses): the FRAMES live code below is kept but nothing reaches it.
   * shows the saved traces one question at a time, forced beside one cglc arm (benchmark contract or extracted);
   * looks up paragraph text by (question id, paragraph number) in data/musique_full_dev_100.jsonl, the pool the worker
     searched: MuSiQue numbers paragraphs per question, so a number alone means nothing;
@@ -61,7 +61,11 @@ RUNS = PILOT / "runs"
 DEMO_RUNS = RUNS / "demo"
 DEV_FILE = PILOT / "data" / "musique_full_dev_100.jsonl"      # 100 answerable questions and their 100 unanswerable twins
 GRADES = PILOT / "grades" / "musique_full_dev_100.json"
-SHOWN_DIR = RUNS / "musique-full-dev"                         # the only runs this page lists
+# The only runs this page lists, in the order the picker shows them: (folder, title). The second is the 100-question
+# slice that came in "musique-full-dev (2).zip": its answers, outcomes and steps equal the first's on all 100 of its
+# questions (checked 2026-12-15), and its data rows and grades are a subset of the files below, so those files serve both.
+SHOWN = [(RUNS / "musique-full-dev", "mf-dev, 200 questions"),
+         (RUNS / "musique-full-dev-subset", "mf-dev slice, 100 questions (musique-full-dev (2).zip)")]
 SHOWN_SUFFIX = "_mfdev.jsonl"                                 # stage mf-dev
 SHOWN_ARMS = ("forced", "cglc")                               # the report's postcheck files carry no experiment line and are not listed
 PIN = HERE / "pinned.json"
@@ -146,20 +150,23 @@ def read_from(path: Path, offset: int):
 
 
 def list_traces():
-    """Only the saved mf-dev run: forced and the two cglc arms. `tag` says which contract a cglc arm used."""
+    """Only the saved mf-dev runs: forced and the two cglc arms of each. `tag` says which contract a cglc arm used;
+    `order` and `title` come from SHOWN."""
     out = []
-    for p in sorted(SHOWN_DIR.glob("*" + SHOWN_SUFFIX)):
-        first = {}
-        try:
-            with p.open(encoding="utf-8") as f:
-                first = json.loads(f.readline() or "{}")
-        except (OSError, ValueError):
-            pass
-        if first.get("kind") != "experiment" or first.get("arm") not in SHOWN_ARMS:
-            continue
-        st = p.stat()
-        out.append({"path": rel(p), "folder": rel(p.parent), "name": p.name, "size": st.st_size, "mtime": st.st_mtime,
-                    "arm": first["arm"], "tag": first.get("tag") or "", "contract": first.get("contract")})
+    for order, (folder, title) in enumerate(SHOWN):
+        for p in sorted(folder.glob("*" + SHOWN_SUFFIX)):
+            first = {}
+            try:
+                with p.open(encoding="utf-8") as f:
+                    first = json.loads(f.readline() or "{}")
+            except (OSError, ValueError):
+                pass
+            if first.get("kind") != "experiment" or first.get("arm") not in SHOWN_ARMS:
+                continue
+            st = p.stat()
+            out.append({"path": rel(p), "folder": rel(p.parent), "name": p.name, "size": st.st_size, "mtime": st.st_mtime,
+                        "arm": first["arm"], "tag": first.get("tag") or "", "contract": first.get("contract"),
+                        "order": order, "title": title})
     return out
 
 

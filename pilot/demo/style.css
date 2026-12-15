@@ -81,20 +81,24 @@ select, input[type=search] { border: 1px solid var(--line-2); border-radius: 6px
 body.offline .runpick, body.offline .online, body.offline [data-act=list] { display: none; }
 
 /* ---------------------------------------------------------------- layout */
-.app { display: grid; grid-template-columns: 21rem minmax(0, 1fr); }
-body.list-off .app { grid-template-columns: minmax(0, 1fr); }
+/* Three columns: the questions (left), the question (middle), the contract (right). A folded column has width 0 and its
+   box is not drawn; the grid places each box in its own column so the others do not slide over. */
+body { --col-l: 21rem; --col-r: minmax(17rem, 23rem); }
+body.list-off { --col-l: 0px; }
+body.contract-off, body.no-contract { --col-r: 0px; }
+.app { display: grid; grid-template-columns: var(--col-l) minmax(0, 1fr) var(--col-r); }
+.side { grid-column: 1; } .view { grid-column: 2; } .contract { grid-column: 3; }
 body.list-off .side { display: none; }
+body.contract-off .contract, body.no-contract .contract { display: none; }
 .side { background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 .view { min-width: 0; display: flex; flex-direction: column; }
-.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem); align-items: start; }
-.view.no-contract .cols { grid-template-columns: minmax(0, 1fr); }
-.view.no-contract .contract { display: none; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .view.no-question .playbar, .view.no-question .cols, .view.no-question .strip { display: none; }
 
 /* A screen big enough: an app. Lists and the story scroll on their own; the page does not. */
 @media (min-width: 900px) and (min-height: 600px) {
   body { height: 100vh; overflow: hidden; }
-  .app { height: calc(100vh - var(--top)); }
+  .app { height: calc(100vh - var(--top)); grid-template-rows: minmax(0, 1fr); }
   .side { overflow: hidden; }
   .qlist { overflow: auto; }
   .view { overflow: hidden; }
@@ -106,14 +110,18 @@ body.list-off .side { display: none; }
   .app { grid-template-columns: minmax(0, 1fr) !important; }
   .side { position: fixed; z-index: 15; top: var(--top); bottom: 0; left: 0; width: min(22rem, 92vw); overflow: auto; box-shadow: 8px 0 30px rgba(15, 23, 42, .15); }
   body.list-off .side { display: none; }
-  .cols { grid-template-columns: minmax(0, 1fr); }
-  .contract { order: -1; border-left: 0 !important; border-bottom: 1px solid var(--line); }
+  .view, .contract { grid-column: auto; }
+  .contract { border-left: 0 !important; border-top: 1px solid var(--line); }       /* one column: the contract sits under the story */
   .playbar { position: sticky; top: var(--top); z-index: 10; }
   .runpick select { max-width: 42vw; }
 }
 
 /* ---------------------------------------------------------------- the run and its questions */
-.runsum { padding: .75rem .9rem .5rem; border-bottom: 1px solid var(--line); }
+/* The side column is a fixed-height stack (numbers, filters, search, list): the numbers may scroll inside their own box
+   but never push the search and the list out of the column. */
+.runsum { padding: .75rem .9rem .5rem; border-bottom: 1px solid var(--line); flex: 0 1 auto; max-height: 46vh; overflow-y: auto; }
+.runsum details > summary { cursor: pointer; font-size: var(--fs-xs); color: var(--ink-2); margin: .1rem 0 .3rem; }
+.filters, #qSearch { flex: none; }
 .rs-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin-bottom: .3rem; font-size: var(--fs-xs); }
 table.rs { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); }
 table.rs th, table.rs td { padding: .12rem 0; }
@@ -122,7 +130,8 @@ table.rs td, table.rs thead th { text-align: right; width: 3.4rem; white-space: 
 table.rs td.g { color: var(--ref); font-weight: 700; }
 table.rs .sep-row td { border-top: 1px solid var(--line); padding: 0; height: .3rem; }
 .hl { margin-bottom: .7rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
-table.hl-t td, table.hl-t thead th { width: 4.4rem; }
+table.hl-t td, table.hl-t thead th { width: 3.4rem; }
+table.hl-t th[scope=row] { padding-right: .4rem; }
 table.hl-t thead th { font-weight: 600; color: var(--ink-2); }
 table.hl-t tr.cost th, table.hl-t tr.cost td { color: var(--ink-2); }
 .hl-note { margin: .4rem 0 0; }
@@ -135,16 +144,19 @@ table.hl-t tr.cost th, table.hl-t tr.cost td { color: var(--ink-2); }
 .filters button.on .n { color: #cbd5e1; }
 #qSearch { margin: .3rem .9rem .5rem; width: calc(100% - 1.8rem); font-size: var(--fs-xs); }
 .qlist { flex: 1; min-height: 0; border-top: 1px solid var(--line); }
-.qrow { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 2.3rem 2.3rem 2rem; align-items: start; gap: 0 .35rem; width: 100%; text-align: left;
+.qrow { display: grid; grid-template-columns: minmax(0, 1fr) 2.3rem 2.3rem 2rem; align-items: start; gap: 0 .35rem; width: 100%; text-align: left;
   border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: .45rem .7rem .45rem .6rem; cursor: pointer; font-size: var(--fs-xs); border-left: 3px solid transparent; }
 .qrow:hover { background: var(--hover); }
 .qrow.on { background: var(--cglc-bg); border-left-color: var(--cglc); }
 .qrow.qhdr { position: sticky; top: 0; z-index: 1; background: var(--surface); cursor: default; color: var(--ink-3); padding-top: .3rem; padding-bottom: .3rem; }
 .qrow.qhdr:hover { background: var(--surface); }
 .qid { font-family: var(--mono); color: var(--ink-2); font-size: var(--fs-xs); }
+.qmain { min-width: 0; display: block; }
+.qmain .qid { display: block; overflow-wrap: anywhere; line-height: 1.25; margin-bottom: .1rem; }   /* MuSiQue ids are long: they wrap above the question, never run into it */
 .qt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
 .qrow .col { display: inline-flex; align-items: center; justify-content: center; gap: .1rem; }
 .qrow .col .i { width: 1.05rem; height: 1.05rem; }
+.qrow .col.tick .i { stroke-width: 3; }
 .gm { display: inline-flex; color: var(--ref); }
 .gm .i { width: .85rem !important; height: .85rem !important; stroke-width: 3; }
 .cnt { color: var(--cglc); font-weight: 700; }
@@ -180,6 +192,10 @@ table.hl-t tr.cost th, table.hl-t tr.cost td { color: var(--ink-2); }
 .playbar select { margin-left: .4rem; font-size: var(--fs-xs); }
 .pos { margin-left: .6rem; color: var(--ink-2); font-size: var(--fs-xs); }
 .strip { padding: .5rem 1.25rem .45rem; background: var(--surface); border-bottom: 1px solid var(--line); }
+.strip-toggle { display: inline-flex; align-items: center; gap: .3rem; border: 0; background: transparent; padding: .1rem .3rem .1rem 0; margin-bottom: .2rem; cursor: pointer; color: var(--ink-2); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.strip-toggle:hover { color: var(--ink); }
+.strip-toggle .i { width: 1rem; height: 1rem; }
+.icon-btn.on { color: var(--ink); background: var(--hover); }
 .trk-scroll { overflow-x: auto; }
 .trk { display: grid; width: max-content; min-width: 100%; }
 .trk > div { border-left: 1px solid transparent; }
@@ -324,7 +340,8 @@ table.kv td:first-child { color: var(--ink-2); white-space: nowrap; }
 
 /* ---------------------------------------------------------------- presenter: no list, larger, the story leads */
 html.presenter .qmeta .btn.ghost, html.presenter .trk-legend { display: none; }
-html.presenter .cols { grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem); }
+html.presenter body { --col-r: minmax(18rem, 26rem); }
+html.presenter body.contract-off, html.presenter body.no-contract { --col-r: 0px; }
 
 /* ================================================================ fonts (embedded so the exported copy needs nothing else)
    Atkinson Hyperlegible Next and Mono, Braille Institute of America, SIL Open Font License 1.1; files from Fontsource 5.3.1. */
