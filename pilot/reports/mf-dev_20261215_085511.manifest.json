@@ -1,0 +1,49 @@
+{
+ "stage": "mf-dev",
+ "made": "20261215_085511",
+ "data": "data/musique_full_dev_100.jsonl",
+ "tier": "core",
+ "only": null,
+ "grades": "musique_full_dev_100.json",
+ "runs": [
+  {
+   "label": "forced24",
+   "command": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\03_smoke_test.py --arm forced --max-steps 24 --n 200 --data data/musique_full_dev_100.jsonl --out-dir runs/musique-full-dev --stamp mfdev",
+   "traces": [
+    "forced24_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl"
+   ]
+  },
+  {
+   "label": "cglc24-benchmark",
+   "command": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\03_smoke_test.py --arm cglc --max-steps 24 --n 200 --data data/musique_full_dev_100.jsonl --out-dir runs/musique-full-dev --stamp mfdev --contract benchmark --tag benchmark",
+   "traces": [
+    "cglc24-benchmark_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl"
+   ]
+  },
+  {
+   "label": "cglc24-extract",
+   "command": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\03_smoke_test.py --arm cglc --max-steps 24 --n 200 --data data/musique_full_dev_100.jsonl --out-dir runs/musique-full-dev --stamp mfdev --contract extract --tag extract",
+   "traces": [
+    "cglc24-extract_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl"
+   ]
+  },
+  {
+   "label": "postcheck24-benchmark",
+   "command": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\08_postcheck.py --trace C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\musique-full-dev\\forced24_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl --data data/musique_full_dev_100.jsonl --tag benchmark",
+   "traces": [
+    "postcheck24-benchmark_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl"
+   ]
+  },
+  {
+   "label": "postcheck24-extract",
+   "command": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\08_postcheck.py --trace C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\musique-full-dev\\forced24_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl --data data/musique_full_dev_100.jsonl --tag extract --contracts-from C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\musique-full-dev\\cglc24-extract_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl",
+   "traces": [
+    "postcheck24-extract_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl"
+   ]
+  }
+ ],
+ "code_versions": [
+  "e50b19478f"
+ ],
+ "analyze": "C:\\Users\\asus\\Downloads\\cglc\\pilot\\04_analyze.py --trace C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\musique-full-dev\\forced24_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\musique-full-dev\\cglc24-benchmark_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\musique-full-dev\\cglc24-extract_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\musique-full-dev\\postcheck24-benchmark_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl C:\\Users\\asus\\Downloads\\cglc\\pilot\\runs\\musique-full-dev\\postcheck24-extract_nvidia-nemotron-3.5-lightning-30b-a3b_mfdev.jsonl --data data/musique_full_dev_100.jsonl --scorecard on --grades C:\\Users\\asus\\Downloads\\cglc\\pilot\\grades\\musique_full_dev_100.json"
+}

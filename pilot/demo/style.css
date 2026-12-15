@@ -121,6 +121,11 @@ table.rs th[scope=row] { text-align: left; font-weight: 400; color: var(--ink-2)
 table.rs td, table.rs thead th { text-align: right; width: 3.4rem; white-space: nowrap; }
 table.rs td.g { color: var(--ref); font-weight: 700; }
 table.rs .sep-row td { border-top: 1px solid var(--line); padding: 0; height: .3rem; }
+.hl { margin-bottom: .7rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
+table.hl-t td, table.hl-t thead th { width: 4.4rem; }
+table.hl-t thead th { font-weight: 600; color: var(--ink-2); }
+table.hl-t tr.cost th, table.hl-t tr.cost td { color: var(--ink-2); }
+.hl-note { margin: .4rem 0 0; }
 .switch { display: flex; align-items: center; gap: .4rem; margin-top: .45rem; font-size: var(--fs-xs); color: var(--ink-2); cursor: pointer; }
 .filters { display: flex; flex-wrap: wrap; gap: .3rem; padding: .6rem .9rem .3rem; }
 .filters button { border: 1px solid var(--line-2); background: var(--surface); border-radius: 999px; padding: .1rem .55rem; font-size: var(--fs-xs); cursor: pointer; }

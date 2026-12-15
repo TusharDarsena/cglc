@@ -73,7 +73,7 @@ const INTENT = { RESOLVE: "find support for", VERIFY: "check", REDIRECT: "try a 
 const GLOSSARY = [
   ["Worker", "The model that searches and answers. It writes every search query and every answer."],
   ["Controller", "Code around the worker. It decides whether the worker may stop and says what is missing. It never writes a query or an answer."],
-  ["Contract", "The facts (items) that each need evidence before an answer is allowed. On FRAMES a model writes it from the question alone. The worker never sees it."],
+  ["Contract", "The facts (items) that each need evidence before an answer is allowed. Here it is either the benchmark's own sub-questions (an upper bound) or written by a model from the question alone (the real test). The worker never sees it."],
   ["Item status", "○ nothing relevant read · ◐ something relevant, not settled · ● a quote that code found in a paragraph the worker read."],
   ["Check", "The controller looks at the work: always when the worker proposes an answer, and when a lease is used up, searches stall or find nothing, a budget mark is crossed, or many searches pass unchecked."],
   ["Judge", "The model call inside a check. For each item it must copy the exact sentence that supports it. Code then verifies the quote; the judge's word alone is not enough."],
@@ -428,7 +428,7 @@ function outcomeOf(lane) {
 
 // ============================================================================ page state
 const S = {
-  offline: null, meta: null, health: null, questions: [], traces: [], sets: [], set: null, rows: [], gen: 0, grades: null,
+  offline: null, meta: null, health: null, questions: [], traces: [], sets: [], set: null, rows: [], gen: 0, grades: null, report: null,
   cache: new Map(), paras: {}, pending: new Set(),
   infos: [], queue: [], pos: 0, lanes: [], full: [], sp: null, twins: [], unitEnd: new Map(), task: null, question: "",
   experiments: [], visibleQ: [], mergeTo: new Map(), reveal: null, live: null, playing: false, timer: null,
@@ -572,7 +572,7 @@ function headHTML() {
   const cap = S.full.find((l) => l.maxSteps);
   if (cap) meta.push(`cap ${cap.maxSteps} turns`);
   const live = S.live ? liveHTML() : "";
-  const actions = `${S.offline || S.live ? "" : `<button class="btn ghost" data-act="live" title="Run this question again, live">${icon("zap")}Run live</button>`}
+  const actions = `${S.offline || S.live || (S.meta && S.meta.live === false) ? "" : `<button class="btn ghost" data-act="live" title="Run this question again, live">${icon("zap")}Run live</button>`}
     <button class="btn" data-act="reveal"${S.reveal || !atEnd ? " disabled" : ""} title="${atEnd ? "Show the reference answer and the grades (R)" : "Play to the end first"}">${S.reveal ? "Revealed" : "Reveal answer"}</button>`;
   const why = whyText();
   return `<div class="qmeta">${meta.join('<span class="sep">·</span>')}${live}<span class="grow"></span>${actions}</div>
@@ -926,6 +926,32 @@ const FILTERS = [
   ["bothwrong", "Both wrong", (r) => r.g && r.g.pair === "both wrong", "", true],
 ];
 
+/** The saved report's SUMMARY and twins numbers for the two files shown (server.headline_of: same definitions as
+ * 07/04's text report). What CGLC does well comes first; what it costs and how far to trust it is on the same panel. */
+function headlineHTML() {
+  const h = S.report && S.report.headline;
+  if (!S.ui.grades || !h) return "";
+  const f = h.forced, c = h.cglc, n = h.n;
+  const row = (label, a, b, title = "", cls = "") => `<tr${title ? ` title="${esc(title)}"` : ""}${cls ? ` class="${cls}"` : ""}><th scope="row">${label}</th><td>${a}</td><td class="g">${b}</td></tr>`;
+  const tw = c.twins;
+  const upper = S.report.contract === "benchmark";
+  return `<div class="hl"><div class="rs-head"><b>The saved report, ${n} questions</b><span class="muted">forced → cglc</span></div>
+    <table class="rs hl-t"><thead><tr><th></th><th scope="col">forced</th><th scope="col">cglc</th></tr></thead><tbody>
+    ${row("Wrong answers released as final", `${f.wrong_released}`, `${c.wrong_released}`, "Wrong answers handed over as the final answer. Forced has no check, so every wrong answer counts; for cglc only the ones the controller accepted.")}
+    ${row("No answer at all", `${f.no_answer}`, `${c.no_answer}`, "The run ended without any answer")}
+    ${row("Right answers delivered", `${f.right}`, `${c.right}`, "Right by the grade, whether the controller accepted it or delivered it marked NOT verified")}
+    ${row("Unanswerable twins caught", "–", `${tw.twin_flagged}/${tw.pairs}`, "Questions with no answer in the paragraphs, labelled NOT VERIFIED. Forced has no label, so it cannot catch any.")}
+    ${row("cglc right, forced wrong", "", `${h.won}`, "Questions where only cglc was right")}
+    ${row("forced right, cglc wrong", `${h.lost}`, "", "Questions where only forced was right")}
+    <tr class="sep-row"><td colspan="3"></td></tr>
+    ${row("Tokens per question", num(Math.round(f.tokens)), `${num(Math.round(c.tokens))}`, `${(100 * (c.tokens / f.tokens - 1)).toFixed(0)}% more for cglc; the controller's own tokens are counted`, "cost")}
+    ${row("Model calls per question", f.calls.toFixed(1), c.calls.toFixed(1), "", "cost")}
+    ${row("Right and verified", "–", `${c.right_released}`, "Right answers that the controller accepted. Forced has no check, so it has none (the saved text report counts all its right answers here: " + f.right_released + ").", "cost")}
+    ${row("Right but NOT verified", "–", `${c.right_unverified}`, "Right answers delivered with the NOT verified label", "cost")}
+    </tbody></table>
+    <p class="fine hl-note">${esc(h.verdict)}: ${h.won} won, ${h.lost} lost. This p is not corrected for comparing several arms (the saved text report corrects it). One run per arm: a hint, not a finding.${upper ? " The benchmark contract is the benchmark's own decomposition, so read this arm as an upper bound; the extracted contract is the real test." : ""}</p></div>`;
+}
+
 function runSumHTML() {
   const set = S.set;
   if (!set) return "";
@@ -951,7 +977,7 @@ function runSumHTML() {
       + line("Wrong, passed on", arms.map((a, i) => `<td class="g">${out(i)}</td>`).join(""), "a wrong answer that was not marked not verified");
   }
   const gradesNote = S.ui.grades && S.grades && S.grades.error ? `<p class="fine">No grades for this run: ${esc(S.grades.error)}</p>` : "";
-  return `<div class="rs-head"><b>${n} questions</b>${loaded < n ? `<span class="muted">reading ${loaded} of ${n}…</span>` : ""}</div>
+  return `${headlineHTML()}<div class="rs-head"><b>${n} questions</b>${loaded < n ? `<span class="muted">reading ${loaded} of ${n}…</span>` : ""}</div>
     <table class="rs"><thead><tr><th></th>${arms.map((a) => `<th scope="col">${armChip(a)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
     <label class="switch" title="Right or wrong for every question. Leave off while presenting."><input type="checkbox" id="gradeChk"${S.ui.grades ? " checked" : ""}> Show grades</label>${gradesNote}`;
 }
@@ -1056,14 +1082,23 @@ function buildSets(traces) {
     s.mtime = Math.max(s.mtime, t.mtime || 0);
   }
   const rank = (t) => (t.arm === "forced" ? 0 : isCglc(t.arm) ? 1 : 2);
-  return [...by.values()].map((s) => {
-    s.files.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-    const f = s.files.find((t) => t.arm === "forced"), c = s.files.find((t) => isCglc(t.arm));
-    s.shown = f && c ? [f, c] : s.files.slice(0, 2);
-    const date = s.mtime ? new Date(s.mtime * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-    s.label = [s.folder.replace(/^runs\//, ""), s.model, s.cap ? `cap ${s.cap}` : "", date].filter(Boolean).join(" · ");
-    return s;
-  }).sort((a, b) => b.mtime - a.mtime);
+  // One set per cglc file, each with the forced file of the same group: the MuSiQue-Full run has two cglc arms (the benchmark
+  // contract and the extracted contract), and a set shows only two files side by side.
+  const CONTRACT = { benchmark: "benchmark contract (an upper bound)", extract: "extracted contract (the real test)" };
+  const sets = [];
+  for (const g of by.values()) {
+    g.files.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    const f = g.files.find((t) => t.arm === "forced"), cs = g.files.filter((t) => isCglc(t.arm));
+    const groups = f && cs.length ? cs.map((c) => [f, c]) : [g.files.slice(0, 2)];
+    for (const files of groups) {
+      const c = files.find((t) => isCglc(t.arm)), tag = c && c.tag ? c.tag : "";
+      const s = { ...g, files, shown: files, key: tag ? `${g.key}|${tag}` : g.key, tag, mtime: Math.max(...files.map((t) => t.mtime || 0)) };
+      const date = s.mtime ? new Date(s.mtime * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      s.label = [s.folder.replace(/^runs\//, ""), s.model, s.cap ? `cap ${s.cap}` : "", date, CONTRACT[tag] || tag].filter(Boolean).join(" · ");
+      sets.push(s);
+    }
+  }
+  return sets.sort((a, b) => b.mtime - a.mtime);
 }
 
 /** A run of one question in a few numbers, for the list. */
@@ -1171,6 +1206,7 @@ if (typeof document !== "undefined") {
     clearTimeout(S.timer);
     S.playing = false;
     S.infos = infos; S.task = task; S.question = question; S.experiments = experiments; S.reveal = null;
+    if (!S.offline) { S.paras = {}; S.pending = new Set(); }      // paragraph numbers are per question: never carry texts over to another one
     S.ui.open = new Set(); S.ui.details = new Set(); S.ui.storyArm = "all"; S.ui.follow = true;
     S.queue = mergeQueue(laneEvents);
     S.pos = startAt === "end" ? S.queue.length : 0;
@@ -1220,7 +1256,7 @@ if (typeof document !== "undefined") {
   // ---------------------------------------------------------------- a run set: its questions, read in the background
   async function loadSet(set, wantTask) {
     const gen = ++S.gen;
-    S.set = set; S.rows = []; S.grades = null;
+    S.set = set; S.rows = []; S.grades = null; S.report = null;
     $("runSel").value = set.key;
     renderList();
     const lists = await Promise.all(set.shown.map((f) => api(`/api/tasks?path=${enc(f.path)}`)));
@@ -1260,6 +1296,7 @@ if (typeof document !== "undefined") {
     try {
       const data = await api(`/api/report?paths=${enc(f.path)},${enc(c.path)}`);
       if (set !== S.set) return;
+      S.report = data;
       S.grades = new Map(data.rows.map((r) => [r.task, r]));
       S.rows.forEach((r) => { r.g = S.grades.get(r.task) || null; });
     } catch (e) { S.grades = { error: e.message }; }
@@ -1342,20 +1379,22 @@ if (typeof document !== "undefined") {
     const need = [...S.ui.open].filter((k) => k.startsWith("h:")).map((k) => Number(k.split(":")[3])).filter((i) => !S.paras[i]);
     if (need.length) getParas(need);
   }
+  // A paragraph number means something only inside one question's pool, so S.paras and S.pending hold the open question's
+  // paragraphs only (load() empties them) and an answer that arrives after the reader moved on is dropped.
   async function getParas(ids) {
     if (S.offline) return;
-    const need = ids.filter((i) => !S.paras[i] && !S.pending.has(i));
+    const task = S.task, need = ids.filter((i) => !S.paras[i] && !S.pending.has(i));
     for (let i = 0; i < need.length; i += 200) {
       const part = need.slice(i, i + 200);
       part.forEach((x) => S.pending.add(x));
       try {
-        const r = await api(`/api/paragraphs?ids=${part.join(",")}`);
+        const r = await api(`/api/paragraphs?task=${enc(task)}&ids=${part.join(",")}`);
+        if (task !== S.task) return;
         Object.assign(S.paras, r.paras);
         part.forEach((x) => S.pending.delete(x));
-        if (r.state === "loading" && part.some((x) => !r.paras[x])) setTimeout(() => getParas(part), 4000);
-      } catch (e) { part.forEach((x) => S.pending.delete(x)); }
+      } catch (e) { if (task === S.task) part.forEach((x) => S.pending.delete(x)); }
     }
-    if (need.length) renderView();
+    if (need.length && task === S.task) renderView();
   }
 
   async function doReveal() {
@@ -1408,7 +1447,7 @@ if (typeof document !== "undefined") {
         <tr><td>cache</td><td>${num(h.cache_files)} saved model answers</td></tr>
         <tr><td>demo runs folder</td><td>${h.runs_writable ? "writable" : "NOT writable"}</td></tr>
         <tr><td>code version</td><td>${esc(h.code_version)}${h.stale ? " · the server is older than the code on disk: stop it and start it again" : ""}</td></tr>
-        <tr><td>questions</td><td>${h.questions} FRAMES dev questions</td></tr></table><p class="fine">No API call is made by this check.</p>`;
+        <tr><td>questions</td><td>${h.questions} MuSiQue-Full mf-dev questions (100 answerable, 100 unanswerable twins)</td></tr></table><p class="fine">No API call is made by this check.</p>`;
     }
     setTimeout(loadHealth, h && h.corpus.state === "loading" ? 3000 : 15000);
     if (h && h.corpus.state === "ready" && Object.keys(S.paras).length === 0 && S.queue.length) prefetchParas(S.queue.map((q) => q.e));
@@ -1505,7 +1544,8 @@ if (typeof document !== "undefined") {
     document.querySelectorAll("[data-icon]").forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.icon)));
     $("keysBody").innerHTML = `<table class="kv">${KEYS.map(([k, w]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(w)}</td></tr>`).join("")}</table>`;
     S.ui.list = !narrow();
-    try { S.ui.grades = localStorage.getItem("cglc.grades") === "1"; } catch (e) { /* storage may be off */ }
+    S.ui.grades = true;                      // this page exists to report the numbers: grades are on unless the reader turned them off
+    try { S.ui.grades = localStorage.getItem("cglc.grades") !== "0"; } catch (e) { /* storage may be off */ }
     if (window.DEMO_DATA) {                 // the exported file: everything is inside it, no server
       const d = window.DEMO_DATA;
       S.offline = d; S.meta = d.meta; S.paras = d.paragraphs; S.ui.list = false;
@@ -1522,7 +1562,7 @@ if (typeof document !== "undefined") {
     const [meta, questions] = await Promise.all([api("/api/meta"), api("/api/questions")]);
     S.meta = meta; S.questions = questions;
     await loadTraces();
-    // what to open first: the address (a refresh), then the pinned view, then the main FRAMES run
+    // what to open first: the address (a refresh), then the pinned view, then the newest set (the extracted-contract run)
     const h = new URLSearchParams(location.hash.slice(1));
     let task = h.get("task"), paths = h.get("paths") ? h.get("paths").split(",").map(decodeURIComponent) : null;
     if (!task) {

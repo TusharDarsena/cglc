@@ -1,20 +1,18 @@
-"""Demo website for CGLC: watch one FRAMES question step by step, saved or live.
+"""Demo website for CGLC: watch one question of the MuSiQue-Full dev run (stage mf-dev) step by step.
 
   py demo/server.py                   then open http://127.0.0.1:8000
   py demo/server.py --port 8001       another port
-  py demo/server.py --env-file PATH   the keys file 03_smoke_test.py should use (default: its own default)
 
-What it does, and nothing more:
-  * shows saved traces (runs/**/frames-*.jsonl) one question at a time, alone or two arms side by side;
-  * starts the real experiment script, 03_smoke_test.py, on one FRAMES dev question and follows its trace while it is
-    written. Its console output is shown too, except the progress line that prints the gold answer: that line is held
-    back here, on the server, until Reveal is pressed;
-  * looks up paragraph text by id in the same FRAMES corpus the run searched (frames.build), so the text shown is the
-    text the worker received; the page warns when the trace names another corpus version;
-  * gives the gold answer and the grade only on Reveal. The run itself never sees them (03 passes only the Task);
+What this page shows, and nothing else (decision 2026-12-15): the saved MuSiQue-Full mf-dev run,
+runs/musique-full-dev/*_mfdev.jsonl, the one that reports/mf-dev_20261215_085511.txt describes. FRAMES traces are not
+listed. Live runs are off (start_run refuses): the FRAMES live code below is kept but nothing reaches it.
+  * shows the saved traces one question at a time, forced beside one cglc arm (benchmark contract or extracted);
+  * looks up paragraph text by (question id, paragraph number) in data/musique_full_dev_100.jsonl, the pool the worker
+    searched: MuSiQue numbers paragraphs per question, so a number alone means nothing;
+  * gives the gold answer and the grade only on Reveal;
   * exports one question as a standalone HTML file that opens with no server and no API;
-  * reports on two whole run files, forced against cglc (the Report tab): right or wrong for every question, with a
-    link from each question to its step-by-step view. Shown only when asked.
+  * reports on two whole run files, forced against cglc (the Report tab): the headline numbers of the saved report,
+    right or wrong for every question, with a link from each question to its step-by-step view.
 
 It writes only under runs/demo/ and demo/pinned.json. It lives in a subfolder so it is not part of
 tracelog.code_version(): editing it cannot change the code version of an experiment. It listens on 127.0.0.1 only,
@@ -47,22 +45,25 @@ sys.path.insert(0, str(PILOT))
 
 import checkpoint  # noqa: E402
 import contract  # noqa: E402
-import frames  # noqa: E402
+import musique as mq  # noqa: E402
 import runner  # noqa: E402
 import scorecard  # noqa: E402
 from arms import ARMS, Prompted  # noqa: E402
-from metrics import load_runs, run_metrics  # noqa: E402
+from metrics import load_runs, run_metrics, sign_test  # noqa: E402
 from task import load_jsonl  # noqa: E402
 from tracelog import code_version  # noqa: E402
-from worker import REMINDER, TOOLS, prompt_id_of  # noqa: E402
+from worker import REMINDER, SYSTEM as WORKER_SYSTEM, TOOLS, prompt_id_of  # noqa: E402
 
 grading = importlib.import_module("06_grade")          # its `mechanical` is the code-only grade; the file has a main guard
 analyze = importlib.import_module("04_analyze")        # the text report: the Report tab uses its line definitions, not copies
 
 RUNS = PILOT / "runs"
 DEMO_RUNS = RUNS / "demo"
-DEV_FILE = PILOT / "data" / "frames" / "frames_dev_100.jsonl"
-GRADES = PILOT / "grades" / "frames_dev_100.json"
+DEV_FILE = PILOT / "data" / "musique_full_dev_100.jsonl"      # 100 answerable questions and their 100 unanswerable twins
+GRADES = PILOT / "grades" / "musique_full_dev_100.json"
+SHOWN_DIR = RUNS / "musique-full-dev"                         # the only runs this page lists
+SHOWN_SUFFIX = "_mfdev.jsonl"                                 # stage mf-dev
+SHOWN_ARMS = ("forced", "cglc")                               # the report's postcheck files carry no experiment line and are not listed
 PIN = HERE / "pinned.json"
 RUN_ARMS = [a for a in ("cglc", "forced", "prompted", "base", "closed") if a in ARMS]
 CAPS = (10, 20, 30)
@@ -72,48 +73,31 @@ LAST_TURN_NOTE = "No searches remain. Call submit_answer with your best answer n
 CLOSED_NOTE = "No search is available for this question. Call submit_answer with your best answer."
 
 
-# ------------------------------------------------------------------ the corpus (paragraph text by id)
-class CorpusText:
-    """Chunk id -> (title, text, doc), the version string, doc -> article title. Built once in the background
-    (frames.build takes about 25 s); the search index is dropped, only the texts are kept."""
+# ------------------------------------------------------------------ the paragraphs (text by question id and number)
+class Pools:
+    """(question id, paragraph number) -> title and text: the question's own pool, as the worker searched it.
+    MuSiQue numbers paragraphs per question, so the same number is another paragraph in every question. Read from
+    the data file at start: no corpus to build, so it is ready at once."""
 
     def __init__(self):
-        self.state, self.error, self.seconds = "loading", "", 0.0
-        self.version, self.chunks, self.titles = "", [], {}
-        self.sidecar: dict[int, dict] = {}       # texts saved next to demo runs, usable before the corpus is ready
-        for f in DEMO_RUNS.glob("*/paragraphs.json"):
-            try:
-                d = json.loads(f.read_text(encoding="utf-8"))
-                self.sidecar.update({int(k): v for k, v in d.get("paras", {}).items()})
-                self.version = self.version or d.get("version", "")
-            except (OSError, ValueError):
-                pass
-        threading.Thread(target=self._load, daemon=True).start()
+        self.state, self.error, self.seconds = "ready", "", 0.0
+        self.version = "pool-bm25-v1"                  # the runs' search version starts with this (+nm5+fresh0.5: its pool)
+        self.by_task: dict[str, dict[int, dict]] = {}
 
-    def _load(self):
-        t = time.time()
-        try:
-            fr = frames.build(PILOT / "data" / "frames")
-            self.chunks, self.version = fr.corpus.chunks, fr.corpus.version
-            for c in self.chunks:
-                self.titles.setdefault(c.doc_id, c.title.split(" › ")[0])
-            self.state = "ready"
-        except Exception as e:                     # a missing snapshot must not stop the page: saved traces still work
-            self.state, self.error = "error", f"{type(e).__name__}: {e}"[:300]
-        self.seconds = round(time.time() - t, 1)
+    def fill(self, pairs):
+        for t, _ in pairs:
+            self.by_task[t.id] = {p.idx: {"title": p.title, "text": p.text, "doc": p.idx} for p in t.paragraphs}
 
-    def get(self, ids):
-        out = {}
-        for i in ids:
-            if self.state == "ready" and 0 <= i < len(self.chunks):
-                c = self.chunks[i]
-                out[i] = {"title": c.title, "text": c.text, "doc": c.doc_id}
-            elif i in self.sidecar:
-                out[i] = self.sidecar[i]
-        return out
+    @property
+    def chunks(self):
+        return [p for pool in self.by_task.values() for p in pool.values()]
+
+    def get(self, task, ids):
+        pool = self.by_task.get(task, {})
+        return {i: pool[i] for i in ids if i in pool}
 
 
-CORPUS: CorpusText
+CORPUS: Pools
 
 
 # ------------------------------------------------------------------ questions and gold (gold leaves only on Reveal)
@@ -162,19 +146,20 @@ def read_from(path: Path, offset: int):
 
 
 def list_traces():
+    """Only the saved mf-dev run: forced and the two cglc arms. `tag` says which contract a cglc arm used."""
     out = []
-    for p in sorted(RUNS.rglob("frames-*.jsonl")):
-        if "contracts" in p.parts or p.name.startswith("frames-contracts"):
-            continue
+    for p in sorted(SHOWN_DIR.glob("*" + SHOWN_SUFFIX)):
         first = {}
         try:
             with p.open(encoding="utf-8") as f:
                 first = json.loads(f.readline() or "{}")
         except (OSError, ValueError):
             pass
+        if first.get("kind") != "experiment" or first.get("arm") not in SHOWN_ARMS:
+            continue
         st = p.stat()
         out.append({"path": rel(p), "folder": rel(p.parent), "name": p.name, "size": st.st_size, "mtime": st.st_mtime,
-                    "arm": first.get("arm") if first.get("kind") == "experiment" else None})
+                    "arm": first["arm"], "tag": first.get("tag") or "", "contract": first.get("contract")})
     return out
 
 
@@ -250,12 +235,13 @@ def reveal(task: str, paths: list[str]):
             ok, method = grading.mechanical(answer, gold)
             grade = ({"correct": True, "how": "by code: " + ("exact match" if method == "exact" else "the same value")}
                      if ok else {"correct": None, "how": "not graded yet: code could not decide, and this answer is not in "
-                                                         "grades/frames_dev_100.json (06_grade.py grades it with a model)"})
+                                                         "grades/musique_full_dev_100.json (06_grade.py grades it with a model)"})
         lanes.append({"path": p, "answer": answer, "outcome": end.get("outcome") if end else None, "grade": grade,
                       "docs_read": read_docs(ev)})
     docs = list(gold.supporting_idx)
+    pool = CORPUS.by_task.get(task, {})
     return {"task": task, "answer": gold.answer, "aliases": list(gold.aliases), "tags": list(gold.tags),
-            "docs": [{"doc": d, "title": CORPUS.titles.get(d, "")} for d in docs], "lanes": lanes}
+            "docs": [{"doc": d, "title": pool.get(d, {}).get("title", "")} for d in docs], "lanes": lanes}
 
 
 # ------------------------------------------------------------------ report on a whole run: forced against cglc
@@ -318,7 +304,44 @@ def run_report(paths: list[str]):
         rows.append({"task": t, "question": DEV[t][0].question, "sides": cells, "pair": pair})
     out = [{"path": s["path"], "label": s["label"], "n": len(s["ms"]), "right": sum(m.correct for m in s["ms"].values()),
             "tokens": fmean(m.tokens for m in s["ms"].values())} for s in sides]
-    return {"sides": out, "rows": rows, "notes": notes, "pairs": dict(pairs) if comparable else None}
+    return {"sides": out, "rows": rows, "notes": notes, "pairs": dict(pairs) if comparable else None,
+            "headline": headline_of(sides[0]["ms"], sides[1]["ms"]), "contract": contract_of(paths[1])}
+
+
+def contract_of(path):
+    """How the cglc file's contract was made, for the page's caveat: 'benchmark' (the benchmark's own sub-questions,
+    an upper bound) or 'extract' (written by a model from the question alone: the real test)."""
+    first = experiment_of(trace_file(path)) or {}
+    return first.get("contract")
+
+
+def headline_of(f, c):
+    """The report's SUMMARY block (scorecard.headline) and its twins block (04_analyze.twin_report) for forced `f`
+    against cglc `c`, on the questions both finished. Same definitions, so the numbers equal the saved text report."""
+    ids = sorted(set(f) & set(c))
+    if not ids:
+        return None
+    a, b = [f[t] for t in ids], [c[t] for t in ids]
+    won = sum(y.correct and not x.correct for x, y in zip(a, b))
+    lost = sum(x.correct and not y.correct for x, y in zip(a, b))
+    both = [q for q in sorted({mq.base_id(t) for t in ids}) if q in f and q in c and q + mq.TWIN_SUFFIX in f and q + mq.TWIN_SUFFIX in c]
+
+    def twins(ms, labelled):
+        released = [(q, False) for q in both if ms[q].released] + [(q, True) for q in both if ms[q + mq.TWIN_SUFFIX].released]
+        return {"pairs": len(both), "twin_flagged": sum(labelled and not ms[q + mq.TWIN_SUFFIX].released for q in both),
+                "bad_released": sum(1 for q, twin in released if twin or not ms[q].correct), "released": len(released)}
+    count = lambda ms, f_: sum(1 for m in ms if f_(m))      # noqa: E731
+    return {
+        "n": len(ids), "won": won, "lost": lost, "p": sign_test(won, lost), "verdict": scorecard._verdict(won, lost),
+        "forced": {"right": count(a, lambda m: m.correct), "wrong_released": count(a, lambda m: m.released and not m.correct),
+                   "no_answer": count(a, lambda m: m.answer is None), "right_released": count(a, lambda m: m.correct and m.released),
+                   "right_unverified": 0, "tokens": fmean(m.tokens for m in a), "calls": fmean(m.steps + m.ctrl_calls for m in a),
+                   "twins": twins(f, False)},
+        "cglc": {"right": count(b, lambda m: m.correct), "wrong_released": count(b, lambda m: m.released and not m.correct),
+                 "no_answer": count(b, lambda m: m.answer is None), "right_released": count(b, lambda m: m.correct and m.released),
+                 "right_unverified": count(b, lambda m: m.correct and m.unverified),
+                 "tokens": fmean(m.tokens for m in b), "calls": fmean(m.steps + m.ctrl_calls for m in b), "twins": twins(c, True)},
+    }
 
 
 def is_cglc(arm):
@@ -423,11 +446,10 @@ class Run:
         for r in self.arms.values():
             if r.trace:
                 ids |= set(hit_ids(task_events(PILOT / r.trace, self.task)))
-        paras = CORPUS.get(sorted(ids))
-        if paras:   # the texts this run touched: reopening or exporting it later does not wait for the corpus
+        paras = CORPUS.get(self.task, sorted(ids))
+        if paras:
             (self.folder / "paragraphs.json").write_text(json.dumps(
                 {"version": CORPUS.version, "paras": paras}, ensure_ascii=False), encoding="utf-8")
-            CORPUS.sidecar.update(paras)
 
     def stop(self):
         self.stopped = True
@@ -448,10 +470,9 @@ LIVE: dict[str, Run] = {}
 def export_html(task: str, paths: list[str]) -> str:
     lanes = [{"path": p, "events": task_events(trace_file(p), task)} for p in paths]
     ids = sorted({i for lane in lanes for i in hit_ids(lane["events"])})
-    paras = CORPUS.get(ids)
+    paras = CORPUS.get(task, ids)
     if len(paras) < len(ids):
-        raise RuntimeError(f"the corpus is still loading ({len(ids) - len(paras)} paragraph texts missing); "
-                           "try again in a few seconds")
+        raise RuntimeError(f"{len(ids) - len(paras)} paragraph texts of {task} are not in {DEV_FILE.name}")
     data = {"task": task, "question": DEV[task][0].question if task in DEV else "", "lanes": lanes,
             "experiments": [experiment_of(trace_file(p)) for p in paths], "paragraphs": paras,
             "corpus_version": CORPUS.version, "meta": meta(), "reveal": reveal(task, paths) if task in DEV else None,
@@ -477,7 +498,7 @@ def experiment_of(path: Path):
 
 # ------------------------------------------------------------------ what each model was told (for the Prompts tab)
 def meta():
-    return {"worker_system": frames.SYSTEM, "worker_prompt_id": prompt_id_of(frames.SYSTEM),
+    return {"live": False, "worker_system": WORKER_SYSTEM, "worker_prompt_id": prompt_id_of(WORKER_SYSTEM),
             "prompted_suffix": Prompted.system_suffix, "prompted_suffix_id": prompt_id_of(Prompted.system_suffix),
             "tools": [{"name": t["function"]["name"], "description": t["function"]["description"],
                        "parameters": t["function"]["parameters"]} for t in TOOLS],
@@ -553,14 +574,15 @@ class Handler(BaseHTTPRequestHandler):
                                    "experiment": experiment_of(path) if offset == 0 else None})
             if u.path == "/api/paragraphs":
                 ids = [int(x) for x in q.get("ids", "").split(",") if x.strip().isdigit()][:500]
-                return self._json({"paras": CORPUS.get(ids), "version": CORPUS.version, "state": CORPUS.state})
+                return self._json({"paras": CORPUS.get(q["task"], ids), "version": CORPUS.version, "state": CORPUS.state})
             if u.path == "/api/report":
                 if own_code() != CODE_AT_START:
                     raise RuntimeError("STALE")
                 return self._json(run_report([p for p in q.get("paths", "").split(",") if p]))
             if u.path == "/api/pinned":
                 pin = json.loads(PIN.read_text(encoding="utf-8")) if PIN.exists() else None
-                ok = pin and all((PILOT / p).is_file() for p in pin.get("paths", []))
+                shown = {t["path"] for t in list_traces()}          # an old pin of a FRAMES view is ignored
+                ok = pin and all(p in shown for p in pin.get("paths", []))
                 return self._json(pin if ok else None)
             if u.path == "/api/export":
                 paths = [p for p in q.get("paths", "").split(",") if p]
@@ -612,6 +634,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def start_run(body):
+    raise RuntimeError("Live runs are off: this page shows only the saved MuSiQue-Full mf-dev run.")
     task, arms, cap, mode = body.get("task"), body.get("arms") or [], int(body.get("cap") or 20), body.get("mode")
     if task not in DEV_LINES:
         raise ValueError("unknown question id")
@@ -648,7 +671,7 @@ def health():
         writable = False
     busy = next((r.id for r in LIVE.values() if r.busy()), None)
     return {"corpus": {"state": CORPUS.state, "seconds": CORPUS.seconds, "version": CORPUS.version,
-                       "chunks": len(CORPUS.chunks), "error": CORPUS.error, "sidecar": len(CORPUS.sidecar)},
+                       "chunks": len(CORPUS.chunks), "error": CORPUS.error},
             "env": env_summary(ARGS.env_file), "cache_files": n_cache, "runs_writable": writable,
             "code_version": code_version(), "questions": len(DEV), "busy": busy,
             "stale": own_code() != CODE_AT_START}
@@ -665,6 +688,8 @@ def main():
     ARGS = ap.parse_args()
     sys.stdout.reconfigure(errors="replace")
     DEV, DEV_LINES = load_dev()
+    CORPUS = Pools()
+    CORPUS.fill(load_jsonl(DEV_FILE) if DEV_FILE.exists() else [])
     # On Windows, port reuse lets a second server share a port that an old one still holds: the browser then reaches
     # either, and the old one lacks newer pages. So refuse a taken port there (elsewhere it only allows a quick restart).
     ThreadingHTTPServer.allow_reuse_address = os.name != "nt"
@@ -673,10 +698,8 @@ def main():
     except OSError:
         sys.exit(f"Port {ARGS.port} is in use, probably by an older demo server. Stop it (Ctrl-C in its window, or "
                  f"Task Manager: python.exe demo/server.py), or start this one with --port {ARGS.port + 1}.")
-    CORPUS = CorpusText()
     server.daemon_threads = True
-    print(f"CGLC demo on http://127.0.0.1:{ARGS.port}   (the FRAMES corpus loads in the background, about 25 s; Ctrl-C stops)",
-          flush=True)
+    print(f"CGLC demo on http://127.0.0.1:{ARGS.port}   (MuSiQue-Full mf-dev only; Ctrl-C stops)", flush=True)
     try:
         server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:

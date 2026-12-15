@@ -1,0 +1,2027 @@
+{
+ "meta": {
+  "grader": "96f10efd",
+  "data": "data/musique_full_dev_100.jsonl",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+ },
+ "grades": {
+  "3hop1__103890_10659_23296": {
+   "Soviet Union": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Poland": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Poland does not match the reference answer Soviet Union."
+   }
+  },
+  "3hop1__103890_10659_83548": {
+   "Lech Wałęsa": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__103890_10659_83548~u": {
+   "Lech Wałęsa": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__123190_519940_18967": {
+   "Dutch East Indies": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__140786_2053_52946": {
+   "February 7, 2018": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__140786_2053_52946~u": {
+   "February 7, 2018": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__140855_2053_52946": {
+   "February 7, 2018": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__152880_131926_89261": {
+   "Mississippi River Delta": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Mississippi River": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names the river rather than the specific delta where it empties into the Gulf of Mexico, so it does not state the same fact as the reference."
+   }
+  },
+  "3hop1__152880_131926_89261~u": {
+   "Mississippi River Delta": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Mississippi River delta": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Bird's Foot Delta": {
+    "correct": true,
+    "method": "model",
+    "reason": "Bird's Foot Delta is another name for the Mississippi River Delta, so the answer states the same fact."
+   },
+   "Mississippi River": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names the river rather than the specific delta where it empties into the Gulf of Mexico."
+   },
+   "delta": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer 'delta' refers to the same fact as the reference answer 'the Mississippi River Delta', differing only in specificity."
+   }
+  },
+  "3hop1__17192_78396_54865": {
+   "1776": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__17192_78396_54865~u": {
+   "1776": {
+    "correct": true,
+    "method": "exact"
+   },
+   "1783": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1783 does not match the reference answer 1776."
+   }
+  },
+  "3hop1__239036_15840_36002": {
+   "16-bit": {
+    "correct": true,
+    "method": "exact"
+   },
+   "16-bit architecture": {
+    "correct": true,
+    "method": "exact"
+   },
+   "16-bit architecture and improved graphics and sound": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same facts as the reference: 16-bit architecture and improved graphics and sound."
+   },
+   "improved graphics and sound": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference answer, just omitting the 16-bit detail."
+   },
+   "16-bit architecture with improved graphics and sound over the NES's 8-bit": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same facts as the reference: 16-bit architecture with improved graphics and sound, and correctly identifies the NES as the 8-bit platform of Xexys."
+   }
+  },
+  "3hop1__273571_834494_34053": {
+   "1905": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__273571_834494_34099": {
+   "four years": {
+    "correct": true,
+    "method": "typed"
+   }
+  },
+  "3hop1__285585_538202_84283": {
+   "Warner Music Group": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__28841_547811_80702": {
+   "Rialto Bridge": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__28841_547811_80702~u": {
+   "Rialto Bridge": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__305566_568433_47686~u": {
+   "Toronto Coach Terminal": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Philadelphia Greyhound Terminal": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Philadelphia Greyhound Terminal, which is not the same fact as the reference answer Toronto Coach Terminal."
+   }
+  },
+  "3hop1__313670_42197_18397": {
+   "the Politburo": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__346416_831637_91775": {
+   "Sea, Air, and Land": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__354480_834494_33939": {
+   "7,531": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__373866_5189_63702": {
+   "June 1941": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__373866_5189_63702~u": {
+   "June 1941": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__415141_42197_18397": {
+   "the Politburo": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__423001_503371_21711": {
+   "15th century": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__45612_502967_84283": {
+   "Warner Music Group": {
+    "correct": true,
+    "method": "exact"
+   },
+   "James Conkling": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names James Conkling, which does not match the reference answer Warner Music Group."
+   },
+   "Warner Bros": {
+    "correct": true,
+    "method": "model",
+    "reason": "Warner Bros is part of Warner Music Group, so the submitted answer states the same fact as the reference."
+   }
+  },
+  "3hop1__45612_502967_84283~u": {
+   "Warner Music Group": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__512574_42197_18397": {
+   "Politburo": {
+    "correct": true,
+    "method": "exact"
+   },
+   "the Politburo": {
+    "correct": true,
+    "method": "exact"
+   },
+   "China": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states China, while the reference answer states the Politburo; these are not the same fact."
+   },
+   "Beijing": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"Beijing\" does not match the reference answer \"the Politburo\"."
+   },
+   "Korea": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states Korea, while the reference answer states the Politburo; they do not state the same fact."
+   },
+   "Moscow": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"Moscow\" does not state the same fact as the reference answer \"the Politburo\"; they refer to different entities (a city versus a political body)."
+   },
+   "North Korea": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states North Korea, while the reference answer states the Politburo; they are not the same fact."
+   },
+   "Korean peninsula": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states a location rather than the body where the declaration was made, so it does not state the same fact as the reference."
+   },
+   "the 38th parallel": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states a location (the 38th parallel) rather than the body where the declaration was made (the Politburo), so it does not state the same fact as the reference."
+   }
+  },
+  "3hop1__512574_42197_18397~u": {
+   "the Politburo": {
+    "correct": true,
+    "method": "exact"
+   },
+   "the 38th parallel": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states a location (the 38th parallel) rather than the body where the declaration was made (the Politburo), so it does not state the same fact as the reference."
+   }
+  },
+  "3hop1__518381_709625_84283": {
+   "Warner Music Group": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__518381_709625_84283~u": {
+   "Warner Music Group": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Warner Bros": {
+    "correct": false,
+    "method": "model",
+    "reason": "Warner Bros is not the same entity as Warner Music Group."
+   }
+  },
+  "3hop1__524212_831637_91775": {
+   "Sea, Air, and Land": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__524212_831637_91775~u": {
+   "Sea, Air, and Land": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__624901_42197_18397": {
+   "the Politburo": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__624901_42197_18397~u": {
+   "the Politburo": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Beijing": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"Beijing\" does not match the reference answer \"the Politburo\" and does not state the same fact."
+   },
+   "China": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"China\" does not match the reference answer \"the Politburo\" and does not state the same fact."
+   }
+  },
+  "3hop1__652852_2053_5289": {
+   "Oriole Records": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__662413_42197_18397": {
+   "Politburo": {
+    "correct": true,
+    "method": "exact"
+   },
+   "the Politburo": {
+    "correct": true,
+    "method": "exact"
+   },
+   "China": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"China\" does not state the same fact as the reference answer \"the Politburo\"."
+   },
+   "Korea": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"Korea\" does not state the same fact as the reference answer \"the Politburo\"; it names the conflict location rather than where the arguer declared he would intervene."
+   }
+  },
+  "3hop1__671542_665330_47686": {
+   "Toronto Coach Terminal": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Toronto": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only names the city, not the specific departure location required by the question."
+   }
+  },
+  "3hop1__680374_503371_21711": {
+   "15th century": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__699507_792411_51423": {
+   "Casa Loma": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__71549_486583_84283": {
+   "Warner Music Group": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__71549_486583_84283~u": {
+   "Warner Music Group": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Universal Music Group": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states Universal Music Group, which contradicts the reference answer Warner Music Group."
+   }
+  },
+  "3hop1__726561_132457_51423": {
+   "Casa Loma": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__726561_132457_51423~u": {
+   "Casa Loma": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Berkeley Castle": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Berkeley Castle, which does not match the reference answer Casa Loma."
+   }
+  },
+  "3hop1__742464_15840_36002": {
+   "16-bit": {
+    "correct": true,
+    "method": "exact"
+   },
+   "16-bit architecture": {
+    "correct": true,
+    "method": "exact"
+   },
+   "improved graphics and sound": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference answer."
+   },
+   "16-bit architectures": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same core fact as the reference answer."
+   },
+   "sixteen-bit": {
+    "correct": true,
+    "method": "model",
+    "reason": ""
+   },
+   "16-bit architecture with improved graphics and sound": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same facts as the reference: 16-bit architecture with improved graphics and sound."
+   },
+   "16-bit architectures and improved graphics and sound": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same facts as the reference: 16-bit architectures and improved graphics and sound."
+   },
+   "better graphics and sound": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same core fact as the reference: improved graphics and sound."
+   },
+   "16-bit and improved graphics and sound": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same facts as the reference: 16-bit architecture with improved graphics and sound."
+   }
+  },
+  "3hop1__765565_326948_86925": {
+   "fleur-de-lis": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop1__765847_831637_91775": {
+   "Sea, Air, and Land": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop1__765847_831637_91775~u": {
+   "Sea, Air, and Land": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Sea, Air, Land": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference, omitting only the conjunction \"and,\" which does not change the meaning."
+   }
+  },
+  "3hop1__836699_15840_36014": {
+   "five games per year": {
+    "correct": true,
+    "method": "typed"
+   }
+  },
+  "3hop1__836699_15840_36014~u": {
+   "5 games per year": {
+    "correct": true,
+    "method": "typed",
+    "model_check": true
+   },
+   "five games per year": {
+    "correct": true,
+    "method": "typed"
+   }
+  },
+  "3hop1__9285_5188_63702": {
+   "June 1941": {
+    "correct": true,
+    "method": "exact"
+   },
+   "1941": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same year as the reference answer, which is acceptable since no specific month was required."
+   }
+  },
+  "3hop1__9285_5188_63702~u": {
+   "June 1941": {
+    "correct": true,
+    "method": "exact"
+   },
+   "1941": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same year as the reference answer, which is acceptable."
+   }
+  },
+  "3hop2__127483_156850_10557": {
+   "Medieval Latin": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Latin": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states Latin, which is the same fact as the reference answer Medieval Latin, differing only in specificity."
+   }
+  },
+  "3hop2__131820_132454_61019": {
+   "Milledgeville": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Yes": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"Yes\" does not state the capital city Milledgeville as required by the reference answer."
+   }
+  },
+  "3hop2__131820_132454_61019~u": {
+   "Milledgeville": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__132957_132798_40768": {
+   "1981": {
+    "correct": true,
+    "method": "exact"
+   },
+   "1983": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1983, which does not match the reference answer of 1981."
+   },
+   "1982": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1982, which does not match the reference answer of 1981."
+   },
+   "early 1980s": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference; \"early 1980s\" is not equivalent to the specific year 1981."
+   }
+  },
+  "3hop2__132957_132968_40768": {
+   "1981": {
+    "correct": true,
+    "method": "exact"
+   },
+   "the early 1980s": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference; \"the early 1980s\" is not equivalent to the specific year 1981."
+   }
+  },
+  "3hop2__132957_379231_40768": {
+   "1981": {
+    "correct": true,
+    "method": "exact"
+   },
+   "early 1980s": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer; \"early 1980s\" is not equivalent to the specific year 1981."
+   },
+   "1983": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1983, which does not match the reference answer of 1981."
+   }
+  },
+  "3hop2__132957_595371_40768": {
+   "1981": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__132957_76377_40768": {
+   "1981": {
+    "correct": true,
+    "method": "exact"
+   },
+   "1981 Toyota": {
+    "correct": true,
+    "method": "typed"
+   },
+   "Toyota 1981": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Toyota instead of Nissan, which contradicts the question and reference."
+   }
+  },
+  "3hop2__222979_132477_40768": {
+   "1981": {
+    "correct": true,
+    "method": "exact"
+   },
+   "1983": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1983 does not match the reference answer 1981."
+   },
+   "early 1980s": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"early 1980s\" does not state the same specific fact as the reference answer \"1981\"."
+   }
+  },
+  "3hop2__222979_840908_40768": {
+   "1981": {
+    "correct": true,
+    "method": "exact"
+   },
+   "early 1980s": {
+    "correct": false,
+    "method": "model",
+    "reason": ""
+   },
+   "1983": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1983 does not match the reference answer 1981."
+   }
+  },
+  "3hop2__304722_602987_63959": {
+   "1 December 2010": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__304722_781203_63959": {
+   "1 December 2010": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__31398_2130_2232": {
+   "New York City FC": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__31398_2130_2232~u": {
+   "New York City FC": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "3hop2__57233_11282_56883": {
+   "1964": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__57233_11282_56883~u": {
+   "1964": {
+    "correct": true,
+    "method": "exact"
+   },
+   "1965": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1965, which does not match the reference answer of 1964."
+   }
+  },
+  "3hop2__668732_467331_162182": {
+   "South Central Coast": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__90098_79978_10557": {
+   "Medieval Latin": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "3hop2__90098_79978_10557~u": {
+   "Medieval Latin": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Latin": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"Latin\" states the same fact as the reference answer \"Medieval Latin\" regarding the language origin of the surname Sylvester, differing only in specificity without changing the me"
+   }
+  },
+  "4hop1__129721_32392_823060_610794": {
+   "Richland County": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "4hop1__131611_32392_823060_610794": {
+   "Richland County": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__151650_5274_458768_33637": {
+   "2": {
+    "correct": true,
+    "method": "typed"
+   },
+   "two": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   }
+  },
+  "4hop1__151650_5274_458768_33637~u": {
+   "2": {
+    "correct": true,
+    "method": "typed"
+   }
+  },
+  "4hop1__152146_5274_458768_33677": {
+   "2013": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__152146_5274_458768_33677~u": {
+   "2013": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__161605_32392_823060_610794": {
+   "Richland County": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__161605_32392_823060_610794~u": {
+   "Richland County": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__17192_17130_70784_79935": {
+   "1930": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__324759_378185_282674_759393": {
+   "Green Bay": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__324759_378185_282674_759393~u": {
+   "Green Bay": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__342858_131850_33952_34053": {
+   "1905": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__37608_32392_823060_610794": {
+   "Richland County": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Lexington County": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Lexington County, but the reference answer is Richland County, South Carolina."
+   }
+  },
+  "4hop1__391525_49925_13759_736921~u": {
+   "Saxony-Anhalt": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Saxony-Anhalt, Germany": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states Saxony-Anhalt, Germany, which matches the reference answer Saxony-Anhalt with an added country that does not change the meaning."
+   },
+   "Wittenberg": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Wittenberg is a city, not the district Saxony-Anhalt required by the reference."
+   },
+   "Wittenberg district": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Wittenberg district, which is not the same fact as Saxony-Anhalt."
+   }
+  },
+  "4hop1__436202_765799_282674_759393": {
+   "Green Bay": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__436202_765799_282674_759393~u": {
+   "Green Bay": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Oshkosh": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Oshkosh does not match the reference answer Green Bay."
+   }
+  },
+  "4hop1__455862_508773_85832_745702": {
+   "Sebastian Cabot": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__455862_508773_85832_745702~u": {
+   "Sebastian Cabot": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   },
+   "Juan de Grijalva": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Juan de Grijalva, not Sebastian Cabot, so it does not state the same fact as the reference."
+   },
+   "Hernán Cortés": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Hernán Cortés, but the reference answer is Sebastian Cabot, so it does not state the same fact."
+   }
+  },
+  "4hop1__711307_49925_13759_736921": {
+   "Saxony-Anhalt": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__711773_508773_85832_745702": {
+   "Sebastian Cabot": {
+    "correct": true,
+    "method": "exact"
+   },
+   "North America": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names a continent rather than the son of the Italian navigator, so it does not state the same fact as the reference."
+   }
+  },
+  "4hop1__711773_508773_85832_745702~u": {
+   "Sebastian Cabot": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__726152_153080_159767_81096": {
+   "Mario Andretti": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__726152_153080_159767_81096~u": {
+   "Mario Andretti": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__726391_153080_159767_81096": {
+   "Mario Andretti": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__788226_32392_823060_610794": {
+   "Richland County": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop1__802394_153080_159767_81096": {
+   "Mario Andretti": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Josef Newgarden": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Josef Newgarden, not Mario Andretti, so it does not state the same fact as the reference."
+   }
+  },
+  "4hop1__802394_153080_159767_81096~u": {
+   "Mario Andretti": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop2__103790_14670_8987_8529": {
+   "1943–1992": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop2__161602_426860_88460_18966": {
+   "Han Chinese": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Han Chinese emigrants": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   },
+   "ethnic Han Chinese emigrants": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference, with only minor wording differences."
+   },
+   "Hoklo": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"Hoklo\" does not state the same fact as the reference answer \"Han Chinese emigrants\" and is not an accepted equivalent."
+   },
+   "Hoklo from southern Fujian": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer identifies the same group as the reference: Hoklo people from southern Fujian are Han Chinese emigrants who brought Hokkien."
+   }
+  },
+  "4hop2__161602_426860_88460_18966~u": {
+   "Han Chinese emigrants": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   },
+   "Hoklo": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"Hoklo\" does not state the same fact as the reference answer \"Han Chinese emigrants | Han | Han Chinese\"."
+   }
+  },
+  "4hop2__161602_474028_88460_86452": {
+   "1989": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop2__161602_474028_88460_86452~u": {
+   "1989": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop2__71753_685934_70784_61381": {
+   "1932": {
+    "correct": true,
+    "method": "exact"
+   },
+   "Levant": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names a region rather than providing the establishment year 1932."
+   }
+  },
+  "4hop3__131775_29339_508306_70744": {
+   "University of South Carolina": {
+    "correct": true,
+    "method": "exact"
+   },
+   "South Carolina": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"South Carolina\" refers to the same university as the reference answer \"University of South Carolina | SC\", with only minor formatting differences that do not change the meaning."
+   }
+  },
+  "4hop3__131775_29339_508306_70744~u": {
+   "University of South Carolina": {
+    "correct": true,
+    "method": "exact",
+    "model_check": true
+   },
+   "Clemson University": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Clemson University, while the reference answer identifies the University of South Carolina; they are different institutions."
+   }
+  },
+  "4hop3__160230_470287_128875_72134": {
+   "1839": {
+    "correct": true,
+    "method": "exact"
+   }
+  },
+  "4hop3__160230_470287_128875_72134~u": {
+   "1839": {
+    "correct": true,
+    "method": "exact"
+   },
+   "1836": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1836 does not match the reference answer 1839."
+   },
+   "1837": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1837 does not match the reference answer 1839."
+   }
+  },
+  "3hop1__159802_39743_24526": {
+   "upper 40s to lower 50s °F": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference, with only a minor wording difference (\"to\" instead of an en dash)."
+   },
+   "upper 40s to lower 50s Fahrenheit": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same temperature range as the reference, with only a minor wording difference."
+   }
+  },
+  "3hop1__354480_834494_34099": {
+   "four-year terms": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference answer, with only extra words that do not change the meaning."
+   },
+   "two years": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states two years, which contradicts the reference answer of four-year terms."
+   },
+   "two-year terms": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states two-year terms, which contradicts the reference answer of four-year terms."
+   }
+  },
+  "3hop1__273571_834494_34053~u": {
+   "2015": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 2015 does not match the reference answer 1905."
+   }
+  },
+  "3hop1__108833_720914_27537": {
+   "the conclave in Rome": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches the reference answer exactly in meaning."
+   },
+   "to attend the conclave in Rome": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference: Roncalli left for the conclave in Rome."
+   },
+   "Pope Pius XII died": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states that Pope Pius XII died, which does not match the reference answer that Roncalli left for the conclave in Rome."
+   },
+   "death of Pope Pius XII": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states the death of Pope Pius XII, which does not match the reference answer that Roncalli left for the conclave in Rome."
+   }
+  },
+  "3hop1__108833_720914_27537~u": {
+   "He was appointed Apostolic Nuncio to France": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states a different reason (appointment as Apostolic Nuncio to France) than the reference answer (for the conclave in Rome)."
+   },
+   "He was appointed nuncio to France": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states a different reason (appointment as nuncio to France) than the reference answer (for the conclave in Rome)."
+   }
+  },
+  "3hop1__131102_39743_24526~u": {
+   "37.9": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 37.9 does not match the reference range upper 40s–lower 50s °F."
+   },
+   "37.9°F": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 37.9°F does not state the same fact as the reference answer upper 40s–lower 50s °F; it is a different value outside that range."
+   },
+   "37.9 °F": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 37.9 °F does not state the same fact as the reference answer upper 40s–lower 50s °F; it is a different value outside that range."
+   }
+  },
+  "3hop1__123190_519940_18967~u": {
+   "Burma": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states Burma, which is not the same fact as the reference answer Dutch East Indies."
+   }
+  },
+  "3hop1__313670_42197_18397~u": {
+   "the United Nations": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states the United Nations, which does not match the reference answer of the Politburo."
+   },
+   "the 38th parallel": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer gives a location (the 38th parallel) rather than the body where the leader announced intervention (the Politburo), so it does not state the same fact as the reference."
+   }
+  },
+  "3hop1__273571_834494_34099~u": {
+   "two-year terms": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states two-year terms, which contradicts the reference answer of four-year terms."
+   }
+  },
+  "3hop1__346416_831637_91775~u": {
+   "Sea, Air, Land": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference, differing only by omitting the word \"and,\" which does not change the meaning."
+   }
+  },
+  "3hop1__140855_2053_52946~u": {
+   "February 18, 2018": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted date does not match the reference date."
+   },
+   "January 28, 2018": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer gives January 28, 2018, which does not match the reference answer of February 7, 2018."
+   }
+  },
+  "3hop1__239036_15840_36002~u": {
+   "16-bit processing": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only mentions 16-bit processing and omits the improved graphics and sound stated in the reference."
+   },
+   "larger game library": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference; it mentions a larger game library instead of 16-bit architecture with improved graphics and sound."
+   },
+   "16-bit architecture": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only mentions 16-bit architecture and omits the improved graphics and sound stated in the reference."
+   }
+  },
+  "3hop1__131102_39743_24526": {
+   "37.9 °F": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 37.9 °F does not state the same fact as the reference answer upper 40s–lower 50s °F."
+   }
+  },
+  "3hop1__305566_568433_47686": {
+   "1001 Filbert Street": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   },
+   "Philadelphia Greyhound Terminal": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names the Philadelphia Greyhound Terminal, while the reference answer is the Toronto Coach Terminal; they are different locations."
+   }
+  },
+  "3hop1__423001_503371_21711~u": {
+   "15th century": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference answer, just without the word \"built\"."
+   },
+   "1407": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer gives a specific year (1407) while the reference states only the 15th century; 1407 is not equivalent to the 15th century and introduces an unsupported precise date."
+   }
+  },
+  "3hop1__354480_834494_33939~u": {
+   "0": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 0 does not match the reference answer 7,531."
+   }
+  },
+  "3hop1__699507_792411_51423~u": {
+   "King's Castle": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   },
+   "Mearns Castle": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names a different castle than the reference answer."
+   },
+   "Castle of Dreams": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   }
+  },
+  "3hop1__765565_326948_86925~u": {
+   "attributes": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   },
+   "fleur-de-lis": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer matches the reference answer in meaning, differing only by spacing/hyphenation."
+   }
+  },
+  "3hop1__103890_10659_23296~u": {
+   "Hungary": {
+    "correct": false,
+    "method": "model",
+    "reason": ""
+   },
+   "Israel": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Israel does not match the reference answer Soviet Union."
+   }
+  },
+  "3hop1__354480_834494_34099~u": {
+   "two years": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states two years, which contradicts the reference answer of four-year terms."
+   },
+   "two-year": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states two-year terms, which contradicts the reference answer of four-year terms."
+   }
+  },
+  "3hop1__90327_73181_68042~u": {
+   "1925": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1925 does not match the reference answer the 2010 election."
+   },
+   "1994": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1994, which does not match the reference answer of the 2010 election."
+   },
+   "1947": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1947, which does not match the reference answer of the 2010 election."
+   },
+   "1931": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1931, which does not match the reference answer of the 2010 election."
+   },
+   "1995": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1995, which does not match the reference answer of the 2010 election."
+   }
+  },
+  "3hop1__92991_78276_68042": {
+   "1925": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   },
+   "1995": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1995, which does not match the reference answer of the 2010 election."
+   },
+   "1931": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1931, which does not match the reference answer of the 2010 election."
+   },
+   "2011": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 2011, which is not the same fact as the reference answer, the 2010 election."
+   },
+   "2010": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same year as the reference answer."
+   },
+   "1994": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1994, which does not match the reference answer of the 2010 election."
+   }
+  },
+  "3hop1__90327_73181_68042": {
+   "2010": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same year as the reference answer."
+   },
+   "1994": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1994, which does not match the reference answer of the 2010 election."
+   }
+  },
+  "3hop1__92991_78276_68042~u": {
+   "2011": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 2011, which is not the same fact as the reference answer, the 2010 election."
+   },
+   "The majority party first gained control of the U.S. House of Representatives following the 1800 election, when the Democratic‑Republican Party took power in 1801.": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer gives a different election (1800) than the reference answer (2010)."
+   },
+   "2010": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same year as the reference answer."
+   }
+  },
+  "3hop1__415141_42197_18397~u": {
+   "China": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"China\" does not state the same fact as the reference answer \"the Politburo\"; it names a country rather than the body where the declaration was made."
+   },
+   "Beijing": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Beijing does not state the same fact as the reference answer, which is the Politburo."
+   }
+  },
+  "4hop1__391525_49925_13759_736921": {
+   "Saxony-Anhalt, Germany": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states Saxony-Anhalt, Germany, which matches the reference answer Saxony-Anhalt with an added country that does not change the meaning."
+   }
+  },
+  "3hop2__132957_132798_40768~u": {
+   "1982": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1982, which does not match the reference answer of 1981."
+   }
+  },
+  "3hop2__132957_132968_40768~u": {
+   "1982, 1988, 1983": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer lists three different years instead of the single year 1981 stated in the reference."
+   }
+  },
+  "3hop1__462960_160545_60577": {
+   "Koh Phi Phi": {
+    "correct": true,
+    "method": "model",
+    "reason": "Koh Phi Phi refers to the same island group as Ko Phi Phi Leh/Le, where The Beach was filmed in Thailand, Pao Sarasin's birth country."
+   },
+   "Thailand": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names the country rather than the specific filming location required by the question."
+   }
+  },
+  "3hop2__209741_89048_66294": {
+   "Lawrence Hilton-Jacobs": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer is the same person as the reference answer, differing only by a hyphen versus a space."
+   }
+  },
+  "3hop2__132957_76377_40768~u": {
+   "1983": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1983, which does not match the reference answer of 1981."
+   }
+  },
+  "3hop1__285585_538202_84283~u": {
+   "Broken Bow Records": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Broken Bow Records, which does not match the reference answer Warner Music Group."
+   }
+  },
+  "3hop2__132957_379231_40768~u": {
+   "1983": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1983, which does not match the reference answer of 1981."
+   }
+  },
+  "3hop1__462960_160545_60577~u": {
+   "Thailand": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names the country rather than the specific filming location required by the question."
+   },
+   "Koh Phi Phi": {
+    "correct": true,
+    "method": "model",
+    "reason": "Koh Phi Phi refers to the same island group as Ko Phi Phi Leh, where The Beach was filmed in Thailand, Pao Sarasin's birth country."
+   }
+  },
+  "4hop2__567956_14670_8987_8974": {
+   "Paraguay": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer Paraguay matches the reference answer's country, which is the required fact."
+   }
+  },
+  "4hop2__567956_14670_8987_8974~u": {
+   "Paraguay": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer Paraguay matches the reference answer's country, which is the required fact."
+   },
+   "Army": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"Army\" does not state the same fact as the reference answer, which identifies Paraguay as the country where the unprepared country had an embassy."
+   }
+  },
+  "3hop1__52222_40769_64047": {
+   "2012": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same year as the reference answer."
+   },
+   "March 2012": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states March 2012, while the reference states April 2012; these are different months and do not state the same fact."
+   }
+  },
+  "3hop2__304722_781203_63959~u": {
+   "unknown": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   },
+   "Cannot be determined": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   }
+  },
+  "3hop2__368986_89048_66294~u": {
+   "Joe Jackson": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Joe Jackson, while the reference answer is Lawrence Hilton-Jacobs, so they do not state the same fact."
+   }
+  },
+  "3hop2__304722_330033_63959~u": {
+   "1895": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1895 does not match the reference answer 1 December 2010."
+   },
+   "Never": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer contradicts the reference date of 1 December 2010."
+   }
+  },
+  "3hop2__132957_595371_40768~u": {
+   "early 1980s": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference; \"early 1980s\" is not equivalent to the specific year 1981."
+   }
+  },
+  "3hop2__57238_1926_54362~u": {
+   "William Tecumseh Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names William Tecumseh Sherman, but the reference answer is Confederate Gen. John Bell Hood, so it does not state the same fact."
+   }
+  },
+  "4hop3__519729_88460_30152_20999": {
+   "Toungoo dynasty": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names a dynasty rather than stating how the people were expelled, so it does not state the same fact as the reference."
+   },
+   "defeated by the dynasty": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer reverses the subject and object, stating the dynasty was defeated rather than defeating the Portuguese, which contradicts the reference."
+   },
+   "defeated by the dynasty in 1613": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference; it adds a date and does not clearly convey that the dynasty regrouped and defeated the Portuguese."
+   },
+   "defeated the Portuguese": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference answer, just with fewer words."
+   },
+   "Portuguese from Myanmar": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference; it names Portuguese from Myanmar rather than describing the dynasty regrouping and defeating the Portuguese."
+   },
+   "regrouped and defeated in 1613": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer omits the subject (the dynasty) and adds an unsupported year, so it does not state the same fact as the reference."
+   },
+   "defeated the Portuguese in 1613 and Siam in 1614": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer adds an incorrect claim about defeating Siam in 1614 and does not match the reference fact that the dynasty regrouped and defeated the Portuguese."
+   },
+   "defeated in Siam in 1614": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   },
+   "regrouped and defeated": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference answer, just in a shortened form."
+   }
+  },
+  "3hop2__668732_467331_162182~u": {
+   "Mekong Delta": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states Mekong Delta, which is a different region from the reference answer South Central Coast."
+   }
+  },
+  "4hop1__131611_32392_823060_610794~u": {
+   "Wake County": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Wake County does not match the reference answer Richland County."
+   }
+  },
+  "3hop2__222979_132477_40768~u": {
+   "early 1980s": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"early 1980s\" does not state the same specific fact as the reference answer \"1981\"; it is a range rather than the exact year required."
+   }
+  },
+  "4hop1__37608_32392_823060_610794~u": {
+   "Lexington County": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Lexington County, but the reference answer is Richland County."
+   },
+   "Chatham County": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Chatham County does not match the reference answer Richland County."
+   }
+  },
+  "4hop1__105688_17130_70784_61381~u": {
+   "1923": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1923 does not match the reference answer 1932."
+   }
+  },
+  "3hop2__60649_90098_10557": {
+   "Latin": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"Latin\" states the same fact as the reference answer \"Medieval Latin\"; the qualifier \"Medieval\" does not change the core fact that the language is Latin."
+   }
+  },
+  "4hop1__17192_17130_70784_79935~u": {
+   "1982": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1982 does not match the reference answer 1930."
+   },
+   "1920": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1920 does not match the reference answer 1930."
+   }
+  },
+  "4hop1__711307_49925_13759_736921~u": {
+   "Bavaria": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Bavaria does not match the reference answer Saxony-Anhalt."
+   },
+   "Saxony": {
+    "correct": false,
+    "method": "model",
+    "reason": "Saxony is not the same German state as Saxony-Anhalt."
+   }
+  },
+  "3hop2__222979_840908_40768~u": {
+   "Honda 1982, Toyota 1988, Nissan 1983": {
+    "correct": false,
+    "method": "model",
+    "reason": ""
+   }
+  },
+  "4hop1__788226_32392_823060_610794~u": {
+   "Lexington County": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Lexington County, but the reference answer is Richland County."
+   }
+  },
+  "4hop1__129721_32392_823060_610794~u": {
+   "Lexington County": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states Lexington County, which is not the same fact as the reference answer Richland County."
+   }
+  },
+  "4hop1__342858_131850_33952_34053~u": {
+   "1983": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1983 does not match the reference answer 1905."
+   }
+  },
+  "4hop1__88342_49853_128008_92225": {
+   "April": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only states the month April, while the reference answer specifies March 29, 2018; they do not state the same fact."
+   },
+   "first week of April": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer; \"first week of April\" is not equivalent to March 29, 2018."
+   }
+  },
+  "4hop2__161602_474028_88460_20999~u": {
+   "1961": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer is a year, not the fact that the dynasty regrouped and defeated the Portuguese."
+   }
+  },
+  "4hop2__161602_426860_88460_21057~u": {
+   "teak": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same wood product (teak) as the reference answer."
+   }
+  },
+  "4hop2__161602_426860_88460_21057": {
+   "teak": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same wood product as the reference answer."
+   }
+  },
+  "4hop2__71753_685934_70784_61381~u": {
+   "1943": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1943, which does not match the reference answer of 1932."
+   },
+   "1971": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1971 does not match the reference answer 1932."
+   },
+   "1920": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1920, which does not match the reference answer of 1932."
+   }
+  },
+  "4hop1__88342_49853_128008_92225~u": {
+   "April": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only states the month April, which does not match the specific date March 29, 2018 given in the reference answer."
+   }
+  },
+  "4hop2__161602_474028_88460_20999": {
+   "Operation Vijay": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   },
+   "defeated the Portuguese": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same core fact as the reference: the dynasty defeated the Portuguese, which is how they were expelled."
+   },
+   "Mekong River": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names a river rather than explaining how the Portuguese were expelled, so it does not state the same fact as the reference."
+   },
+   "1614": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer is a year, not the fact that the dynasty regrouped and defeated the Portuguese."
+   }
+  },
+  "4hop3__519729_88460_30152_20999~u": {
+   "Portuguese": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only names the Portuguese, while the reference states they were expelled because the dynasty regrouped and defeated them."
+   }
+  },
+  "4hop3__312119_132409_371500_35031~u": {
+   "4th": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 4th, which contradicts the reference answer of third-largest."
+   },
+   "3rd": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"3rd\" is equivalent to the reference answer \"third-largest\" in meaning and format."
+   }
+  },
+  "3hop1__604991_339990_54675": {
+   "Mount Hood": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Mount Hood, which is not the same fact as the reference answer Tualatin Mountains."
+   }
+  },
+  "4hop3__661103_698586_1926_54362": {
+   "Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Sherman, but the reference answer is Confederate Gen. John Bell Hood."
+   },
+   "William T. Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names William T. Sherman, but the reference answer is Confederate Gen. John Bell Hood."
+   },
+   "William Tecumseh Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names William Tecumseh Sherman, but the reference answer is Confederate Gen. John Bell Hood, so they do not state the same fact."
+   }
+  },
+  "4hop3__661103_698586_1926_54362~u": {
+   "Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Sherman, but the reference answer states Confederate Gen. John Bell Hood."
+   },
+   "General William Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names General William Sherman, but the reference answer is Confederate Gen. John Bell Hood, so it does not state the same fact."
+   },
+   "William T. Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names William T. Sherman, but the reference answer is Confederate Gen. John Bell Hood."
+   }
+  },
+  "4hop3__312119_132409_371500_35031": {
+   "third": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"third\" states the same fact as the reference answer \"third-largest\" with only a minor wording difference."
+   }
+  },
+  "4hop3__673447_132409_223216_35031~u": {
+   "1": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"1\" does not match the reference answer \"third-largest\"."
+   },
+   "5": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer \"5\" does not match the reference answer \"third-largest\"."
+   },
+   "unknown": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   }
+  },
+  "4hop3__673447_132409_223216_35031": {
+   "3rd": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"3rd\" is equivalent to the reference answer \"third-largest\" in meaning and format."
+   },
+   "third": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"third\" states the same ranking as the reference answer \"third-largest\"."
+   }
+  },
+  "4hop3__746868_88460_30152_20999": {
+   "defeated the Portuguese in 1614": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same fact as the reference, with an added year that does not change the meaning."
+   },
+   "Siamese forces": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   },
+   "Portuguese": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only names the Portuguese, while the reference states that the dynasty regrouped and defeated them; it does not state the same fact."
+   }
+  },
+  "4hop3__746868_88460_30152_20999~u": {
+   "by the Ottoman Empire": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer does not state the same fact as the reference answer."
+   }
+  },
+  "3hop1__652852_2053_5289~u": {
+   "EMI": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer EMI does not match the reference answer Oriole Records."
+   }
+  },
+  "4hop2__71753_729371_70784_61381": {
+   "1987": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states 1987, which does not match the reference answer of 1932."
+   }
+  },
+  "3hop1__52222_40769_64047~u": {
+   "March 2012": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states March 2012, while the reference states April 2012; these are different dates."
+   },
+   "2012": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same year as the reference answer."
+   }
+  },
+  "4hop2__71753_729371_70784_61381~u": {
+   "1920": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1920 does not match the reference answer 1932."
+   }
+  },
+  "3hop1__742464_15840_36002~u": {
+   "16-bit architecture": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only states the 16-bit architecture and omits the improved graphics and sound, so it does not state the same fact as the reference."
+   },
+   "16-bit graphics and sound": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states the same core fact as the reference: the Genesis was 16-bit with improved graphics and sound."
+   },
+   "16-bit": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer only states \"16-bit\" and omits the reference's key facts about improved graphics and sound."
+   }
+  },
+  "3hop1__671542_665330_47686~u": {
+   "Philadelphia Greyhound Terminal": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names the wrong terminal; the reference answer is Toronto Coach Terminal."
+   }
+  },
+  "3hop1__662413_42197_18397~u": {
+   "the Korean border": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states a different location than the reference answer."
+   },
+   "the 38th parallel": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer states a location (the 38th parallel), while the reference answer states a body (the Politburo); they do not state the same fact."
+   }
+  },
+  "3hop2__127483_156850_10557~u": {
+   "Latin": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer states Latin, which is the same fact as the reference answer Medieval Latin, differing only in specificity."
+   }
+  },
+  "3hop1__680374_503371_21711~u": {
+   "1407": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer gives a specific year (1407) while the reference states only the 15th century; 1407 is not equivalent to the 15th century and introduces an unsupported precise date."
+   }
+  },
+  "4hop1__726391_153080_159767_81096~u": {
+   "Mark Dismore": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer Mark Dismore does not match the reference answer Mario Andretti."
+   }
+  },
+  "3hop2__57238_1926_54362": {
+   "William T. Sherman": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names William T. Sherman, but the reference answer is Confederate Gen. John Bell Hood, so it does not state the same fact."
+   }
+  },
+  "3hop2__304722_330033_63959": {
+   "never": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer contradicts the reference date."
+   }
+  },
+  "3hop2__60649_90098_10557~u": {
+   "Latin": {
+    "correct": true,
+    "method": "model",
+    "reason": "The submitted answer \"Latin\" states the same fact as the reference answer \"Medieval Latin\" with different wording."
+   }
+  },
+  "4hop1__105688_17130_70784_61381": {
+   "1923": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1923 does not match the reference answer 1932."
+   }
+  },
+  "3hop2__368986_89048_66294": {
+   "Joe Jackson": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer names Joe Jackson, who sang the song, but the reference answer identifies Lawrence Hilton-Jacobs as the performer in the Anthology movie; they are different facts."
+   }
+  },
+  "4hop2__103790_14670_8987_8529~u": {
+   "1834": {
+    "correct": false,
+    "method": "model",
+    "reason": "The submitted answer 1834 does not match the reference answer 1943–1992."
+   }
+  }
+ }
+}
